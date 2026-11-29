@@ -65,8 +65,8 @@ void main() {
     expect(find.textContaining('This is a web preview.'), findsOneWidget);
     expect(
       find.text(
-        'Everything is stored encrypted on this phone. Nothing is sent '
-        'anywhere.',
+        'Everything is stored encrypted on this phone. Only weather requests '
+        'leave it, and only if you allow them.',
       ),
       findsNothing,
     );
@@ -80,8 +80,8 @@ void main() {
 
     expect(
       find.text(
-        'Everything is stored encrypted on this phone. Nothing is sent '
-        'anywhere.',
+        'Everything is stored encrypted on this phone. Only weather requests '
+        'leave it, and only if you allow them.',
       ),
       findsOneWidget,
     );
