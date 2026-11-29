@@ -5,13 +5,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ride_doctor/app/router/app_router.dart';
 import 'package:ride_doctor/core/database/app_database.dart';
+import 'package:ride_doctor/features/calculators/presentation/my_numbers_screen.dart';
+import 'package:ride_doctor/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:ride_doctor/features/plan/presentation/check_in_screen.dart';
 import 'package:ride_doctor/features/plan/presentation/plan_setup_screen.dart';
 import 'package:ride_doctor/features/plan/presentation/week_screen.dart';
-import 'package:ride_doctor/features/reminders/presentation/reminder_settings_screen.dart';
-import 'package:ride_doctor/features/weather/presentation/town_screen.dart';
-import 'package:ride_doctor/features/calculators/presentation/my_numbers_screen.dart';
-import 'package:ride_doctor/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:ride_doctor/features/profile/presentation/edit_bike_screen.dart';
 import 'package:ride_doctor/features/profile/presentation/edit_rider_screen.dart';
 import 'package:ride_doctor/features/profile/presentation/profile_screen.dart';
@@ -19,9 +17,11 @@ import 'package:ride_doctor/features/race_prep/presentation/debrief_screen.dart'
 import 'package:ride_doctor/features/race_prep/presentation/race_detail_screen.dart';
 import 'package:ride_doctor/features/race_prep/presentation/race_form_screen.dart';
 import 'package:ride_doctor/features/race_prep/presentation/races_screen.dart';
+import 'package:ride_doctor/features/reminders/presentation/reminder_settings_screen.dart';
 import 'package:ride_doctor/features/settings/presentation/privacy_screen.dart';
 import 'package:ride_doctor/features/settings/presentation/settings_screen.dart';
 import 'package:ride_doctor/features/today/presentation/today_screen.dart';
+import 'package:ride_doctor/features/weather/presentation/town_screen.dart';
 
 import '../helpers/pump_app.dart';
 import '../helpers/tap_targets.dart';
