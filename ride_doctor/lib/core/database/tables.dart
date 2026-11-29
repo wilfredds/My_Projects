@@ -157,3 +157,114 @@ class RaceDebriefs extends Table with Audited {
   TextColumn get symptoms => text()();
   TextColumn get wouldChange => text().nullable()();
 }
+
+// --- Schema version 3: daily plan, weather and reminders --------------------
+
+/// A ride the rider logged. Health-related: covered by the health-data
+/// consent, like the profile.
+@DataClassName('CompletedRideRow')
+class CompletedRides extends Table with Audited {
+  /// The calendar day as "YYYY-MM-DD" (CalendarDay.toIso).
+  TextColumn get day => text()();
+  IntColumn get minutes => integer()();
+
+  /// Whole-ride effort, 0-10.
+  IntColumn get effort => integer()();
+
+  /// RideKind name.
+  TextColumn get kind => text()();
+  BoolColumn get indoor => boolean().withDefault(const Constant(false))();
+}
+
+/// At most one check-in per day; every answer is optional, so a morning
+/// "slept badly" tap or a warning sign can be all there is.
+@DataClassName('DailyCheckInRow')
+class DailyCheckIns extends Table with Audited {
+  TextColumn get day => text().unique()();
+  TextColumn get sleep => text().nullable()();
+  TextColumn get soreness => text().nullable()();
+  TextColumn get pain => text().nullable()();
+  BoolColumn get painChangesMovement =>
+      boolean().withDefault(const Constant(false))();
+  TextColumn get illness => text().nullable()();
+
+  /// WarningSign names, comma-separated; empty for none.
+  TextColumn get warningSigns => text().withDefault(const Constant(''))();
+}
+
+/// One row: the rider's Plan setup answers.
+@DataClassName('PlanSettingsRow')
+class PlanSettingsRows extends Table with Audited {
+  @override
+  String get tableName => 'plan_settings';
+
+  /// ISO weekdays 1-7, comma-separated.
+  TextColumn get ridingDays => text()();
+  IntColumn get longRideDay => integer().nullable()();
+  TextColumn get usualSlot => text().nullable()();
+  BoolColumn get hasTrainer => boolean()();
+  BoolColumn get trainerRoomCooled => boolean()();
+  BoolColumn get heatAcclimatised => boolean().nullable()();
+  TextColumn get heatAnsweredOn => text().nullable()();
+  TextColumn get startedOn => text()();
+}
+
+/// A choice the rider made for one day: make it easier, skip, ride indoors,
+/// ride at the usual time, or move it. At most one of each kind per day.
+@DataClassName('DayChoiceRow')
+class DayChoices extends Table with Audited {
+  TextColumn get day => text()();
+  TextColumn get kind => text()();
+  TextColumn get moveTo => text().nullable()();
+
+  @override
+  List<Set<Column<Object>>> get uniqueKeys => [
+    {day, kind},
+  ];
+}
+
+/// "A medical professional has checked me" and "I'm cleared for hard
+/// training", each dated. Append-only.
+@DataClassName('ClearanceRow')
+class Clearances extends Table with Audited {
+  TextColumn get kind => text()();
+  TextColumn get day => text()();
+}
+
+/// One row: the town the rider chose for the weather. Location data:
+/// stored only with the location consent, deleted when it is withdrawn.
+/// Coordinates are rounded to 0.1 degree before they get here.
+@DataClassName('WeatherPlaceRow')
+class WeatherPlaces extends Table with Audited {
+  TextColumn get name => text()();
+  RealColumn get latitude => real()();
+  RealColumn get longitude => real()();
+  TextColumn get region => text().nullable()();
+  TextColumn get countryCode => text().nullable()();
+  TextColumn get timezone => text().nullable()();
+}
+
+/// One row: the last forecast fetched, as the service sent it.
+@DataClassName('ForecastCacheRow')
+class ForecastCaches extends Table with Audited {
+  @override
+  String get tableName => 'forecast_cache';
+
+  TextColumn get placeName => text()();
+  RealColumn get latitude => real()();
+  RealColumn get longitude => real()();
+  DateTimeColumn get fetchedAt => dateTime()();
+  TextColumn get json => text()();
+}
+
+/// One row: the two reminders and their times ("HH:MM").
+@DataClassName('ReminderSettingsRow')
+class ReminderSettingsRows extends Table with Audited {
+  @override
+  String get tableName => 'reminder_settings';
+
+  BoolColumn get morningOn => boolean()();
+  TextColumn get morningAt => text()();
+  BoolColumn get eveningOn => boolean()();
+  TextColumn get eveningAt => text()();
+}

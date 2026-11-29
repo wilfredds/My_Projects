@@ -20,13 +20,21 @@ part 'app_database.g.dart';
     RaceEvents,
     RaceChecklistItems,
     RaceDebriefs,
+    CompletedRides,
+    DailyCheckIns,
+    PlanSettingsRows,
+    DayChoices,
+    Clearances,
+    WeatherPlaces,
+    ForecastCaches,
+    ReminderSettingsRows,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   new(super.e);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -40,6 +48,18 @@ class AppDatabase extends _$AppDatabase {
         await migrator.createTable(raceEvents);
         await migrator.createTable(raceChecklistItems);
         await migrator.createTable(raceDebriefs);
+      }
+      if (from < 3) {
+        // Version 3 (Phase 3) adds the daily plan, weather and reminders.
+        // Again only new tables.
+        await migrator.createTable(completedRides);
+        await migrator.createTable(dailyCheckIns);
+        await migrator.createTable(planSettingsRows);
+        await migrator.createTable(dayChoices);
+        await migrator.createTable(clearances);
+        await migrator.createTable(weatherPlaces);
+        await migrator.createTable(forecastCaches);
+        await migrator.createTable(reminderSettingsRows);
       }
     },
     beforeOpen: (details) async {

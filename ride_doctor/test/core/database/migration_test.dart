@@ -68,4 +68,28 @@ void main() {
       expect(await database.select(database.raceDebriefs).get(), isEmpty);
     },
   );
+
+  test('upgrading from v2 keeps races and adds empty plan tables', () async {
+    final schema = await verifier.schemaAt(2);
+    schema.rawDatabase.execute('''
+      INSERT INTO race_events (
+        id, created_at, updated_at, name, race_type, starts_at_local,
+        travel_minutes, recon_allowed
+      ) VALUES (
+        'race-1', '2026-11-23T08:00:00.000Z', '2026-11-23T08:00:00.000Z',
+        'Cavite Crit', 'criterium', '2027-03-14T06:30:00.000', 45, 1
+      )
+    ''');
+
+    final database = AppDatabase(schema.newConnection());
+    addTearDown(database.close);
+    await verifier.migrateAndValidate(database, 3);
+
+    final race = await database.select(database.raceEvents).getSingle();
+    expect(race.name, 'Cavite Crit');
+    expect(await database.select(database.completedRides).get(), isEmpty);
+    expect(await database.select(database.dailyCheckIns).get(), isEmpty);
+    expect(await database.select(database.weatherPlaces).get(), isEmpty);
+    expect(await database.select(database.forecastCaches).get(), isEmpty);
+  });
 }
