@@ -382,6 +382,7 @@ void main() {
         ]),
       );
 
+      await revealText(tester, 'Cavite Crit');
       expect(find.text('Cavite Crit'), findsOneWidget);
       expect(find.text('In 5 days'), findsOneWidget);
       expect(find.text('Race week'), findsOneWidget);
@@ -401,6 +402,10 @@ void main() {
         ]),
       );
 
+      await revealText(
+        tester,
+        'How did First Crit go? Add your debrief while you remember.',
+      );
       expect(
         find.text(
           'How did First Crit go? Add your debrief while you remember.',
@@ -441,6 +446,7 @@ void main() {
       prepare: seedRaces([testRace()]),
     );
 
+    await revealText(tester, 'Sa loob ng 5 araw');
     expect(find.text('Sa loob ng 5 araw'), findsOneWidget);
     expect(find.text('Linggo ng karera'), findsOneWidget);
   });

@@ -24,4 +24,8 @@ abstract interface class PlanRepository {
 
   Stream<List<Clearance>> watchClearances();
   Future<void> addClearance(Clearance clearance);
+
+  /// The day the rider finished setting up the app: where the plan counts
+  /// its weeks from until the rider saves plan settings.
+  Stream<CalendarDay?> watchRiderSince();
 }

@@ -867,5 +867,1324 @@
   "unitHoursPerWeek": "h a week",
   "@unitHoursPerWeek": {
     "description": "Unit after hours per week."
+  },
+  "sessionRest": "Rest day",
+  "@sessionRest": {
+    "description": "Session name."
+  },
+  "sessionRecoverySpin": "Recovery spin",
+  "@sessionRecoverySpin": {
+    "description": "Session name: very easy short ride."
+  },
+  "sessionEasyEndurance": "Easy ride",
+  "@sessionEasyEndurance": {
+    "description": "Session name."
+  },
+  "sessionLongRide": "Long ride",
+  "@sessionLongRide": {
+    "description": "Session name."
+  },
+  "sessionSkills": "Skills ride",
+  "@sessionSkills": {
+    "description": "Session name."
+  },
+  "sessionTempo": "Tempo",
+  "@sessionTempo": {
+    "description": "Session name: steady, comfortably hard."
+  },
+  "sessionThreshold": "Threshold",
+  "@sessionThreshold": {
+    "description": "Session name: time-trial pace."
+  },
+  "sessionHillRepeats": "Hill repeats",
+  "@sessionHillRepeats": {
+    "description": "Session name."
+  },
+  "sessionRaceAccelerations": "Race accelerations",
+  "@sessionRaceAccelerations": {
+    "description": "Session name: short hard accelerations."
+  },
+  "sessionSharpener": "Sharpener",
+  "@sessionSharpener": {
+    "description": "Session name: short efforts in race week."
+  },
+  "sessionOpeners": "Openers",
+  "@sessionOpeners": {
+    "description": "Session name: the day before a race."
+  },
+  "sessionRace": "Race day",
+  "@sessionRace": {
+    "description": "Session name."
+  },
+  "purposeRest": "Let the training sink in.",
+  "@purposeRest": {
+    "description": "Session purpose."
+  },
+  "purposeRecoverySpin": "Loosen your legs without adding fatigue.",
+  "@purposeRecoverySpin": {
+    "description": "Session purpose."
+  },
+  "purposeEasyEndurance": "Build the engine everything else runs on.",
+  "@purposeEasyEndurance": {
+    "description": "Session purpose."
+  },
+  "purposeLongRide": "Endurance, and practice eating and drinking on the bike.",
+  "@purposeLongRide": {
+    "description": "Session purpose."
+  },
+  "purposeSkills": "Make race skills automatic, alone and at low speed.",
+  "@purposeSkills": {
+    "description": "Session purpose."
+  },
+  "purposeTempo": "Raise the speed you can hold, with little fatigue.",
+  "@purposeTempo": {
+    "description": "Session purpose."
+  },
+  "purposeThreshold": "The pace of a time trial or a breakaway.",
+  "@purposeThreshold": {
+    "description": "Session purpose."
+  },
+  "purposeHillRepeats": "Climbing power: where riders get dropped.",
+  "@purposeHillRepeats": {
+    "description": "Session purpose."
+  },
+  "purposeRaceAccelerations": "The jump out of every corner.",
+  "@purposeRaceAccelerations": {
+    "description": "Session purpose."
+  },
+  "purposeSharpener": "Keep your legs sharp as the week gets shorter.",
+  "@purposeSharpener": {
+    "description": "Session purpose."
+  },
+  "purposeOpeners": "Wake your legs up for race day.",
+  "@purposeOpeners": {
+    "description": "Session purpose."
+  },
+  "purposeRace": "Today is the race. Follow your race-day plan.",
+  "@purposeRace": {
+    "description": "Session purpose."
+  },
+  "sessionMinutes": "{minutes} min",
+  "@sessionMinutes": {
+    "description": "A session's length in minutes.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionEffortTarget": "Effort {range} out of 10: {anchor}",
+  "@sessionEffortTarget": {
+    "description": "Effort target, e.g. 'Effort 2-3 out of 10: easy'.",
+    "placeholders": {
+      "range": {
+        "type": "String"
+      },
+      "anchor": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionIndoor": "Indoors on the trainer",
+  "@sessionIndoor": {
+    "description": "Label for an indoor session."
+  },
+  "sessionHeartRateTarget": "Heart-rate zone {zone}",
+  "@sessionHeartRateTarget": {
+    "description": "HR target for the main part.",
+    "placeholders": {
+      "zone": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionPowerTarget": "Power level {level}",
+  "@sessionPowerTarget": {
+    "description": "Power target for the main part.",
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionEffortWins": "If it feels harder than the effort target, slow down, whatever the numbers say.",
+  "@sessionEffortWins": {
+    "description": "Rule shown under targets."
+  },
+  "effortAnchor0": "rest",
+  "@effortAnchor0": {
+    "description": "Effort scale label at 0 (Foster's modified CR-10)."
+  },
+  "effortAnchor1": "very, very easy",
+  "@effortAnchor1": {
+    "description": "Effort scale label at 1."
+  },
+  "effortAnchor2": "easy",
+  "@effortAnchor2": {
+    "description": "Effort scale label at 2."
+  },
+  "effortAnchor3": "moderate",
+  "@effortAnchor3": {
+    "description": "Effort scale label at 3."
+  },
+  "effortAnchor4": "somewhat hard",
+  "@effortAnchor4": {
+    "description": "Effort scale label at 4."
+  },
+  "effortAnchor5": "hard",
+  "@effortAnchor5": {
+    "description": "Effort scale label at 5 (also used for 6)."
+  },
+  "effortAnchor7": "very hard",
+  "@effortAnchor7": {
+    "description": "Effort scale label at 7 (also used for 8 and 9)."
+  },
+  "effortAnchor10": "maximal",
+  "@effortAnchor10": {
+    "description": "Effort scale label at 10."
+  },
+  "talkFullSentences": "You can talk in full sentences.",
+  "@talkFullSentences": {
+    "description": "Talk test for effort 1-3."
+  },
+  "talkFewWords": "A few words at a time.",
+  "@talkFewWords": {
+    "description": "Talk test for effort 4-5."
+  },
+  "talkWordOrTwo": "A word or two.",
+  "@talkWordOrTwo": {
+    "description": "Talk test for effort 6-7."
+  },
+  "talkNone": "You can't talk.",
+  "@talkNone": {
+    "description": "Talk test for effort 8 and above."
+  },
+  "durationMinutes": "{n} min",
+  "@durationMinutes": {
+    "description": "A duration in minutes.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "durationSeconds": "{n} s",
+  "@durationSeconds": {
+    "description": "A duration in seconds.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "durationMinutesSeconds": "{m} min {s} s",
+  "@durationMinutesSeconds": {
+    "description": "A duration in minutes and seconds.",
+    "placeholders": {
+      "m": {
+        "type": "int"
+      },
+      "s": {
+        "type": "int"
+      }
+    }
+  },
+  "stepWarmUp": "Warm up: {duration} easy",
+  "@stepWarmUp": {
+    "description": "Session step.",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "stepCoolDown": "Cool down: {duration} easy",
+  "@stepCoolDown": {
+    "description": "Session step.",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "stepSteady": "{duration} steady at {effort}/10",
+  "@stepSteady": {
+    "description": "Session step.",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      },
+      "effort": {
+        "type": "String"
+      }
+    }
+  },
+  "stepIntervals": "{reps} × {duration} at {effort}/10, {rest} easy between",
+  "@stepIntervals": {
+    "description": "Session step: repeated efforts.",
+    "placeholders": {
+      "reps": {
+        "type": "int"
+      },
+      "duration": {
+        "type": "String"
+      },
+      "effort": {
+        "type": "String"
+      },
+      "rest": {
+        "type": "String"
+      }
+    }
+  },
+  "stepSets": "{sets} sets, {rest} easy between sets",
+  "@stepSets": {
+    "description": "Added to an intervals step with several sets.",
+    "placeholders": {
+      "sets": {
+        "type": "int"
+      },
+      "rest": {
+        "type": "String"
+      }
+    }
+  },
+  "stepStrides": "{reps} strides of {duration} at {effort}/10, seated, {rest} easy between",
+  "@stepStrides": {
+    "description": "Session step: short fast efforts.",
+    "placeholders": {
+      "reps": {
+        "type": "int"
+      },
+      "duration": {
+        "type": "String"
+      },
+      "effort": {
+        "type": "String"
+      },
+      "rest": {
+        "type": "String"
+      }
+    }
+  },
+  "stepDrills": "{duration} of skills practice in a quiet car park or loop: brake before the corner, look through it, outside pedal down",
+  "@stepDrills": {
+    "description": "Session step: skills drills.",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "stepSeatedNote": "Stay seated for every effort.",
+  "@stepSeatedNote": {
+    "description": "Shown for riders on flat pedals."
+  },
+  "reasonMedicalStop": "You reported a warning sign. Stop and seek medical care. No training until a medical professional has checked you.",
+  "@reasonMedicalStop": {
+    "description": "Headline: medical stop."
+  },
+  "reasonMedicalCleared": "Welcome back. A few easy days first after your check-up.",
+  "@reasonMedicalCleared": {
+    "description": "Headline: just after a warning-sign clearance."
+  },
+  "reasonPainStop": "Pain that changes how you move needs rest and a check by a doctor or physiotherapist.",
+  "@reasonPainStop": {
+    "description": "Headline: pain stop."
+  },
+  "reasonIll": "Rest while you have a fever or a body-wide illness. Check in when you feel better.",
+  "@reasonIll": {
+    "description": "Headline: illness."
+  },
+  "reasonReturnAfterIllness": "Back after being ill: two easy days before anything hard.",
+  "@reasonReturnAfterIllness": {
+    "description": "Headline."
+  },
+  "reasonPainYesterday": "You reported pain, so today is short and easy. Stop if it gets worse.",
+  "@reasonPainYesterday": {
+    "description": "Headline."
+  },
+  "reasonPainRecurring": "The pain keeps coming back. Nothing hard until two check-ins without pain. A physiotherapist can help find out why.",
+  "@reasonPainRecurring": {
+    "description": "Headline."
+  },
+  "reasonColdYesterday": "A cold: an easy ride at most, an hour or less.",
+  "@reasonColdYesterday": {
+    "description": "Headline."
+  },
+  "reasonReadinessHold": "You answered yes in the readiness check. Until you have talked to a doctor, every effort stays at 4 out of 10 or below.",
+  "@reasonReadinessHold": {
+    "description": "Headline."
+  },
+  "reasonRaceDay": "Race day. Follow your timeline and checklist.",
+  "@reasonRaceDay": {
+    "description": "Headline."
+  },
+  "reasonRaceAdvice": "Read this before you start.",
+  "@reasonRaceAdvice": {
+    "description": "Headline above race-day advice."
+  },
+  "reasonAfterRace": "After the race: easy days first, so you recover.",
+  "@reasonAfterRace": {
+    "description": "Headline."
+  },
+  "reasonRaceWeek": "Race week: shorter rides and a few sharp efforts, so you arrive fresh.",
+  "@reasonRaceWeek": {
+    "description": "Headline."
+  },
+  "reasonTaper": "The taper has started: less riding, the same kind of efforts.",
+  "@reasonTaper": {
+    "description": "Headline."
+  },
+  "reasonTwoRacesClose": "Two races less than a week apart: rest well between them.",
+  "@reasonTwoRacesClose": {
+    "description": "Headline."
+  },
+  "reasonStormAllDay": "Thunderstorms all day: no outdoor riding.",
+  "@reasonStormAllDay": {
+    "description": "Headline."
+  },
+  "reasonHeatExtremeDanger": "Even the coolest time today is Extreme Danger. No outdoor riding.",
+  "@reasonHeatExtremeDanger": {
+    "description": "Headline (PAGASA category name kept)."
+  },
+  "reasonHeatDanger": "Even the coolest time today is Danger. No hard riding outdoors: 45 minutes easy at most.",
+  "@reasonHeatDanger": {
+    "description": "Headline."
+  },
+  "reasonBigWeek": "Bigger week than usual. If your legs feel heavy or you are sleeping badly, make your next ride easy. Heat alone can raise how hard rides feel.",
+  "@reasonBigWeek": {
+    "description": "Headline: the big-week notice."
+  },
+  "reasonPoorSleep": "You slept badly, so today's hard session became an easy ride. Hard work on little sleep feels harder and helps less.",
+  "@reasonPoorSleep": {
+    "description": "Headline."
+  },
+  "reasonTwoPoorNights": "Two bad nights in a row: a recovery spin at most.",
+  "@reasonTwoPoorNights": {
+    "description": "Headline."
+  },
+  "reasonVerySore": "Very sore legs: easy today.",
+  "@reasonVerySore": {
+    "description": "Headline."
+  },
+  "reasonHarderThanPlanned": "Yesterday felt much harder than planned, so today stays easy.",
+  "@reasonHarderThanPlanned": {
+    "description": "Headline."
+  },
+  "reasonHardYesterday": "You rode hard yesterday. Hard days are kept apart, so today is easy.",
+  "@reasonHardYesterday": {
+    "description": "Headline."
+  },
+  "reasonQualityDone": "You have already done this week's hard riding.",
+  "@reasonQualityDone": {
+    "description": "Headline."
+  },
+  "reasonHeatExtremeCaution": "Hot: one rep fewer and longer rests, and drink to a plan.",
+  "@reasonHeatExtremeCaution": {
+    "description": "Headline."
+  },
+  "reasonNotAcclimatised": "You have not ridden much in the heat lately. Your body takes 1-2 weeks to adapt, so today is easier.",
+  "@reasonNotAcclimatised": {
+    "description": "Headline."
+  },
+  "reasonRainLikely": "Rain is likely: no sprints or cornering practice on wet roads.",
+  "@reasonRainLikely": {
+    "description": "Headline."
+  },
+  "reasonWindowMoved": "Your usual time is hotter. The time shown is cooler.",
+  "@reasonWindowMoved": {
+    "description": "Headline."
+  },
+  "reasonNoWindowLeft": "No time left in daylight today for this ride.",
+  "@reasonNoWindowLeft": {
+    "description": "Headline."
+  },
+  "reasonNoForecast": "No forecast: hard and long rides are best before 10:00.",
+  "@reasonNoForecast": {
+    "description": "Headline."
+  },
+  "reasonStaleForecast": "The forecast is a few hours old.",
+  "@reasonStaleForecast": {
+    "description": "Headline."
+  },
+  "reasonMadeEasier": "You asked for an easier day.",
+  "@reasonMadeEasier": {
+    "description": "Headline."
+  },
+  "reasonSkipped": "You chose to skip today. It is not made up later.",
+  "@reasonSkipped": {
+    "description": "Headline."
+  },
+  "reasonMoved": "Moved here at your request.",
+  "@reasonMoved": {
+    "description": "Headline."
+  },
+  "reasonMoveIgnored": "The move you chose no longer fits, so the plan kept this day as it was.",
+  "@reasonMoveIgnored": {
+    "description": "Headline."
+  },
+  "reasonReturning": "Welcome back. This week eases you in.",
+  "@reasonReturning": {
+    "description": "Headline."
+  },
+  "reasonSettleIn": "First two weeks: the plan keeps to your usual riding while it learns.",
+  "@reasonSettleIn": {
+    "description": "Headline."
+  },
+  "reasonRecoveryWeek": "Every fourth week is easier, so your body can absorb the work.",
+  "@reasonRecoveryWeek": {
+    "description": "Headline."
+  },
+  "labelResearch": "Based on research",
+  "@labelResearch": {
+    "description": "Label on a rule backed by a source."
+  },
+  "labelCoachingRule": "Coaching rule",
+  "@labelCoachingRule": {
+    "description": "Label on a rule that is our own convention."
+  },
+  "labelSafetyRule": "Safety rule",
+  "@labelSafetyRule": {
+    "description": "Label on a non-negotiable safety rule."
+  },
+  "noteHeatWarningSigns": "Stop, get into shade and cool down if you feel dizzy, sick or very weak. Confusion or fainting is an emergency: get help.",
+  "@noteHeatWarningSigns": {
+    "description": "Note on hot rides."
+  },
+  "noteDrink": "Drink to a plan from the start; on short, cool, easy rides drinking when thirsty is enough. Never drink so much that you gain weight.",
+  "@noteDrink": {
+    "description": "Note: drinking."
+  },
+  "noteElectrolytes": "Use a drink with sodium (electrolytes).",
+  "@noteElectrolytes": {
+    "description": "Note."
+  },
+  "noteFuel": "Eat as you ride: {min}-{max} g of carbohydrate an hour. Riding easy? Stay near the low end. Never try a new food on race day.",
+  "@noteFuel": {
+    "description": "Note: fuelling.",
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "noteUv": "Strong sun: protect your skin.",
+  "@noteUv": {
+    "description": "Note: UV index 3 or more."
+  },
+  "noteUvExtra": "Very strong sun: cover up, sunscreen, sunglasses.",
+  "@noteUvExtra": {
+    "description": "Note: UV index 8 or more."
+  },
+  "noteWetRoads": "Wet roads: brake earlier, avoid painted lines and metal covers.",
+  "@noteWetRoads": {
+    "description": "Note."
+  },
+  "noteCramps": "Cramps last race? Use easier gears on climbs, pace yourself, and practise eating and drinking. Cramps come mostly from tired muscles.",
+  "@noteCramps": {
+    "description": "Note."
+  },
+  "noteIndoorHeat": "Indoors: a fan on you, windows open, the coolest room.",
+  "@noteIndoorHeat": {
+    "description": "Note."
+  },
+  "noteRideBeforeTen": "No forecast: ride before 10:00.",
+  "@noteRideBeforeTen": {
+    "description": "Note."
+  },
+  "notePacingFirstRace": "First race: finish first, then race.",
+  "@notePacingFirstRace": {
+    "description": "Note."
+  },
+  "noteTimeTrialPacing": "Start slower than you think.",
+  "@noteTimeTrialPacing": {
+    "description": "Note."
+  },
+  "raceAdviceDoNotRace": "Do not race. Seek medical care.",
+  "@raceAdviceDoNotRace": {
+    "description": "Race-day advice."
+  },
+  "raceAdvicePain": "We advise not racing today. If you start, stop if the pain rises.",
+  "@raceAdvicePain": {
+    "description": "Race-day advice."
+  },
+  "raceAdviceFever": "Don't race with a fever.",
+  "@raceAdviceFever": {
+    "description": "Race-day advice."
+  },
+  "raceAdviceExtremeHeat": "Extreme Danger heat at the start: we advise not starting.",
+  "@raceAdviceExtremeHeat": {
+    "description": "Race-day advice."
+  },
+  "raceAdviceDangerHeat": "Danger heat at the start: race only if you are used to this heat, follow your drink plan and stop at any warning sign.",
+  "@raceAdviceDangerHeat": {
+    "description": "Race-day advice."
+  },
+  "raceAdviceThunder": "Thunderstorms: races should stop for lightning. Follow the organiser and get indoors.",
+  "@raceAdviceThunder": {
+    "description": "Race-day advice."
+  },
+  "medicalStopTitle": "Stop and seek medical care",
+  "@medicalStopTitle": {
+    "description": "Title of the medical-stop card."
+  },
+  "medicalStopEmergency": "Get emergency help now if you or a riding partner is confused, acts strangely, faints or collapses, has a seizure, or is hard to wake. In the heat this may be heat stroke: get out of the sun and soak or pour as much cold water over the whole body as you can while you wait. Do not make a confused person drink lots of water.",
+  "@medicalStopEmergency": {
+    "description": "Emergency text on the medical-stop card (SCIENCE.md, heat illness)."
+  },
+  "medicalStopCleared": "A medical professional has checked me",
+  "@medicalStopCleared": {
+    "description": "Button: records the warning-sign clearance."
+  },
+  "medicalStopClearedConfirm": "Only tap this after a doctor or other medical professional has checked you. The plan restarts with easy days.",
+  "@medicalStopClearedConfirm": {
+    "description": "Confirm text before recording a clearance."
+  },
+  "readinessCleared": "I've talked to a doctor and I'm cleared for hard training",
+  "@readinessCleared": {
+    "description": "Button on the readiness card: records the hard-training clearance."
+  },
+  "painStopTitle": "No riding until the pain settles",
+  "@painStopTitle": {
+    "description": "Title of the pain-stop card."
+  },
+  "illTitle": "Rest until you are well",
+  "@illTitle": {
+    "description": "Title of the illness card."
+  },
+  "checkInWhenBetter": "Check in when it feels better",
+  "@checkInWhenBetter": {
+    "description": "Button on stop cards."
+  },
+  "planTodayTitle": "Today's session",
+  "@planTodayTitle": {
+    "description": "Card title on Today."
+  },
+  "planWindow": "Best time: {start} to {end}",
+  "@planWindow": {
+    "description": "Suggested ride window.",
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "planWindowMoved": "Cooler than your usual time.",
+  "@planWindowMoved": {
+    "description": "Shown when the window is not at the usual time."
+  },
+  "planWhy": "Why this session?",
+  "@planWhy": {
+    "description": "Button opening the explanation sheet."
+  },
+  "planMakeEasier": "Make today easier",
+  "@planMakeEasier": {
+    "description": "Button."
+  },
+  "planSleptBadly": "I slept badly",
+  "@planSleptBadly": {
+    "description": "Button: records a poor night for today."
+  },
+  "planSkip": "Skip today",
+  "@planSkip": {
+    "description": "Button."
+  },
+  "planRideIndoors": "Ride indoors",
+  "@planRideIndoors": {
+    "description": "Button: needs a trainer."
+  },
+  "planUndo": "Undo",
+  "@planUndo": {
+    "description": "Button: removes the rider's choice for today."
+  },
+  "planMoveTo": "Move it to {day}",
+  "@planMoveTo": {
+    "description": "Button: move today's session.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "planSeeWeek": "See the week",
+  "@planSeeWeek": {
+    "description": "Button to the week view."
+  },
+  "planSetupPrompt": "Tell us which days you ride, so the plan fits your week.",
+  "@planSetupPrompt": {
+    "description": "Prompt to open plan setup."
+  },
+  "planSetupOpen": "Set up my week",
+  "@planSetupOpen": {
+    "description": "Button."
+  },
+  "planLoading": "Working out your plan…",
+  "@planLoading": {
+    "description": "Loading text."
+  },
+  "planStepsTitle": "The session",
+  "@planStepsTitle": {
+    "description": "Heading above the session steps."
+  },
+  "planReasonsTitle": "What changed today",
+  "@planReasonsTitle": {
+    "description": "Heading in the why sheet."
+  },
+  "planNumbersTitle": "The numbers",
+  "@planNumbersTitle": {
+    "description": "Heading in the why sheet."
+  },
+  "planWeekTarget": "This week: {minutes} min of riding",
+  "@planWeekTarget": {
+    "description": "Week target line.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "planProvisional": "May change with your check-ins and the forecast.",
+  "@planProvisional": {
+    "description": "Shown on days after tomorrow."
+  },
+  "planWeekTitle": "This week",
+  "@planWeekTitle": {
+    "description": "Week screen title."
+  },
+  "planTodayLabel": "Today",
+  "@planTodayLabel": {
+    "description": "Label for today's row in the week view."
+  },
+  "planTomorrowLabel": "Tomorrow",
+  "@planTomorrowLabel": {
+    "description": "Label for tomorrow's row in the week view."
+  },
+  "routineStrength": "Strength, about 20 minutes",
+  "@routineStrength": {
+    "description": "Rest-day routine name."
+  },
+  "routineShortStrength": "Short strength, about 10 minutes",
+  "@routineShortStrength": {
+    "description": "Routine name."
+  },
+  "routineMobility": "Mobility, about 10 minutes",
+  "@routineMobility": {
+    "description": "Rest-day routine name."
+  },
+  "routineNone": "Rest completely today.",
+  "@routineNone": {
+    "description": "Shown when no routine is allowed."
+  },
+  "routineShow": "Show the routine",
+  "@routineShow": {
+    "description": "Button."
+  },
+  "routineStrengthHonesty": "Studies showing strength work makes cyclists faster used heavy lifting in trained riders. This bodyweight routine is a safe start; adults are advised to do muscle-strengthening work at least twice a week.",
+  "@routineStrengthHonesty": {
+    "description": "Honest note on the strength routine (WHO; strength research)."
+  },
+  "routineMobilityHonesty": "Stretching is for comfort and range of movement; it has not been shown to prevent injury. Gentle only, never into pain.",
+  "@routineMobilityHonesty": {
+    "description": "Honest note on mobility."
+  },
+  "routineSkipHurts": "Skip any exercise that hurts. Stop each set while you could still do 2 or 3 more good ones.",
+  "@routineSkipHurts": {
+    "description": "Strength routine rule."
+  },
+  "exChairSquat": "Chair squat, 2-3 × 8-12: sit back until you touch the chair, then stand tall; knees over toes.",
+  "@exChairSquat": {
+    "description": "Strength exercise."
+  },
+  "exGluteBridge": "Glute bridge, 2-3 × 10-15: push through your heels, squeeze at the top.",
+  "@exGluteBridge": {
+    "description": "Strength exercise."
+  },
+  "exSplitSquat": "Split squat, a hand on a wall, 2 × 6-10 each leg: lower slowly, body upright.",
+  "@exSplitSquat": {
+    "description": "Strength exercise."
+  },
+  "exCalfRaise": "Calf raise, hands on a wall, 2 × 12-15: rise high, lower slowly.",
+  "@exCalfRaise": {
+    "description": "Strength exercise."
+  },
+  "exPlank": "Forearm plank, on your knees to start, 2-3 × 20-40 s: a straight line, keep breathing.",
+  "@exPlank": {
+    "description": "Strength exercise."
+  },
+  "exSidePlank": "Side plank, knees bent to start, 2 × 15-30 s each side: hips up.",
+  "@exSidePlank": {
+    "description": "Strength exercise."
+  },
+  "exBirdDog": "Bird-dog, 2 × 6-8 each side: reach long and slowly, hips level.",
+  "@exBirdDog": {
+    "description": "Strength exercise."
+  },
+  "exDeadBug": "Dead bug, 2 × 6-8 each side: lower back stays on the floor.",
+  "@exDeadBug": {
+    "description": "Strength exercise."
+  },
+  "exInclinePushUp": "Incline push-up, hands on a table or wall, 2 × 6-12: body straight.",
+  "@exInclinePushUp": {
+    "description": "Strength exercise."
+  },
+  "exHipFlexor": "Kneeling hip-flexor stretch, 2 × 30 s each side.",
+  "@exHipFlexor": {
+    "description": "Mobility exercise."
+  },
+  "exHamstring": "Lying hamstring stretch with a towel, 2 × 30 s each side.",
+  "@exHamstring": {
+    "description": "Mobility exercise."
+  },
+  "exQuad": "Standing quad stretch, a hand on a wall, 2 × 30 s each side.",
+  "@exQuad": {
+    "description": "Mobility exercise."
+  },
+  "exCalfStretch": "Calf stretch against a wall, 2 × 30 s each side.",
+  "@exCalfStretch": {
+    "description": "Mobility exercise."
+  },
+  "exCatCow": "Cat-cow on hands and knees, 8-10 slowly.",
+  "@exCatCow": {
+    "description": "Mobility exercise."
+  },
+  "exOpenBook": "Open book, lying on your side, 6-8 each side.",
+  "@exOpenBook": {
+    "description": "Mobility exercise."
+  },
+  "exChestStretch": "Doorway chest stretch, 2 × 30 s.",
+  "@exChestStretch": {
+    "description": "Mobility exercise."
+  },
+  "exChinTuck": "Chin tucks, 8-10.",
+  "@exChinTuck": {
+    "description": "Mobility exercise."
+  },
+  "checkInTitle": "Check in",
+  "@checkInTitle": {
+    "description": "Check-in screen title."
+  },
+  "checkInPrompt": "How did today go? Two minutes now keeps tomorrow right.",
+  "@checkInPrompt": {
+    "description": "Prompt on Today."
+  },
+  "checkInOpen": "Check in",
+  "@checkInOpen": {
+    "description": "Button."
+  },
+  "checkInPrivate": "Only you see this. It stays on this phone.",
+  "@checkInPrivate": {
+    "description": "Privacy line on the check-in screen."
+  },
+  "checkInPreviewPrivate": "Only you see this. In this preview it is kept in this browser tab only.",
+  "@checkInPreviewPrivate": {
+    "description": "Privacy line in the web preview."
+  },
+  "checkInRodeQuestion": "Did you ride today?",
+  "@checkInRodeQuestion": {
+    "description": "Question."
+  },
+  "checkInYes": "Yes",
+  "@checkInYes": {
+    "description": "Answer."
+  },
+  "checkInNo": "No",
+  "@checkInNo": {
+    "description": "Answer."
+  },
+  "checkInMinutes": "Riding time",
+  "@checkInMinutes": {
+    "description": "Field label."
+  },
+  "checkInMinutesError": "Enter 1 to 720 minutes.",
+  "@checkInMinutesError": {
+    "description": "Validation."
+  },
+  "checkInEffortQuestion": "How hard was the whole ride?",
+  "@checkInEffortQuestion": {
+    "description": "Question: session effort."
+  },
+  "checkInEffortHelp": "Think of the ride as a whole, not just the hardest part.",
+  "@checkInEffortHelp": {
+    "description": "Help under the effort question."
+  },
+  "checkInKind": "What kind of ride was it?",
+  "@checkInKind": {
+    "description": "Question."
+  },
+  "rideKindRecovery": "Recovery",
+  "@rideKindRecovery": {
+    "description": "Ride kind."
+  },
+  "rideKindEasy": "Easy",
+  "@rideKindEasy": {
+    "description": "Ride kind."
+  },
+  "rideKindLong": "Long",
+  "@rideKindLong": {
+    "description": "Ride kind."
+  },
+  "rideKindSkills": "Skills",
+  "@rideKindSkills": {
+    "description": "Ride kind."
+  },
+  "rideKindTempo": "Tempo",
+  "@rideKindTempo": {
+    "description": "Ride kind."
+  },
+  "rideKindHard": "Hard efforts",
+  "@rideKindHard": {
+    "description": "Ride kind."
+  },
+  "rideKindRace": "Race",
+  "@rideKindRace": {
+    "description": "Ride kind."
+  },
+  "rideKindGroup": "Group ride",
+  "@rideKindGroup": {
+    "description": "Ride kind."
+  },
+  "rideKindOther": "Other",
+  "@rideKindOther": {
+    "description": "Ride kind."
+  },
+  "checkInSleepQuestion": "How did you sleep last night?",
+  "@checkInSleepQuestion": {
+    "description": "Question."
+  },
+  "sleepGood": "Well",
+  "@sleepGood": {
+    "description": "Answer."
+  },
+  "sleepOkay": "Okay",
+  "@sleepOkay": {
+    "description": "Answer."
+  },
+  "sleepPoor": "Badly",
+  "@sleepPoor": {
+    "description": "Answer."
+  },
+  "checkInSorenessQuestion": "How tired or sore are your muscles?",
+  "@checkInSorenessQuestion": {
+    "description": "Question."
+  },
+  "checkInSorenessHelp": "The ordinary tiredness after training. Pain in a joint or one spot goes in the next question.",
+  "@checkInSorenessHelp": {
+    "description": "Help."
+  },
+  "sorenessNone": "Not at all",
+  "@sorenessNone": {
+    "description": "Answer."
+  },
+  "sorenessALittle": "A little",
+  "@sorenessALittle": {
+    "description": "Answer."
+  },
+  "sorenessALot": "A lot",
+  "@sorenessALot": {
+    "description": "Answer."
+  },
+  "checkInPainQuestion": "Any pain?",
+  "@checkInPainQuestion": {
+    "description": "Question."
+  },
+  "painNone": "None",
+  "@painNone": {
+    "description": "Answer."
+  },
+  "painMild": "Mild",
+  "@painMild": {
+    "description": "Answer."
+  },
+  "painModerate": "Moderate",
+  "@painModerate": {
+    "description": "Answer."
+  },
+  "painSevere": "Severe",
+  "@painSevere": {
+    "description": "Answer."
+  },
+  "checkInPainMovement": "Does it change how you walk or pedal?",
+  "@checkInPainMovement": {
+    "description": "Follow-up question."
+  },
+  "checkInIllQuestion": "Are you unwell?",
+  "@checkInIllQuestion": {
+    "description": "Question."
+  },
+  "illNone": "No",
+  "@illNone": {
+    "description": "Answer."
+  },
+  "illMild": "A cold, above the neck only",
+  "@illMild": {
+    "description": "Answer."
+  },
+  "illWholeBody": "Fever, body aches or a chest cough",
+  "@illWholeBody": {
+    "description": "Answer."
+  },
+  "checkInWarningQuestion": "Any warning signs today?",
+  "@checkInWarningQuestion": {
+    "description": "Question."
+  },
+  "checkInWarningNone": "None",
+  "@checkInWarningNone": {
+    "description": "Answer."
+  },
+  "checkInWarningYes": "Yes",
+  "@checkInWarningYes": {
+    "description": "Answer."
+  },
+  "warningChestPain": "Chest pain or pressure",
+  "@warningChestPain": {
+    "description": "Warning sign."
+  },
+  "warningFainting": "Fainting or nearly fainting",
+  "@warningFainting": {
+    "description": "Warning sign."
+  },
+  "warningBreathless": "Unusual shortness of breath",
+  "@warningBreathless": {
+    "description": "Warning sign."
+  },
+  "warningPalpitations": "A racing, pounding or irregular heartbeat",
+  "@warningPalpitations": {
+    "description": "Warning sign."
+  },
+  "warningConfusion": "Confusion during or after heat",
+  "@warningConfusion": {
+    "description": "Warning sign."
+  },
+  "warningJointPain": "Sudden severe joint pain",
+  "@warningJointPain": {
+    "description": "Warning sign."
+  },
+  "warningSwelling": "Swelling of a joint, leg or calf",
+  "@warningSwelling": {
+    "description": "Warning sign."
+  },
+  "warningDizziness": "Dizziness",
+  "@warningDizziness": {
+    "description": "Warning sign."
+  },
+  "checkInSave": "Save",
+  "@checkInSave": {
+    "description": "Button."
+  },
+  "checkInSaved": "Checked in. Tomorrow's plan is updated.",
+  "@checkInSaved": {
+    "description": "Snack bar."
+  },
+  "checkInAnswerAll": "Answer each question, so nothing is guessed.",
+  "@checkInAnswerAll": {
+    "description": "Validation."
+  },
+  "warningNow": "Something feels wrong?",
+  "@warningNow": {
+    "description": "Button on Today: report a warning sign at any time."
+  },
+  "planSetupTitle": "Your week",
+  "@planSetupTitle": {
+    "description": "Plan setup screen title."
+  },
+  "planSetupDays": "Which days can you usually ride?",
+  "@planSetupDays": {
+    "description": "Question."
+  },
+  "planSetupLongDay": "Which of those days has the most time?",
+  "@planSetupLongDay": {
+    "description": "Question."
+  },
+  "planSetupSlot": "When do you usually ride?",
+  "@planSetupSlot": {
+    "description": "Question."
+  },
+  "slotAny": "It varies",
+  "@slotAny": {
+    "description": "Answer: no usual time."
+  },
+  "slotEarlyMorning": "Early morning, 5-8",
+  "@slotEarlyMorning": {
+    "description": "Time slot."
+  },
+  "slotMorning": "Morning, 8-11",
+  "@slotMorning": {
+    "description": "Time slot."
+  },
+  "slotMidday": "Midday, 11-2",
+  "@slotMidday": {
+    "description": "Time slot."
+  },
+  "slotAfternoon": "Afternoon, 2-5",
+  "@slotAfternoon": {
+    "description": "Time slot."
+  },
+  "slotEvening": "Evening, 5-8",
+  "@slotEvening": {
+    "description": "Time slot."
+  },
+  "planSetupTrainer": "I have an indoor trainer",
+  "@planSetupTrainer": {
+    "description": "Switch."
+  },
+  "planSetupCooled": "It is in a cool or air-conditioned room",
+  "@planSetupCooled": {
+    "description": "Switch."
+  },
+  "planSetupCooledHelp": "In a hot room, indoor riding is no escape from the heat.",
+  "@planSetupCooledHelp": {
+    "description": "Help."
+  },
+  "planSetupHeat": "Have you ridden outdoors in hot weather at least 5 times in the last 2 weeks?",
+  "@planSetupHeat": {
+    "description": "Question: heat acclimatisation."
+  },
+  "planSetupHeatHelp": "Your body takes 1-2 weeks of riding in the heat to adapt. We ask again after a month.",
+  "@planSetupHeatHelp": {
+    "description": "Help."
+  },
+  "planSetupDaysError": "Choose at least one day.",
+  "@planSetupDaysError": {
+    "description": "Validation."
+  },
+  "planSetupSaved": "Your week is saved.",
+  "@planSetupSaved": {
+    "description": "Snack bar."
+  },
+  "planSetupSettingsLink": "Your riding week",
+  "@planSetupSettingsLink": {
+    "description": "Settings row."
+  },
+  "weatherTitle": "Heat and rain",
+  "@weatherTitle": {
+    "description": "Weather card title."
+  },
+  "weatherChooseTown": "Choose your town to see heat and rain for your rides.",
+  "@weatherChooseTown": {
+    "description": "Prompt."
+  },
+  "weatherChooseTownButton": "Choose my town",
+  "@weatherChooseTownButton": {
+    "description": "Button."
+  },
+  "weatherChangeTown": "Change town",
+  "@weatherChangeTown": {
+    "description": "Button."
+  },
+  "weatherAt": "Forecast for {town}",
+  "@weatherAt": {
+    "description": "Weather card line.",
+    "placeholders": {
+      "town": {
+        "type": "String"
+      }
+    }
+  },
+  "weatherOld": "Not up to date: fetched at {time}.",
+  "@weatherOld": {
+    "description": "Stale forecast note.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "weatherOffline": "No connection. We'll try again later.",
+  "@weatherOffline": {
+    "description": "Problem."
+  },
+  "weatherBusy": "The weather service is busy. We'll try again later.",
+  "@weatherBusy": {
+    "description": "Problem."
+  },
+  "weatherServiceError": "The weather service had a problem.",
+  "@weatherServiceError": {
+    "description": "Problem."
+  },
+  "weatherUnreadable": "The forecast could not be read.",
+  "@weatherUnreadable": {
+    "description": "Problem."
+  },
+  "weatherRefresh": "Refresh",
+  "@weatherRefresh": {
+    "description": "Button."
+  },
+  "weatherNoForecast": "No forecast yet.",
+  "@weatherNoForecast": {
+    "description": "Shown while there is no usable forecast."
+  },
+  "weatherLicence": "Ride Doctor works out the heat index, the heat category and the ride times from this data (CC BY 4.0).",
+  "@weatherLicence": {
+    "description": "Licence note: changes were made."
+  },
+  "rainUnlikely": "Rain unlikely",
+  "@rainUnlikely": {
+    "description": "Rain level."
+  },
+  "rainPossible": "Rain possible",
+  "@rainPossible": {
+    "description": "Rain level."
+  },
+  "rainLikely": "Rain likely",
+  "@rainLikely": {
+    "description": "Rain level."
+  },
+  "rainUnknown": "Rain not known",
+  "@rainUnknown": {
+    "description": "Rain level."
+  },
+  "thunderAlert": "Thunderstorms",
+  "@thunderAlert": {
+    "description": "Storm label."
+  },
+  "townTitle": "Your town",
+  "@townTitle": {
+    "description": "Town screen title."
+  },
+  "townSearch": "Search for your town",
+  "@townSearch": {
+    "description": "Field label."
+  },
+  "townSearchHelp": "Type the town or city only, without the province.",
+  "@townSearchHelp": {
+    "description": "Help."
+  },
+  "townSearchButton": "Search",
+  "@townSearchButton": {
+    "description": "Button."
+  },
+  "townNoResults": "No town found. Check the spelling, or try a bigger town nearby.",
+  "@townNoResults": {
+    "description": "Empty result."
+  },
+  "townSearchFailed": "The search did not work. Check your connection and try again.",
+  "@townSearchFailed": {
+    "description": "Error."
+  },
+  "townChosen": "Weather now follows {town}.",
+  "@townChosen": {
+    "description": "Snack bar.",
+    "placeholders": {
+      "town": {
+        "type": "String"
+      }
+    }
+  },
+  "townRemove": "Stop using my town",
+  "@townRemove": {
+    "description": "Button."
+  },
+  "townAllow": "Allow",
+  "@townAllow": {
+    "description": "Button: grants the location consent."
+  },
+  "townCurrent": "Now: {town}",
+  "@townCurrent": {
+    "description": "Current town line.",
+    "placeholders": {
+      "town": {
+        "type": "String"
+      }
+    }
+  },
+  "remindersTitle": "Reminders",
+  "@remindersTitle": {
+    "description": "Reminder settings title."
+  },
+  "remindersMorning": "Morning: today's session, heat and best time",
+  "@remindersMorning": {
+    "description": "Switch."
+  },
+  "remindersEvening": "Evening: check in",
+  "@remindersEvening": {
+    "description": "Switch."
+  },
+  "remindersAround": "Around {time}",
+  "@remindersAround": {
+    "description": "Reminder time; Android may deliver it a little late.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "remindersChangeTime": "Change time",
+  "@remindersChangeTime": {
+    "description": "Button."
+  },
+  "remindersTimingNote": "Android delivers reminders around the time you choose, sometimes up to an hour later when the phone is saving battery.",
+  "@remindersTimingNote": {
+    "description": "Timing note."
+  },
+  "remindersDenied": "Notifications are off for Ride Doctor. Turn them on in your phone's settings.",
+  "@remindersDenied": {
+    "description": "Permission denied."
+  },
+  "remindersOpenSettings": "Open phone settings",
+  "@remindersOpenSettings": {
+    "description": "Button."
+  },
+  "remindersUnsupported": "Reminders work in the phone app only, not in this browser preview.",
+  "@remindersUnsupported": {
+    "description": "Web preview note."
+  },
+  "remindersPrivacy": "Reminders never mention pain or health on the lock screen.",
+  "@remindersPrivacy": {
+    "description": "Privacy note."
+  },
+  "remindersSettingsLink": "Reminders",
+  "@remindersSettingsLink": {
+    "description": "Settings row."
+  },
+  "reminderMorningTitle": "Today: {session}",
+  "@reminderMorningTitle": {
+    "description": "Notification title.",
+    "placeholders": {
+      "session": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderMorningRest": "Today: rest day",
+  "@reminderMorningRest": {
+    "description": "Notification title."
+  },
+  "reminderMorningBody": "Open Ride Doctor for the details and the best time to ride.",
+  "@reminderMorningBody": {
+    "description": "Notification body."
+  },
+  "reminderMorningWindow": "Best time {start} to {end} ({heat}).",
+  "@reminderMorningWindow": {
+    "description": "Notification body.",
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      },
+      "heat": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderMorningGeneric": "Your plan for today is ready.",
+  "@reminderMorningGeneric": {
+    "description": "Notification title (repeating fallback; neutral)."
+  },
+  "reminderEveningTitle": "How did today go?",
+  "@reminderEveningTitle": {
+    "description": "Notification title."
+  },
+  "reminderEveningBody": "A quick check-in keeps tomorrow's plan right.",
+  "@reminderEveningBody": {
+    "description": "Notification body."
   }
 }

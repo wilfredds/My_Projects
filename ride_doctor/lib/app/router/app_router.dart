@@ -5,6 +5,9 @@ import 'package:ride_doctor/app/startup/startup_screens.dart';
 import 'package:ride_doctor/features/calculators/presentation/my_numbers_screen.dart';
 import 'package:ride_doctor/features/dev/presentation/design_preview_screen.dart';
 import 'package:ride_doctor/features/onboarding/presentation/onboarding_screen.dart';
+import 'package:ride_doctor/features/plan/presentation/check_in_screen.dart';
+import 'package:ride_doctor/features/plan/presentation/plan_setup_screen.dart';
+import 'package:ride_doctor/features/plan/presentation/week_screen.dart';
 import 'package:ride_doctor/features/profile/data/profile_providers.dart';
 import 'package:ride_doctor/features/profile/presentation/edit_bike_screen.dart';
 import 'package:ride_doctor/features/profile/presentation/edit_rider_screen.dart';
@@ -13,9 +16,11 @@ import 'package:ride_doctor/features/race_prep/presentation/debrief_screen.dart'
 import 'package:ride_doctor/features/race_prep/presentation/race_detail_screen.dart';
 import 'package:ride_doctor/features/race_prep/presentation/race_form_screen.dart';
 import 'package:ride_doctor/features/race_prep/presentation/races_screen.dart';
+import 'package:ride_doctor/features/reminders/presentation/reminder_settings_screen.dart';
 import 'package:ride_doctor/features/settings/presentation/privacy_screen.dart';
 import 'package:ride_doctor/features/settings/presentation/settings_screen.dart';
 import 'package:ride_doctor/features/today/presentation/today_screen.dart';
+import 'package:ride_doctor/features/weather/presentation/town_screen.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'app_router.g.dart';
@@ -37,6 +42,12 @@ abstract final class AppRoutes {
   static String raceDetail(String id) => '/race/$id';
   static String raceEdit(String id) => '/race/$id/edit';
   static String raceDebrief(String id) => '/race/$id/debrief';
+
+  static const week = '/week';
+  static const checkIn = '/check-in';
+  static const planSetup = '/plan-setup';
+  static const town = '/town';
+  static const reminders = '/settings/reminders';
 
   static const editRider = '/edit-rider';
   static const editBike = '/edit-bike';
@@ -176,6 +187,22 @@ GoRouter appRouter(Ref ref) {
         ],
       ),
       GoRoute(
+        path: AppRoutes.week,
+        builder: (context, state) => const WeekScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.checkIn,
+        builder: (context, state) => const CheckInScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.planSetup,
+        builder: (context, state) => const PlanSetupScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.town,
+        builder: (context, state) => const TownScreen(),
+      ),
+      GoRoute(
         path: AppRoutes.editRider,
         builder: (context, state) => const EditRiderScreen(),
       ),
@@ -190,6 +217,10 @@ GoRouter appRouter(Ref ref) {
           GoRoute(
             path: 'privacy',
             builder: (context, state) => const PrivacyScreen(),
+          ),
+          GoRoute(
+            path: 'reminders',
+            builder: (context, state) => const ReminderSettingsScreen(),
           ),
           GoRoute(
             path: 'design-preview',

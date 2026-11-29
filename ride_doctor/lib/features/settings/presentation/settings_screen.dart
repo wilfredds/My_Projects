@@ -109,6 +109,24 @@ class SettingsScreen extends ConsumerWidget {
             ),
             const Divider(height: 32),
             ListTile(
+              leading: const Icon(Icons.calendar_month_outlined),
+              title: Text(l10n.planSetupSettingsLink),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push(AppRoutes.planSetup),
+            ),
+            ListTile(
+              leading: const Icon(Icons.place_outlined),
+              title: Text(l10n.townTitle),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push(AppRoutes.town),
+            ),
+            ListTile(
+              leading: const Icon(Icons.notifications_outlined),
+              title: Text(l10n.remindersSettingsLink),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push(AppRoutes.reminders),
+            ),
+            ListTile(
               leading: const Icon(Icons.lock_outline),
               title: Text(l10n.settingsPrivacy),
               trailing: const Icon(Icons.chevron_right),

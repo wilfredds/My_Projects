@@ -282,6 +282,14 @@ final class DriftPlanRepository implements PlanRepository {
         );
   }
 
+  @override
+  Stream<CalendarDay?> watchRiderSince() => _db
+      .select(_db.riderProfiles)
+      .watchSingleOrNull()
+      .map(
+        (row) => row == null ? null : CalendarDay.of(row.createdAt.toLocal()),
+      );
+
   /// A stored day, or null if the row is damaged: skip it, do not crash.
   static CalendarDay? _day(String text) {
     try {

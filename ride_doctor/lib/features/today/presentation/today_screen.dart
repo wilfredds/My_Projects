@@ -6,19 +6,26 @@ import 'package:ride_doctor/app/widgets/confidence_chip.dart';
 import 'package:ride_doctor/app/widgets/form_fields.dart';
 import 'package:ride_doctor/app/widgets/why_sheet.dart';
 import 'package:ride_doctor/core/app/environment.dart';
+import 'package:ride_doctor/core/time/calendar_day.dart';
 import 'package:ride_doctor/features/calculators/presentation/my_numbers_provider.dart';
 import 'package:ride_doctor/features/onboarding/data/onboarding_providers.dart';
 import 'package:ride_doctor/features/onboarding/presentation/onboarding_screen.dart';
+import 'package:ride_doctor/features/plan/data/plan_providers.dart';
+import 'package:ride_doctor/features/plan/domain/plan_inputs.dart';
+import 'package:ride_doctor/features/plan/presentation/check_in_screen.dart';
+import 'package:ride_doctor/features/plan/presentation/plan_widgets.dart';
 import 'package:ride_doctor/features/profile/data/profile_providers.dart';
 import 'package:ride_doctor/features/race_prep/data/race_providers.dart';
 import 'package:ride_doctor/features/race_prep/domain/countdown.dart';
 import 'package:ride_doctor/features/race_prep/domain/race_event.dart';
 import 'package:ride_doctor/features/race_prep/presentation/race_text.dart';
+import 'package:ride_doctor/features/weather/data/weather_providers.dart';
+import 'package:ride_doctor/features/weather/presentation/weather_card.dart';
 import 'package:ride_doctor/l10n/l10n.dart';
 
-/// The home screen. For now it greets the rider, surfaces their first useful
-/// number, and points at the next thing to add. The session card, heat badge
-/// and race countdown join it in Phases 2 and 3.
+/// The home screen (PROMPT.md section 11): today's session with its heat
+/// and best time, the check-in, the weather, the race countdown, and a way
+/// to report a warning sign at any time.
 class TodayScreen extends ConsumerWidget {
   const new({super.key});
 
@@ -29,6 +36,16 @@ class TodayScreen extends ConsumerWidget {
     final profile = ref.watch(riderProfileProvider).value;
     final numbers = ref.watch(myNumbersProvider);
     final readiness = ref.watch(latestReadinessProvider).value;
+    final settingsStored = ref.watch(storedPlanSettingsProvider).value;
+    final settingsLoaded = ref.watch(storedPlanSettingsProvider).hasValue;
+    final hardCleared =
+        ref
+            .watch(clearancesProvider)
+            .value
+            ?.any((c) => c.kind == ClearanceKind.hardTraining) ??
+        false;
+    final now = ref.watch(clockProvider)();
+    final today = CalendarDay.of(now);
 
     return Scaffold(
       appBar: AppBar(
@@ -44,72 +61,199 @@ class TodayScreen extends ConsumerWidget {
         ],
       ),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-          children: [
-            if (profile != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(4, 8, 4, 16),
-                child: Text(
-                  l10n.todayGreeting(profile.displayName),
-                  style: theme.textTheme.headlineLarge,
+        child: RefreshIndicator(
+          onRefresh: () async {
+            ref.read(planTickProvider.notifier).tick();
+            await ref.read(weatherStatusProvider.notifier).refresh();
+          },
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            children: [
+              if (profile != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 8, 4, 16),
+                  child: Text(
+                    l10n.todayGreeting(profile.displayName),
+                    style: theme.textTheme.headlineLarge,
+                  ),
                 ),
-              ),
-            if (readiness?.anyYes ?? false) const ReadinessAdvice(),
-            const _RaceCard(),
-            if (numbers != null) ...[
-              SectionCard(
-                title: l10n.todayNumbersTitle,
+              if ((readiness?.anyYes ?? false) && !hardCleared) ...[
+                const ReadinessAdvice(),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton(
+                    onPressed: () =>
+                        PlanActions(ref)
+                            .clear(ClearanceKind.hardTraining, today),
+                    child: Text(l10n.readinessCleared),
+                  ),
+                ),
+              ],
+              const TodayPlanCard(),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
                 children: [
-                  Text(
-                    l10n.todayNumbersBody(numbers.maxHr.value),
-                    style: theme.textTheme.bodyLarge,
+                  OutlinedButton(
+                    onPressed: () => context.push(AppRoutes.week),
+                    child: Text(l10n.planSeeWeek),
                   ),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      ConfidenceChip(numbers.maxHr.confidence),
-                      WhyButton(numbers.maxHr),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  FilledButton(
-                    onPressed: () => context.go(AppRoutes.numbers),
-                    child: Text(l10n.todayOpenNumbers),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.health_and_safety_outlined),
+                    onPressed: () => showWarningSignSheet(context, ref, today),
+                    label: Text(l10n.warningNow),
                   ),
                 ],
               ),
               const SizedBox(height: 16),
-              if (!numbers.canCalculateGearing) ...[
+              const _RaceCard(),
+              SectionCard(
+                title: l10n.checkInTitle,
+                children: [
+                  PromptRow(
+                    text: l10n.checkInPrompt,
+                    actionLabel: l10n.checkInOpen,
+                    onPressed: () => context.push(AppRoutes.checkIn),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              const WeatherCard(),
+              const SizedBox(height: 16),
+              if (settingsLoaded && settingsStored == null) ...[
                 SectionCard(
-                  title: l10n.todayBikePromptTitle,
+                  title: l10n.planSetupTitle,
                   children: [
                     PromptRow(
-                      text: l10n.todayBikePromptBody,
-                      actionLabel: l10n.todayAddBike,
-                      onPressed: () => context.push(AppRoutes.editBike),
+                      text: l10n.planSetupPrompt,
+                      actionLabel: l10n.planSetupOpen,
+                      onPressed: () => context.push(AppRoutes.planSetup),
                     ),
                   ],
                 ),
                 const SizedBox(height: 16),
               ],
-            ],
-            SectionCard(
-              title: l10n.todayComingTitle,
-              children: [
-                Text(
-                  l10n.todayEmptyBody,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+              if (numbers != null) ...[
+                SectionCard(
+                  title: l10n.todayNumbersTitle,
+                  children: [
+                    Text(
+                      l10n.todayNumbersBody(numbers.maxHr.value),
+                      style: theme.textTheme.bodyLarge,
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        ConfidenceChip(numbers.maxHr.confidence),
+                        WhyButton(numbers.maxHr),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    FilledButton(
+                      onPressed: () => context.go(AppRoutes.numbers),
+                      child: Text(l10n.todayOpenNumbers),
+                    ),
+                  ],
                 ),
+                const SizedBox(height: 16),
+                if (!numbers.canCalculateGearing) ...[
+                  SectionCard(
+                    title: l10n.todayBikePromptTitle,
+                    children: [
+                      PromptRow(
+                        text: l10n.todayBikePromptBody,
+                        actionLabel: l10n.todayAddBike,
+                        onPressed: () => context.push(AppRoutes.editBike),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                ],
               ],
-            ),
-          ],
+            ],
+          ),
         ),
+      ),
+    );
+  }
+}
+
+/// Report a warning sign at any time, not only in the evening check-in:
+/// from the moment it is saved, the plan shows only "stop and seek medical
+/// care" (docs/PLAN.md 7.1).
+Future<void> showWarningSignSheet(
+  BuildContext context,
+  WidgetRef ref,
+  CalendarDay day,
+) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  showDragHandle: true,
+  useSafeArea: true,
+  builder: (context) => _WarningSignSheet(day),
+);
+
+class _WarningSignSheet extends ConsumerStatefulWidget {
+  const new(this.day);
+
+  final CalendarDay day;
+
+  @override
+  ConsumerState<_WarningSignSheet> createState() => _WarningSignSheetState();
+}
+
+class _WarningSignSheetState extends ConsumerState<_WarningSignSheet> {
+  final _signs = <WarningSign>{};
+
+  Future<void> _save() async {
+    if (_signs.isEmpty) return;
+    final navigator = Navigator.of(context);
+    final repository = await ref.read(planRepositoryProvider.future);
+    final current = ref
+        .read(checkInsProvider)
+        .value
+        ?.where((c) => c.day == widget.day)
+        .firstOrNull;
+    await repository.saveCheckIn(
+      DailyCheckIn(
+        day: widget.day,
+        sleep: current?.sleep,
+        soreness: current?.soreness,
+        pain: current?.pain,
+        painChangesMovement: current?.painChangesMovement ?? false,
+        illness: current?.illness,
+        warningSigns: {...?current?.warningSigns, ..._signs},
+      ),
+    );
+    navigator.pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l10n.checkInWarningQuestion, style: theme.textTheme.titleLarge),
+          const SizedBox(height: 8),
+          Text(l10n.medicalStopEmergency, style: theme.textTheme.bodyMedium),
+          WarningSignPicker(
+            selected: _signs,
+            onChanged: (sign, on) =>
+                setState(() => on ? _signs.add(sign) : _signs.remove(sign)),
+          ),
+          FilledButton(
+            onPressed: _signs.isEmpty ? null : _save,
+            child: Text(l10n.checkInSave),
+          ),
+        ],
       ),
     );
   }

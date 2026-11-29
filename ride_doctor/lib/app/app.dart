@@ -4,6 +4,7 @@ import 'package:ride_doctor/app/l10n/app_locales.dart';
 import 'package:ride_doctor/app/router/app_router.dart';
 import 'package:ride_doctor/app/theme/app_theme.dart';
 import 'package:ride_doctor/core/database/database_providers.dart';
+import 'package:ride_doctor/features/reminders/presentation/reminder_sync.dart';
 import 'package:ride_doctor/features/settings/domain/app_settings.dart';
 import 'package:ride_doctor/features/settings/presentation/settings_controller.dart';
 import 'package:ride_doctor/l10n/generated/app_localizations.dart';
@@ -33,10 +34,14 @@ class RideDoctorApp extends ConsumerWidget {
       supportedLocales: AppLocales.supported,
       localeListResolutionCallback: (deviceLocales, _) =>
           AppLocales.resolve(deviceLocales),
-      // In the web preview, say on every screen that nothing is kept.
-      builder: (context, child) => ref.watch(appStorageProvider).persists
-          ? child!
-          : _PreviewFrame(child: child!),
+      // Reminders follow the plan from here, where the rider's language is
+      // known. In the web preview, say on every screen that nothing is kept.
+      builder: (context, child) => ReminderSync(
+        router: ref.watch(appRouterProvider),
+        child: ref.watch(appStorageProvider).persists
+            ? child!
+            : _PreviewFrame(child: child!),
+      ),
       localizationsDelegates: const [
         AppLocalizations.delegate,
         // The Material/Cupertino/Widgets delegates from material_ui. We do not

@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ride_doctor/app/app.dart';
 import 'package:ride_doctor/core/app/environment.dart';
@@ -15,7 +17,10 @@ import 'package:ride_doctor/features/profile/domain/bike.dart';
 import 'package:ride_doctor/features/profile/domain/rider_profile.dart';
 import 'package:ride_doctor/features/race_prep/data/drift_race_repository.dart';
 import 'package:ride_doctor/features/race_prep/domain/race_event.dart';
+import 'package:ride_doctor/features/reminders/data/reminder_providers.dart';
+import 'package:ride_doctor/features/weather/data/weather_providers.dart';
 
+import 'fake_reminders.dart';
 import 'test_database.dart';
 
 /// "Now" in every widget test: fixed, so ages and dates never drift.
@@ -103,6 +108,9 @@ Future<AppDatabase> pumpApp(
   bool readinessYes = false,
   List<Override> overrides = const [],
   Future<void> Function(AppDatabase database)? prepare,
+  http.Client? httpClient,
+  FakeReminderScheduler? reminders,
+  DateTime? now,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -137,7 +145,14 @@ Future<AppDatabase> pumpApp(
     ProviderScope(
       overrides: [
         appDatabaseProvider.overrideWith((ref) async => database),
-        clockProvider.overrideWithValue(() => testNow),
+        clockProvider.overrideWithValue(() => now ?? testNow),
+        // No test reaches the network or the phone's notifications.
+        httpClientProvider.overrideWithValue(
+          httpClient ?? MockClient((request) async => http.Response('{}', 503)),
+        ),
+        reminderSchedulerProvider.overrideWithValue(
+          reminders ?? FakeReminderScheduler(),
+        ),
         ...overrides,
       ],
       child: const RideDoctorApp(),
@@ -164,11 +179,34 @@ Future<void> _clearSnackBars(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Brings [finder] on screen: scrolls a lazy list until it is built, then
+/// makes sure it is visible.
+Future<void> _reveal(WidgetTester tester, Finder finder) async {
+  if (finder.evaluate().isEmpty) {
+    final scrollables = find.byType(Scrollable);
+    if (scrollables.evaluate().isNotEmpty) {
+      await tester.scrollUntilVisible(
+        finder,
+        300,
+        scrollable: scrollables.first,
+      );
+    }
+  }
+  await tester.ensureVisible(finder.first);
+}
+
+/// Scrolls until a widget showing [text] is on screen (for checks on a long,
+/// lazily built screen such as Today).
+Future<void> revealText(WidgetTester tester, String text) async {
+  await _reveal(tester, find.text(text));
+  await tester.pumpAndSettle();
+}
+
 /// Scrolls to a widget showing [text] and taps it.
 Future<void> tapText(WidgetTester tester, String text) async {
   await _clearSnackBars(tester);
   final target = find.text(text);
-  await tester.ensureVisible(target.first);
+  await _reveal(tester, target);
   await tester.pumpAndSettle();
   await tester.tap(target.first);
   await tester.pumpAndSettle();
@@ -182,7 +220,7 @@ Future<void> tapButton(WidgetTester tester, String label) async {
     of: find.text(label),
     matching: find.bySubtype<ButtonStyleButton>(),
   );
-  await tester.ensureVisible(button);
+  await _reveal(tester, button);
   await tester.pumpAndSettle();
   await tester.tap(button);
   await tester.pumpAndSettle();

@@ -132,8 +132,8 @@ void main() {
     test('a damaged row is skipped, not a crash', () async {
       await database.customStatement(
         'INSERT INTO daily_check_ins (id, created_at, updated_at, day) '
-        "VALUES ('bad', '2026-11-30T00:00:00.000Z', '2026-11-30T00:00:00.000Z', "
-        "'not a day')",
+        "VALUES ('bad', '2026-11-30T00:00:00.000Z', "
+        "'2026-11-30T00:00:00.000Z', 'not a day')",
       );
       await repository.saveCheckIn(DailyCheckIn(day: day));
       expect(await repository.watchCheckIns().first, hasLength(1));
