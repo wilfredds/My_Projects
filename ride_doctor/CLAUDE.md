@@ -17,8 +17,9 @@ wins unless `docs/DECISIONS.md` records a deliberate change.
 | 0 — Foundation | Done. |
 | 1 — Profile, consents, calculation engine | Built, green in CI. Not yet seen on a real phone. |
 | 2 — Race prep | **Built.** Add a race, countdown mode, race-day timeline, checklist, skills library, debrief, history. |
-| 3 — Daily plan, notifications, weather | Not started. Next. Needs a real device to verify notifications. |
-| 4–7 | Not started. |
+| 3 — Daily plan, notifications, weather | **Built.** Plan engine (docs/PLAN.md), check-ins, rides, weather with Open-Meteo, Android reminders. Reminders not yet seen on a device. |
+| 4 — Diagnosis engine | Not started. Next. |
+| 5–7 | Not started. |
 
 Not yet verified by anyone: the app on a real device (only tests and CI
 builds), and the "onboarding in two minutes" target. Several science sources
@@ -111,13 +112,14 @@ lib/
     rules/    PURE DART diagnosis rule engine (Phase 4)
   features/<feature>/{data, domain, presentation}
               onboarding, profile, calculators, race_prep, settings, today,
-              dev
+              plan, weather, reminders, dev
   l10n/       app_en.arb (template), app_fil.arb
 test/         mirrors lib/
 tool/         check_coverage.dart, setup_remote_flutter.sh,
               fetch_web_sqlite.sh
 web/          the web preview's page shell
-docs/         DECISIONS.md, SCIENCE.md, PRIVACY.md
+docs/         DECISIONS.md, SCIENCE.md, PRIVACY.md, PLAN.md (the plan's
+              rules, each labelled research or coaching convention)
 ```
 
 1. **`domain/`, `core/science/` and `core/rules/` never import Flutter**, a UI
@@ -183,6 +185,19 @@ docs/         DECISIONS.md, SCIENCE.md, PRIVACY.md
   test helpers `tapText`/`tapButton` wait it out; a bare `tester.tap` after a
   save may land on it instead.
 - Run `dart fix --apply` then `dart format lib test tool` before analysing.
+- **After editing an ARB file, run `flutter gen-l10n`.** `flutter test` does
+  not regenerate the strings, and a stale class fails with confusing errors.
+- **Dates are `CalendarDay`, times of day `ClockTime`** (`core/time/`), never
+  bare `DateTime` arithmetic: a day plus `Duration(days: 1)` is not always
+  the next day.
+- **The plan is a pure function** (`buildPlan`, ADR-0029). Every rule may only
+  lower a day; property tests in `test/features/plan/plan_builder_test.dart`
+  enforce it. A new rule needs a scenario test there, and its wording a
+  label (research, coaching rule or safety rule) in `plan_text.dart`.
+- Widget tests never reach the network or the notification plugin:
+  `pumpApp` installs a failing `MockClient` and a `FakeReminderScheduler`.
+  Pass `httpClient:`, `reminders:` or `now:` to script them. Today is a long
+  lazy list: use `revealText` before checking something low on it.
 
 ## Never do
 
@@ -204,6 +219,8 @@ From PROMPT.md sections 3 and 10. These are hard rules.
 - Never build on the Strava API.
 - Never call the network over plain HTTP, or trust an API response unvalidated.
 - Never claim something works on a device when it was only run in tests.
+- Never put symptom, pain or illness words in a notification (ADR-0027).
+- Never use Open-Meteo's free API commercially (ADR-0026).
 
 ## Owner context (PROMPT.md section 13, answered 2026-11-20 and 2026-11-23)
 

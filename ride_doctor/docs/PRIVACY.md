@@ -3,9 +3,9 @@
 > **Draft, not legal advice.** Written in plain language so it can be checked
 > against what the app really does. Before any public release it needs review
 > against the Philippine Data Privacy Act of 2012 (RA 10173) and, for users
-> elsewhere, GDPR-style requirements. Last updated for Phase 2.
+> elsewhere, GDPR-style requirements. Last updated for Phase 3.
 
-## What the app does today (Phase 2)
+## What the app does today (Phase 3)
 
 This section is rewritten at the end of every phase to match the shipped code.
 
@@ -16,11 +16,20 @@ This section is rewritten at the end of every phase to match the shipped code.
 - Your bike: type, tyre size, measurements and gears. Which sensors you own.
 - Your choices on this page's permissions, each with its date and the version
   of the text you saw. Withdrawing adds a record; history is not rewritten.
-- Your races: name, type, date and start time, and any course details you
-  add; which checklist items you ticked; and your debrief after a race —
-  whether you finished, your place, where it was hardest, anything physical
-  you noticed, and your own note. The debrief is health-related information
-  and is covered by the same consent as your profile.
+- Your races and debriefs (as in Phase 2).
+- **Your rides** (date, minutes, how hard the ride felt, what kind of ride)
+  and **your daily check-ins** (sleep, muscle soreness, pain, being unwell,
+  and any warning signs). This is health information, covered by the same
+  consent as your profile.
+- Your plan choices: riding days, usual time, indoor trainer, the heat
+  question, and per-day choices such as "make today easier" or "skip".
+  The plan itself is not stored; it is worked out each time from these.
+- Dated records of "a medical professional has checked me" and "I'm cleared
+  for hard training", when you tap them.
+- **Your town**, only while you allow the location consent: its name and its
+  position rounded to about 11 km, and the last forecast fetched for it.
+  Withdrawing the consent deletes both.
+- Reminder settings: which reminders are on and at what time.
 - App settings: theme, language, units.
 
 **How it is protected**
@@ -31,13 +40,25 @@ This section is rewritten at the end of every phase to match the shipped code.
   stored. If you do not agree, nothing is saved.
 
 **What leaves the phone**
-- Nothing. The app makes no network requests and requests no Android
-  permissions. There is no account, no analytics and no crash reporting.
+- **Only weather requests, and only after you allow "Use my town for
+  weather".** The name you type to search for your town, and then your
+  town's rounded position, go over HTTPS to **Open-Meteo**, a weather
+  service, together with your phone's IP address (as with any internet
+  request). Open-Meteo says it keeps server logs that may contain the
+  coordinates for up to 90 days and shares them with no third party. Nothing
+  else is sent: not your profile, rides, check-ins or plan.
+- No account, no analytics, no crash reporting.
 
-**Location and reminders**
-- Setup asks whether you would allow them, and records your answer. Neither
-  is used yet: the app does not read your location or send notifications in
-  this version. You will be asked again, by Android, when those features exist.
+**Reminders**
+- If you switch one on, Android asks for permission to show notifications.
+  Reminders are scheduled on the phone; nothing is sent anywhere. On a locked
+  phone they show that a reminder arrived but not its words, and they never
+  mention pain, illness or other health details.
+
+**Android permissions the app asks for or declares**
+- Internet (for the weather), notifications (asked only when you switch a
+  reminder on), and starting after a restart (so reminders come back after
+  the phone reboots). No location, camera, microphone or contacts.
 
 **Your rights, in the app (Settings → Privacy and your data)**
 - **Export:** shows everything stored as JSON text, with a copy button. Note
@@ -51,9 +72,12 @@ This section is rewritten at the end of every phase to match the shipped code.
 
 **The web preview** is a way to look at the app in a browser. It keeps what
 you type in that browser tab's memory only: nothing is saved on the device,
-nothing is sent anywhere, and reloading or closing the page erases it. The
-page itself is loaded from wherever it is hosted, like any website, so the
-host sees an ordinary page request but none of what you enter.
+and reloading or closing the page erases it. If you allow "Use my town for
+weather" there, the browser sends the same weather requests to Open-Meteo
+as the phone app would; nothing else is sent anywhere. The page itself is
+loaded from wherever it is hosted, like any website, so the host sees an
+ordinary page request but none of what you enter. Reminders do not work in
+the preview.
 
 **If the encryption key is lost** (for example the phone's secure storage is
 reset), the data cannot be recovered by anyone. The app will say so and offer
@@ -87,9 +111,8 @@ reports and will not be sent to analytics or advertising services.
 **Photos and video for the fit check stay on the phone** and are analysed
 there, unless you explicitly choose otherwise.
 
-**Location** will be used to get the weather forecast and heat risk for where
-you ride. A weather request necessarily sends approximate coordinates to the
-weather provider; the provider will be named here.
+**Location** is a town you choose, never GPS. If a later version offers GPS,
+it will ask separately.
 
 **Weight** is used only for physics (climbing) and fuelling. The app has no
 weight-loss, calorie-restriction or body-image features.
@@ -109,6 +132,8 @@ swelling: stop and seek medical care.
 - Have a medical professional review the readiness questions and the
   red-flag wording.
 - Replace clipboard export with a save-to-file flow.
-- Name every third party that receives any data, and why.
+- Name every third party that receives any data, and why (today: Open-Meteo,
+  for weather only). Before a commercial release the weather provider may
+  change (ADR-0026), and this page with it.
 - State retention periods.
 - Legal review.

@@ -706,6 +706,91 @@ yet prescribe sessions (Phase 3).
 
 **Tests.** `test/features/race_prep/countdown_test.dart`.
 
+## The daily plan
+
+The rules are in `docs/PLAN.md`; nearly all of them are **coaching
+conventions**, labelled "Coaching rule" in the app. This section records the
+research they lean on, and how far it goes. Sources were checked on
+2026-11-27/28 and independently re-checked; "Verified" means the abstract
+(or the full text where stated) was read.
+
+**Start from current riding, increase gradually — Verified (full text and
+abstract).** WHO 2020: adults 150–300 min/week of moderate or 75–150 min of
+vigorous activity, plus muscle strengthening on 2 or more days; "start by
+doing small amounts … and gradually increase" (Bull FC, et al. *Br J Sports
+Med.* 2020;54(24):1451-1462; full text). The guideline says it does not
+address athletes. ACSM 2011: resistance work 2–3 days a week, flexibility 2
+or more days (about 60 s per exercise) for range of movement — not injury
+prevention (Garber CE, et al. *Med Sci Sports Exerc.* 2011;43(7):1334-1359;
+abstract). No source gives a starting number for a cyclist; ours is the
+rider's own rides × length.
+
+**"Mostly easy" — Verified, for competitive athletes only.** About 75–80% of
+sessions at low intensity in elite endurance athletes (Seiler KS, Kjerland
+GØ. *Scand J Med Sci Sports.* 2006;16(1):49-56; Seiler S. *Int J Sports
+Physiol Perform.* 2010;5(3):276-291 — both observational, counting
+sessions). Polarised training improved lab measures most in 48 well-trained
+athletes over 9 weeks, though the polarised group also trained more hours
+(Stöggl T, Sperlich B. *Front Physiol.* 2014;5:33; full text; downgraded on
+re-check for that reason). A network meta-analysis of 348 trained athletes
+found no overall difference between polarised and pyramidal mixes
+(Rosenblat MA, et al. *Sports Med.* 2025;55(3):655-673; abstract). Small
+trials in untrained adults exist (8–10 weeks, not cyclists). So the app's
+"one hard session a week at first, two at most later" is a **convention**;
+it never tells a beginner that 80/20 is proven for them, and it counts
+sessions, not minutes.
+
+**Progression caps — Verified as weak evidence.** A 10%-rule programme did
+not reduce injuries in 532 novice runners (Buist I, et al. *Am J Sports
+Med.* 2008;36(1):33-39). Increasing weekly distance by more than 30% over 2
+weeks was a non-significant signal (Nielsen RØ, et al. *J Orthop Sports Phys
+Ther.* 2014;44(10):739-747). A single run more than 10% longer than the
+longest of the previous 30 days was linked to overuse injury, while the
+week-to-week change was not (Frandsen JSB, et al. *Br J Sports Med.*
+2025;59(17):1203-1210). No cycling data were found (Visentini PJ, et al.
+*J Sci Med Sport.* 2022;25(5):391-398). So the weekly 10% cap and the
+long-ride cap (no more than 10% beyond the longest ride of 28 days) are
+**conventions extrapolated from running**, said as such.
+
+**Strength — Verified, for heavy lifting in trained cyclists.** Heavy
+strength training (≥80% of one-repetition maximum, 1–3 sessions a week)
+improved cycling performance and efficiency in trained cyclists
+(Llanos-Lagos C, et al. *Eur J Appl Physiol.* 2026;126(1):193-222; Rønnestad
+BR, Mujika I. *Scand J Med Sci Sports.* 2014;24(4):603-612). The app's
+bodyweight routine is **our convention** for general strength (WHO's 2 days
+a week), and its copy says plainly that the cycling evidence is for heavy
+lifting.
+
+**Heat acclimatisation — Verified (full text).** Early adaptations come in a
+few days, the main ones in about a week, ideally 2 weeks of sessions of at
+least 60 minutes in the heat; untrained people adapt more slowly (Racinais
+S, et al. *Br J Sports Med.* 2015;49(18):1164-1173). The plan's question
+("ridden in hot weather at least 5 times in 2 weeks"), its 30-day expiry and
+the trim it applies to an unacclimatised rider are **conventions** built on
+that timeline.
+
+**Recovery weeks and the taper.** Three building weeks then an easier one is
+a **convention**: no endurance trial of the pattern was found, and
+periodisation is largely tradition-led (Kiely J. *Int J Sports Physiol
+Perform.* 2012;7(3):242-250). The taper's volume cut is research (7.13); the
+per-day split is ours. Day-before openers are a **convention**: priming
+reviews found effects mainly on explosive tasks in team sports (Mason B, et
+al. *Sports Med.* 2020;50(11):1943-1962).
+
+**Session RPE for "harder than planned".** The expected maximum effort by
+ride kind and the "2 above it" threshold are **our rules**. Effort ratings
+run higher in heat (7.9), so a hot day can trigger them.
+
+**Safety rules (from the spec, not research):** warning signs and severe
+pain stop everything until a dated clearance; no hard session the day after
+pain; PAGASA danger → an early window or 45 minutes easy; extreme danger → no
+outdoor riding.
+
+**Tests.** `test/features/plan/`: unit tests, worked weeks for the reference
+rider, and property tests over random riders (determinism, spacing, effort
+caps, and that a worse check-in never makes a day harder, longer or more
+intense).
+
 ## Race prep: countdown modes and race-day timeline
 
 These are **planning conventions from the product spec, not study results.**
@@ -748,9 +833,8 @@ diagnosis engine in Phase 4; the debrief offers only the symptoms above.
 
 ## Not yet implemented
 
-| Id | Topic | Phase |
-|---|---|---|
-| — | Daily plan rules | 3 (in progress) |
+Every numbered section of PROMPT.md 7 is now implemented. Still to come:
+the diagnosis rules (Phase 4) and anything from recorded rides (Phase 5).
 
 ## Open verification list
 
@@ -772,3 +856,5 @@ Needs network access to the named site, or a person with the book:
     fluid and sodium sections); Jeukendrup 2014 Fig. 1.
 13. A source for counting 1 kg of body mass lost as 1 litre of sweat.
 14. The Philippine emergency number, before the app shows one.
+15. A qualified coach's review of the plan rules in docs/PLAN.md (doses,
+    progression, recovery weeks, heat trims), and the Filipino wording.
