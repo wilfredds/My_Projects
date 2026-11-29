@@ -273,6 +273,24 @@ void main() {
       expect(windows.last.start, date.at(17));
     });
 
+    test('30-minute steps add the half hours', () {
+      final windows = daylightWindows(
+        day: cavite(),
+        durationMinutes: 60,
+        stepMinutes: 30,
+      );
+      // 05:45 sunrise: 06:00 first; 17:40 sunset: 16:30 last.
+      expect(windows.first.start, date.at(6));
+      expect(windows[1].start, date.at(6, 30));
+      expect(windows.last.start, date.at(16, 30));
+      expect(windows, hasLength(22));
+      expect(
+        () =>
+            daylightWindows(day: cavite(), durationMinutes: 60, stepMinutes: 7),
+        throwsArgumentError,
+      );
+    });
+
     test('leaves out rides that would already have started', () {
       final windows = daylightWindows(
         day: cavite(),

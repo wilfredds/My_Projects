@@ -811,5 +811,61 @@
   "inputFluidDrunkLitres": "Drank during the ride",
   "inputUrineLitres": "Urine during the ride",
   "unitOutOfTen": "of 10",
-  "unitLoadPoints": "points"
+  "unitLoadPoints": "points",
+  "formulaPlanBaselineTitle": "Your usual week",
+  "@formulaPlanBaselineTitle": {
+    "description": "Why sheet title: the baseline weekly riding minutes the plan starts from."
+  },
+  "formulaPlanBaselineHow": "At first: rides per week × the usual length of a ride, from your profile. Once you have logged at least 2 normal weeks: the middle value of your last 4 logged weeks, and never more than 10% above the week before.",
+  "@formulaPlanBaselineHow": {
+    "description": "Why sheet: how the plan's baseline weekly minutes are worked out."
+  },
+  "formulaPlanBaselineLimits": "A coaching rule of ours, not a research finding. Weeks with a race, a taper or an easier week are left out so they do not shrink your next build.",
+  "@formulaPlanBaselineLimits": {
+    "description": "Why sheet: limits of the baseline rule; it is a convention."
+  },
+  "formulaWeeklyTargetTitle": "This week's riding time",
+  "@formulaWeeklyTargetTitle": {
+    "description": "Why sheet title: the week's target riding minutes."
+  },
+  "formulaWeeklyTargetHow": "Your usual week, plus at most 10% in a building week. The first two weeks stay at your usual week, every fourth week is about 30% easier, and the hours you said you have are only a ceiling.",
+  "@formulaWeeklyTargetHow": {
+    "description": "Why sheet: how the week's target minutes are worked out."
+  },
+  "formulaWeeklyTargetLimits": "These steps are common coaching practice, not proven rules: a 10%-a-week programme did not reduce injuries in novice runners, and cyclists have not been studied.",
+  "@formulaWeeklyTargetLimits": {
+    "description": "Why sheet: limits of the weekly target rule."
+  },
+  "inputRidesPerWeek": "Rides a week",
+  "@inputRidesPerWeek": {
+    "description": "Why sheet input label."
+  },
+  "inputTypicalRideMinutes": "Usual ride length",
+  "@inputTypicalRideMinutes": {
+    "description": "Why sheet input label."
+  },
+  "inputWeeklyMinutes": "Usual week",
+  "@inputWeeklyMinutes": {
+    "description": "Why sheet input label: usual weekly riding minutes."
+  },
+  "inputLoggedWeeks": "Logged weeks (last 6)",
+  "@inputLoggedWeeks": {
+    "description": "Why sheet input label."
+  },
+  "inputHoursPerWeek": "Time you have",
+  "@inputHoursPerWeek": {
+    "description": "Why sheet input label: hours per week available."
+  },
+  "unitRides": "rides",
+  "@unitRides": {
+    "description": "Unit after a number of rides."
+  },
+  "unitWeeks": "weeks",
+  "@unitWeeks": {
+    "description": "Unit after a number of weeks."
+  },
+  "unitHoursPerWeek": "h a week",
+  "@unitHoursPerWeek": {
+    "description": "Unit after hours per week."
+  }
 }

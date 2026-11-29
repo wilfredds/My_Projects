@@ -42,6 +42,8 @@ extension ScienceText on AppLocalizations {
     Formula.loadTrend => formulaLoadTrendTitle,
     Formula.carbohydrateByDuration => formulaCarbohydrateByDurationTitle,
     Formula.sweatRate => formulaSweatRateTitle,
+    Formula.planBaseline => formulaPlanBaselineTitle,
+    Formula.weeklyTarget => formulaWeeklyTargetTitle,
   };
 
   String formulaHow(Formula formula) => switch (formula) {
@@ -62,6 +64,8 @@ extension ScienceText on AppLocalizations {
     Formula.loadTrend => formulaLoadTrendHow,
     Formula.carbohydrateByDuration => formulaCarbohydrateByDurationHow,
     Formula.sweatRate => formulaSweatRateHow,
+    Formula.planBaseline => formulaPlanBaselineHow,
+    Formula.weeklyTarget => formulaWeeklyTargetHow,
   };
 
   /// What the rider should keep in mind about this formula; null when there
@@ -80,6 +84,8 @@ extension ScienceText on AppLocalizations {
     Formula.loadTrend => formulaLoadTrendLimits,
     Formula.carbohydrateByDuration => formulaCarbohydrateByDurationLimits,
     Formula.sweatRate => formulaSweatRateLimits,
+    Formula.planBaseline => formulaPlanBaselineLimits,
+    Formula.weeklyTarget => formulaWeeklyTargetLimits,
     Formula.measuredMaxHr ||
     Formula.wattsPerKg ||
     Formula.measuredCircumference ||
@@ -124,6 +130,11 @@ extension ScienceText on AppLocalizations {
     Quantity.bodyMassAfterKg => inputBodyMassAfterKg,
     Quantity.fluidDrunkLitres => inputFluidDrunkLitres,
     Quantity.urineLitres => inputUrineLitres,
+    Quantity.ridesPerWeek => inputRidesPerWeek,
+    Quantity.typicalRideMinutes => inputTypicalRideMinutes,
+    Quantity.weeklyMinutes => inputWeeklyMinutes,
+    Quantity.loggedWeeks => inputLoggedWeeks,
+    Quantity.hoursPerWeek => inputHoursPerWeek,
   };
 
   /// The unit each quantity is held in inside the science layer.
@@ -141,7 +152,12 @@ extension ScienceText on AppLocalizations {
     Quantity.gradePercent || Quantity.humidityPercent => '%',
     Quantity.temperatureC => '°C',
     Quantity.effortRating => unitOutOfTen,
-    Quantity.durationMinutes => unitMinutes,
+    Quantity.durationMinutes ||
+    Quantity.typicalRideMinutes ||
+    Quantity.weeklyMinutes => unitMinutes,
+    Quantity.ridesPerWeek => unitRides,
+    Quantity.loggedWeeks => unitWeeks,
+    Quantity.hoursPerWeek => unitHoursPerWeek,
     Quantity.sessionLoad || Quantity.usualWeekLoad => unitLoadPoints,
     Quantity.bodyMassBeforeKg || Quantity.bodyMassAfterKg => 'kg',
     Quantity.fluidDrunkLitres || Quantity.urineLitres => 'L',

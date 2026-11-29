@@ -136,10 +136,11 @@ RideWindow? describeWindow({
 const fallbackFirstLightHour = 6;
 const fallbackLastLightHour = 18;
 
-/// Every ride of [durationMinutes] that starts on the hour, fits within
-/// daylight and is fully covered by the forecast, earliest first. With
-/// [notBefore] (usually "now"), rides that would already have started are
-/// left out.
+/// Every ride of [durationMinutes] that starts on a [stepMinutes] boundary
+/// (every hour by default), fits within daylight and is fully covered by the
+/// forecast, earliest first. With [notBefore] (usually "now"), rides that
+/// would already have started are left out. The plan uses 30-minute steps,
+/// so a 05:45 sunrise does not lose the coolest half hour.
 ///
 /// Riding in the dark is left out on purpose: for beginners on roads it is
 /// the bigger risk than heat.
@@ -147,13 +148,17 @@ List<RideWindow> daylightWindows({
   required DayWeather day,
   required int durationMinutes,
   DateTime? notBefore,
+  int stepMinutes = 60,
 }) {
+  if (stepMinutes <= 0 || 60 % stepMinutes != 0) {
+    throw ArgumentError.value(stepMinutes, 'stepMinutes', 'must divide 60');
+  }
   final date = day.day;
   final light = day.sunrise ?? date.at(fallbackFirstLightHour);
   final dark = day.sunset ?? date.at(fallbackLastLightHour);
   final windows = <RideWindow>[];
-  for (var hour = 0; hour < 24; hour++) {
-    final start = date.at(hour);
+  for (var minute = 0; minute < 24 * 60; minute += stepMinutes) {
+    final start = date.at(minute ~/ 60, minute % 60);
     final end = start.add(Duration(minutes: durationMinutes));
     if (start.isBefore(light) || end.isAfter(dark)) continue;
     if (notBefore != null && start.isBefore(notBefore)) continue;

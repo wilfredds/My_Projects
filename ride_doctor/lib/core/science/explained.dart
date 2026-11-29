@@ -22,6 +22,8 @@ enum Formula {
   loadTrend,
   carbohydrateByDuration,
   sweatRate,
+  planBaseline,
+  weeklyTarget,
 }
 
 /// The quantities that can feed a calculation, with the unit they are always
@@ -51,6 +53,11 @@ enum Quantity {
   bodyMassAfterKg,
   fluidDrunkLitres,
   urineLitres,
+  ridesPerWeek,
+  typicalRideMinutes,
+  weeklyMinutes,
+  loggedWeeks,
+  hoursPerWeek,
 }
 
 /// Something the rider could do to move a result up the confidence ladder.

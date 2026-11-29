@@ -635,3 +635,38 @@ taper, the whole preparation is taper.
 function, so they cannot disagree. A rider who deletes a race and adds it
 again resets its notice; that is accepted.
 
+
+---
+
+## ADR-0029 — The daily plan is computed, never stored
+
+**Status:** Accepted (2026-11-29)
+
+**Context.** PROMPT.md section 9 lists `training_plan` and `planned_session`
+tables. A stored plan goes stale the moment a check-in, a forecast or a race
+changes, and every "update the plan" step is a place for bugs: a session
+lowered by yesterday's pain must not come back when the pain clears in the
+database but not in the stored plan.
+
+**Decision.** `buildPlan(PlanInputs)` (docs/PLAN.md) is a pure, deterministic
+function of the rider's records and choices, the races and the forecast. It
+runs every time the plan is shown. What is stored is only what the rider
+said or did: rides, check-ins, plan settings, day choices (make easier,
+skip, indoors, usual time, move) and clearances. Every rule is a constraint
+that can only lower a day, so the order rules run in cannot matter.
+
+The rules were merged from two independent designs scored by three
+independent judges, then reconciled with the verified research. Property
+tests check the promises that matter most on random riders: the same inputs
+in any order give the same plan; there are never two hard days in a row nor
+an effort above 8; a worse check-in never makes any day harder, longer or
+more intense; and every session adds up to its minutes.
+
+**Consequences.** There is no `training_plan` table; the spec's list is
+satisfied by computing. A past day's plan is not kept, so "effort compared
+with the plan" uses the kind of ride the rider confirmed when logging it,
+not a stored plan. Two subtleties the property tests caught and the code
+now handles: a hold on growth must not make any single day longer (a
+smaller week can drop a day and hand its minutes to the others), and in
+danger heat the plan looks for a cooler 45-minute window before giving up
+on the day.

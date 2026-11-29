@@ -115,6 +115,9 @@ ScienceSource? sourceFor(Formula formula) => switch (formula) {
     '2007;39(2):377-390. Counting 1 kg as 1 litre is our assumption.',
     SourceStatus.verified,
   ),
+  // Plan conventions (docs/PLAN.md 2): our own rules, labelled as such.
+  Formula.planBaseline ||
+  Formula.weeklyTarget ||
   Formula.measuredMaxHr ||
   Formula.wattsPerKg ||
   Formula.measuredCircumference ||

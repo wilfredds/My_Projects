@@ -528,5 +528,19 @@
   "inputFluidDrunkLitres": "Nainom habang sumasakay",
   "inputUrineLitres": "Naiihi habang sumasakay",
   "unitOutOfTen": "sa 10",
-  "unitLoadPoints": "puntos"
+  "unitLoadPoints": "puntos",
+  "formulaPlanBaselineTitle": "Karaniwang linggo mo",
+  "formulaPlanBaselineHow": "Sa umpisa: dami ng sakay kada linggo × karaniwang haba ng sakay, mula sa profile mo. Kapag may naitala ka nang hindi bababa sa 2 karaniwang linggo: ang gitnang halaga ng huling 4 na naitalang linggo, at hindi hihigit sa 10% sa nakaraang linggo.",
+  "formulaPlanBaselineLimits": "Sariling patakaran namin sa coaching, hindi resulta ng pananaliksik. Hindi isinasama ang mga linggong may karera, taper o mas magaan na linggo para hindi lumiit ang susunod mong build.",
+  "formulaWeeklyTargetTitle": "Oras ng pagsakay ngayong linggo",
+  "formulaWeeklyTargetHow": "Ang karaniwang linggo mo, dagdagan ng hanggang 10% sa linggong nagbi-build. Ang unang dalawang linggo ay nananatili sa karaniwang linggo mo, ang bawat ikaapat na linggo ay mga 30% na mas magaan, at ang mga oras na sinabi mong mayroon ka ay hangganan lang.",
+  "formulaWeeklyTargetLimits": "Karaniwang gawi ito sa coaching, hindi napatunayang patakaran: hindi nabawasan ang injury ng mga baguhang runner sa programang 10% kada linggo, at hindi pa napag-aaralan ang mga siklista.",
+  "inputRidesPerWeek": "Sakay kada linggo",
+  "inputTypicalRideMinutes": "Karaniwang haba ng sakay",
+  "inputWeeklyMinutes": "Karaniwang linggo",
+  "inputLoggedWeeks": "Naitalang linggo (huling 6)",
+  "inputHoursPerWeek": "Oras na mayroon ka",
+  "unitRides": "sakay",
+  "unitWeeks": "linggo",
+  "unitHoursPerWeek": "oras kada linggo"
 }
