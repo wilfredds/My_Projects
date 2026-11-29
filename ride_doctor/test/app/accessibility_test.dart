@@ -1,6 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ride_doctor/app/router/app_router.dart';
 import 'package:ride_doctor/core/database/app_database.dart';
+import 'package:ride_doctor/features/plan/presentation/check_in_screen.dart';
+import 'package:ride_doctor/features/plan/presentation/plan_setup_screen.dart';
+import 'package:ride_doctor/features/plan/presentation/week_screen.dart';
+import 'package:ride_doctor/features/reminders/presentation/reminder_settings_screen.dart';
+import 'package:ride_doctor/features/weather/presentation/town_screen.dart';
 import 'package:ride_doctor/features/calculators/presentation/my_numbers_screen.dart';
 import 'package:ride_doctor/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:ride_doctor/features/profile/presentation/edit_bike_screen.dart';
@@ -104,6 +113,32 @@ Future<void> _walkApp(
 ) async {
   expect(find.byType(TodayScreen), findsOneWidget);
   await check();
+  // The day's sheet (the routine on this rest day).
+  await _tap(tester, find.byType(FilledButton).first);
+  await check();
+  await tester.tapAt(const Offset(4, 4));
+  await tester.pumpAndSettle();
+
+  // Phase 3 screens, opened by route: the week, the check-in with its
+  // messages showing, plan setup, the town consent and reminders.
+  final router = GoRouter.of(tester.element(find.byType(TodayScreen)));
+  Future<void> visit(String route, Type screen, {bool submit = false}) async {
+    unawaited(router.push(route));
+    await tester.pumpAndSettle();
+    expect(find.byType(screen), findsOneWidget);
+    await check();
+    if (submit) {
+      await _tap(tester, find.byType(FilledButton).last);
+      await check();
+    }
+    await _back(tester);
+  }
+
+  await visit(AppRoutes.week, WeekScreen);
+  await visit(AppRoutes.checkIn, CheckInScreen, submit: true);
+  await visit(AppRoutes.planSetup, PlanSetupScreen);
+  await visit(AppRoutes.town, TownScreen);
+  await visit(AppRoutes.reminders, ReminderSettingsScreen);
 
   await _tap(tester, find.byIcon(Icons.speed_outlined));
   expect(find.byType(MyNumbersScreen), findsOneWidget);
