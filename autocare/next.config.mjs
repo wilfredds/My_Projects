@@ -36,6 +36,13 @@ const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   serverExternalPackages: ['@react-pdf/renderer'],
+  // The home-screen icons are drawn with the app's heading font, read from
+  // disk at request time; make sure the file ships with that function.
+  outputFileTracingIncludes: {
+    '/icons/[file]': [
+      './node_modules/@fontsource/ibm-plex-sans-condensed/files/ibm-plex-sans-condensed-latin-700-normal.woff',
+    ],
+  },
   experimental: {
     // Server Actions already verify the Origin header against the Host header.
     // Add your production domain here if you front the app with a proxy.

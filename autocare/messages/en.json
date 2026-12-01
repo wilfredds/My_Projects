@@ -628,5 +628,15 @@
     "kind_WITH_JOB": "With the job",
     "kind_COLLECTED": "Paid later",
     "kind_ADJUSTMENT": "Changed by editing"
+  },
+  "install": {
+    "manifestDescription": "Job records for {shop}",
+    "title": "Add to Home screen",
+    "body": "Open it with one tap: {shop} gets its own icon on your phone, like an app.",
+    "button": "Install the app",
+    "done": "Installed! Look for the icon on your Home screen.",
+    "installed": "Already installed on this device.",
+    "stepsOther": "In Chrome: tap the three dots (⋮) at the top, then “Add to Home screen” or “Install app”.",
+    "stepsIos": "On iPhone (Safari): tap Share — the box with an upward arrow — then “Add to Home Screen”."
   }
 }

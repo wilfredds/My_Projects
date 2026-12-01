@@ -246,6 +246,29 @@ ang bawat bayad, magkano, at sino ang tumanggap.
 
 ---
 
+## 6-C. Ilagay ang AutoCare sa Home screen ng cellphone
+
+Para hindi na po hanapin sa browser tuwing bubuksan — magkakaroon ng **sariling
+icon** ang shop sa cellphone, parang app. Isang beses lang po itong gagawin sa
+bawat cellphone.
+
+1. Buksan ang AutoCare at mag-log in.
+2. Pindutin ang **Aking Account** (sa cellphone, nasa **Menu**).
+3. Sa ibaba, hanapin ang **Ilagay sa Home screen**:
+   - kung may button na **I-install ang app** — pindutin lang po ito, tapos
+     **Install**;
+   - kung wala, sundan ang nakasulat doon: sa **Chrome**, ang tatlong tuldok
+     (⋮) sa itaas, tapos **Add to Home screen**; sa **iPhone**, ang **Share**,
+     tapos **Add to Home Screen**.
+
+Lalabas na po sa Home screen ang icon — ang **logo ng shop** kung nailagay na
+ninyo sa Mga Setting, o ang mga unang letra ng pangalan ng shop.
+
+> Kailangan pa rin po ng **internet** para gumana ito. Sadya po iyon: pera ang
+> laman nito, kaya dapat laging bago at tama ang nakikita ninyo.
+
+---
+
 ## 7. Palitan ang wika
 
 Pindutin po ang button na **Wika**, na may globo (🌐). Sa computer, nasa itaas

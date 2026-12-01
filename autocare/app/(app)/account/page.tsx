@@ -7,6 +7,8 @@ import { formatDateTime } from '@/lib/utils';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ChangePasswordForm } from './change-password-form';
+import { InstallAppCard } from '@/components/app-shell/install-app-card';
+import { getShopInfo } from '@/lib/settings';
 import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'My Account — AutoCare' };
@@ -27,10 +29,11 @@ export default async function AccountPage({
   const user = await requirePageUser();
   const params = await searchParams;
 
-  const [t, tu, locale, row] = await Promise.all([
+  const [t, tu, locale, shop, row] = await Promise.all([
     getTranslations('account'),
     getTranslations('users'),
     getLocale(),
+    getShopInfo(),
     prisma.user.findUnique({
       where: { id: user.id },
       select: { lastLoginAt: true, createdAt: true },
@@ -91,6 +94,9 @@ export default async function AccountPage({
         </h2>
         <ChangePasswordForm forced={forced} />
       </Card>
+
+      {/* Not while a password change is being forced: one thing at a time. */}
+      {forced ? null : <InstallAppCard shopName={shop.name} />}
     </div>
   );
 }
