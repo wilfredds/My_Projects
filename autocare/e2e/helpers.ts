@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { PrismaClient } from '@prisma/client';
 import fil from '../messages/fil.json';
 import { OWNER } from './env';
@@ -43,4 +43,16 @@ export function peso(amount: number): string {
 /** The message box inside a form (not Next.js's hidden route announcer). */
 export function formAlert(page: Page) {
   return page.locator('form [role="alert"]');
+}
+
+/**
+ * The first peso amount written inside a locator, as a number — negative if it
+ * is shown with a minus — or 0 when the element is not on the page.
+ */
+export async function amountIn(locator: Locator): Promise<number> {
+  if ((await locator.count()) === 0) return 0;
+  const text = await locator.first().innerText();
+  const m = text.match(/(−?)₱([\d,]+\.\d{2})/);
+  if (!m) return 0;
+  return (m[1] ? -1 : 1) * Number(m[2]!.replace(/,/g, ''));
 }

@@ -55,7 +55,8 @@
     "trash": "휴지통",
     "account": "내 계정",
     "reminders": "재방문",
-    "collect": "미수금"
+    "collect": "미수금",
+    "expenses": "지출"
   },
   "login": {
     "title": "로그인",
@@ -90,7 +91,8 @@
     "monthlyChart": "월별 매출",
     "jobsCount": "{count, plural, other {#건}}",
     "reminders": "재방문",
-    "remindersHint": "{due, plural, =0 {곧 다가옴} other {#대 방문 시기}}"
+    "remindersHint": "{due, plural, =0 {곧 다가옴} other {#대 방문 시기}}",
+    "todayExpenses": "오늘 지출"
   },
   "job": {
     "job": "작업",
@@ -320,7 +322,10 @@
     "export": "백업 내려받기",
     "exportCsv": "CSV 내려받기",
     "exportJson": "JSON 내려받기",
-    "exportHint": "모든 기록의 사본을 기기에 저장합니다."
+    "exportHint": "모든 기록의 사본을 기기에 저장합니다.",
+    "totalExpenses": "지출",
+    "netIncome": "남은 금액 (받은 돈 − 지출)",
+    "expensesByCategory": "지출 내역"
   },
   "users": {
     "title": "사용자",
@@ -434,7 +439,10 @@
     "action_SHOP_SETUP": "가게 설정",
     "action_CLOSE_REMINDER": "재방문 알림 완료",
     "action_REOPEN_REMINDER": "재방문 알림 다시 열기",
-    "action_RECEIVE_PAYMENT": "결제를 받음"
+    "action_RECEIVE_PAYMENT": "결제를 받음",
+    "action_CREATE_EXPENSE": "지출 기록",
+    "action_DELETE_EXPENSE": "지출 삭제",
+    "action_RESTORE_EXPENSE": "지출 복원"
   },
   "receipt": {
     "title": "영수증",
@@ -665,6 +673,55 @@
     "printedOn": "인쇄 일시",
     "countedBy": "확인자",
     "openFromReports": "일일 마감",
-    "openFromHome": "오늘 받은 돈의 내역"
+    "openFromHome": "오늘 받은 돈의 내역",
+    "drawerTitle": "금고",
+    "cashReceived": "받은 현금",
+    "cashOut": "나간 현금 (지출)",
+    "expensesTitle": "이 날의 지출",
+    "expensesTotal": "지출 합계",
+    "leftOver": "이 날 남은 금액",
+    "addExpense": "지출 기록하기",
+    "drawerShort": "이 날은 받은 현금보다 나간 현금이 더 많습니다."
+  },
+  "expenses": {
+    "title": "지출",
+    "subtitle": "가게에서 나간 돈입니다. 부품, 소모품, 급여, 공과금 등. 실제로 얼마가 남았는지 알 수 있습니다.",
+    "formTitle": "지출 기록하기",
+    "amount": "얼마를 썼습니까?",
+    "category": "무엇에 썼습니까?",
+    "category_PARTS": "부품",
+    "category_SUPPLIES": "소모품",
+    "category_SALARY": "급여 및 가불",
+    "category_UTILITIES": "전기, 수도",
+    "category_RENT": "임대료",
+    "category_OTHER": "기타",
+    "method": "돈은 어디에서 나갔습니까?",
+    "method_CASH": "금고의 현금",
+    "method_GCASH": "GCash",
+    "method_OTHER": "기타",
+    "note": "내용",
+    "notePlaceholder": "예: Vios용 오일 필터",
+    "save": "지출 저장",
+    "saved": "지출을 기록했습니다.",
+    "removed": "지출을 삭제했습니다.",
+    "restored": "지출을 복원했습니다.",
+    "undo": "되돌리기",
+    "removeFor": "{amount} 지출 삭제 — {what}",
+    "removeTitle": "이 지출을 삭제할까요?",
+    "removeBody": "{amount} — {what}. 합계에서 빠집니다.",
+    "removeConfirm": "예, 삭제합니다",
+    "removeCancel": "아니요, 그대로 둡니다",
+    "dayTotal": "이 날의 지출 합계",
+    "fromDrawer": "금고에서 (현금)",
+    "monthTotal": "이번 달 지출",
+    "count": "{count, plural, =0 {지출 없음} other {#건}}",
+    "listTitle": "이 날의 지출",
+    "myListTitle": "오늘 내가 기록한 지출",
+    "empty": "이 날 기록된 지출이 아직 없습니다.",
+    "myEmpty": "오늘 기록한 지출이 없습니다.",
+    "staffNote": "오늘 본인이 기록한 지출만 보입니다. 이전 지출에 잘못이 있으면 사장님께 알려 주세요.",
+    "unknownRecorder": "알 수 없음",
+    "seeClosing": "일일 마감 보기",
+    "recordingFor": "오늘이 아니라 {date} 지출로 기록됩니다."
   }
 }

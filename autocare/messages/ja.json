@@ -55,7 +55,8 @@
     "trash": "ゴミ箱",
     "account": "マイアカウント",
     "reminders": "次回来店",
-    "collect": "未収金"
+    "collect": "未収金",
+    "expenses": "経費"
   },
   "login": {
     "title": "ログイン",
@@ -90,7 +91,8 @@
     "monthlyChart": "月ごとの売上",
     "jobsCount": "{count, plural, other {#件}}",
     "reminders": "次回来店",
-    "remindersHint": "{due, plural, =0 {まもなく} other {# 台が時期です}}"
+    "remindersHint": "{due, plural, =0 {まもなく} other {# 台が時期です}}",
+    "todayExpenses": "今日の経費"
   },
   "job": {
     "job": "作業",
@@ -320,7 +322,10 @@
     "export": "バックアップをダウンロード",
     "exportCsv": "CSVをダウンロード",
     "exportJson": "JSONをダウンロード",
-    "exportHint": "すべての記録の控えを端末に保存します。"
+    "exportHint": "すべての記録の控えを端末に保存します。",
+    "totalExpenses": "経費",
+    "netIncome": "残った金額（入金 − 経費）",
+    "expensesByCategory": "経費の内訳"
   },
   "users": {
     "title": "ユーザー",
@@ -434,7 +439,10 @@
     "action_SHOP_SETUP": "お店を設定",
     "action_CLOSE_REMINDER": "次回来店のお知らせを完了",
     "action_REOPEN_REMINDER": "次回来店のお知らせを再開",
-    "action_RECEIVE_PAYMENT": "入金を記録"
+    "action_RECEIVE_PAYMENT": "入金を記録",
+    "action_CREATE_EXPENSE": "経費を記録",
+    "action_DELETE_EXPENSE": "経費を削除",
+    "action_RESTORE_EXPENSE": "経費を元に戻した"
   },
   "receipt": {
     "title": "領収書",
@@ -665,6 +673,55 @@
     "printedOn": "印刷日時",
     "countedBy": "確認者",
     "openFromReports": "日次締め",
-    "openFromHome": "今日の入金の内訳"
+    "openFromHome": "今日の入金の内訳",
+    "drawerTitle": "レジ",
+    "cashReceived": "受け取った現金",
+    "cashOut": "出した現金（経費）",
+    "expensesTitle": "この日の経費",
+    "expensesTotal": "経費合計",
+    "leftOver": "この日に残った金額",
+    "addExpense": "経費を記録する",
+    "drawerShort": "この日は、受け取った現金より出した現金のほうが多くなっています。"
+  },
+  "expenses": {
+    "title": "経費",
+    "subtitle": "店から出ていったお金です。部品、消耗品、給料、光熱費など。実際にいくら残ったかが分かります。",
+    "formTitle": "経費を記録する",
+    "amount": "いくら使いましたか？",
+    "category": "何のためですか？",
+    "category_PARTS": "部品",
+    "category_SUPPLIES": "消耗品",
+    "category_SALARY": "給料・前払い",
+    "category_UTILITIES": "電気・水道",
+    "category_RENT": "家賃",
+    "category_OTHER": "その他",
+    "method": "お金はどこから出しましたか？",
+    "method_CASH": "レジの現金",
+    "method_GCASH": "GCash",
+    "method_OTHER": "その他",
+    "note": "内容",
+    "notePlaceholder": "例：Vios 用オイルフィルター",
+    "save": "経費を保存",
+    "saved": "経費を記録しました。",
+    "removed": "経費を削除しました。",
+    "restored": "経費を元に戻しました。",
+    "undo": "元に戻す",
+    "removeFor": "{amount} の経費を削除 — {what}",
+    "removeTitle": "この経費を削除しますか？",
+    "removeBody": "{amount} — {what}。合計に含まれなくなります。",
+    "removeConfirm": "はい、削除します",
+    "removeCancel": "いいえ、残します",
+    "dayTotal": "この日の経費合計",
+    "fromDrawer": "レジから（現金）",
+    "monthTotal": "今月の経費",
+    "count": "{count, plural, =0 {経費なし} other {# 件}}",
+    "listTitle": "この日の経費",
+    "myListTitle": "今日あなたが記録した分",
+    "empty": "この日の経費はまだ記録されていません。",
+    "myEmpty": "今日はまだ経費を記録していません。",
+    "staffNote": "表示されるのは、今日あなたが記録した分だけです。過去の経費に誤りがあれば、オーナーに伝えてください。",
+    "unknownRecorder": "不明",
+    "seeClosing": "日次締めを見る",
+    "recordingFor": "今日ではなく {date} の経費として記録されます。"
   }
 }

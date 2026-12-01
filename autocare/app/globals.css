@@ -388,12 +388,19 @@
   display: none;
 }
 
-/* The daily closing sheet (/reports/day) prints as one plain page to keep
-   with the day's cash: no card chrome, hairline rules, and it never asks for
-   the wide receipt layout. */
+/* The daily closing sheet (/reports/day) on paper: kept with the day's cash,
+   so it has to be short. On screen every row is a 64px touch target in 18px
+   type; on paper that ran to three pages for a quiet day. Here rows lose
+   their height and padding and the type drops to 10pt, which puts an ordinary
+   day on one A4 page. (scratch check: print it to PDF and count the pages.) */
 @media print {
+  .closing-sheet {
+    font-size: 10pt;
+    line-height: 1.3;
+  }
+
   .closing-sheet > * + * {
-    margin-top: 5mm !important;
+    margin-top: 3mm !important;
   }
 
   .closing-sheet section,
@@ -404,11 +411,68 @@
     border-radius: 0 !important;
   }
 
+  .closing-sheet section > * + * {
+    margin-top: 1mm !important;
+  }
+
   .closing-sheet h2 {
-    font-size: 13pt;
+    font-size: 10.5pt !important;
+    line-height: 1.3 !important;
+    padding: 1.2mm 3mm !important;
+  }
+
+  /* Ledger rows and payment lines: no touch height on paper. */
+  .closing-sheet .min-h-tap,
+  .closing-sheet li {
+    min-height: 0 !important;
+    padding: 1mm 3mm !important;
+    gap: 0 3mm !important;
+  }
+
+  .closing-sheet p,
+  .closing-sheet span,
+  .closing-sheet dt,
+  .closing-sheet dd {
+    font-size: 10pt !important;
+    line-height: 1.3 !important;
+  }
+
+  .closing-sheet dt span + span {
+    font-size: 8.5pt !important;
+  }
+
+  /* The two figures that matter stay the largest thing on the sheet. */
+  .closing-sheet dd.text-total {
+    font-size: 13pt !important;
+  }
+
+  .closing-sheet header p {
+    font-size: 12pt !important;
   }
 
   .closing-sheet a {
     text-decoration: none !important;
+  }
+
+  /* The signature line never goes to a page of its own. */
+  .closing-sheet footer {
+    padding-top: 2mm !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* The app shell's screen padding and full-height wrapper would push the
+     last line onto a second sheet; the @page margin is the only edge here. */
+  body:has(.closing-sheet) .min-h-screen {
+    min-height: 0 !important;
+  }
+
+  body:has(.closing-sheet) .min-h-screen > div,
+  body:has(.closing-sheet) main {
+    padding: 0 !important;
+  }
+
+  .closing-sheet footer > * + * {
+    margin-top: 6mm !important;
   }
 }

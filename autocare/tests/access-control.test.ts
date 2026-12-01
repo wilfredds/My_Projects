@@ -287,6 +287,9 @@ async function main() {
     assert.equal(can.manageUsers('STAFF'), false, 'but not manage accounts');
     assert.equal(can.viewReports('STAFF'), false, 'and not see the money reports');
     assert.equal(can.exportData('STAFF'), false, 'and not export the whole database');
+    assert.equal(can.recordExpenses('STAFF'), true, 'staff pay for parts from the drawer too');
+    assert.equal(can.viewAllExpenses('STAFF'), false, 'but do not see everyone’s expenses (wages)');
+    assert.equal(can.viewAllExpenses('ADMIN'), true);
   });
 
   // ------------------------------------------------------------ cleanup

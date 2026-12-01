@@ -46,7 +46,10 @@ export function JobWizard({
   catalog,
   mechanics,
   initialDraft,
+  today,
 }: {
+  /** The shop's calendar day, "YYYY-MM-DD": the date a new job is given. */
+  today: string;
   customers: CustomerOption[];
   catalog: ServiceOption[];
   mechanics: MechanicOption[];
@@ -64,7 +67,7 @@ export function JobWizard({
   // the customer: it starts at the vehicle — with it already chosen if they
   // have just one — because a job cannot be saved without one.
   const [draft, setDraft] = React.useState<JobDraft>(() => {
-    const start = { ...emptyDraft(), ...initialDraft };
+    const start = { ...emptyDraft(today), ...initialDraft };
     if (start.customerId && !start.vehicleId) {
       const owner = initialCustomers.find((c) => c.id === start.customerId);
       if (owner?.vehicles.length === 1) start.vehicleId = owner.vehicles[0]!.id;
@@ -374,7 +377,7 @@ export function JobWizard({
               size="lg"
               onClick={() => {
                 setSaved(null);
-                setDraft(emptyDraft());
+                setDraft(emptyDraft(today));
                 setStep('customer');
                 router.refresh();
               }}

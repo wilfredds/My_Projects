@@ -9,7 +9,7 @@
  */
 import bcrypt from 'bcryptjs';
 import { test, expect } from './fixtures';
-import { t, db, RUN, login, loginAsOwner, toast, peso } from './helpers';
+import { t, db, RUN, login, loginAsOwner, toast, peso, amountIn } from './helpers';
 import { addDays, shopToday, ymdToDate } from '../lib/reminders';
 
 test.describe.configure({ mode: 'serial' });
@@ -24,15 +24,6 @@ const today = shopToday();
 let customerId = '';
 let jobId = '';
 let staffId = '';
-
-/** The first peso amount written inside a locator, as a number (0 if it is not on the page). */
-async function amountIn(locator: import('@playwright/test').Locator): Promise<number> {
-  if ((await locator.count()) === 0) return 0;
-  const text = await locator.first().innerText();
-  const m = text.match(/(−?)₱([\d,]+\.\d{2})/);
-  if (!m) return 0;
-  return (m[1] ? -1 : 1) * Number(m[2]!.replace(/,/g, ''));
-}
 
 async function figures(page: import('@playwright/test').Page) {
   await page.goto('/reports/day');
@@ -157,12 +148,12 @@ test('moving between days, never past today', async ({ page }) => {
   await page.goto('/reports/day');
   // Today: there is no "next day".
   await expect(page.getByRole('link', { name: t.closing.nextDay })).toHaveCount(0);
-  await expect(page.locator('#closing-date')).toHaveValue(today);
+  await expect(page.locator('#day-date')).toHaveValue(today);
 
   await page.getByRole('link', { name: t.closing.prevDay }).click();
   const yesterday = addDays(today, -1);
   await expect(page).toHaveURL(new RegExp(`date=${yesterday}$`));
-  await expect(page.locator('#closing-date')).toHaveValue(yesterday);
+  await expect(page.locator('#day-date')).toHaveValue(yesterday);
   // The money taken today is not yesterday's.
   await expect(page.locator('.closing-sheet li').filter({ hasText: jobNumber })).toHaveCount(0);
   await page.getByRole('link', { name: t.closing.nextDay }).click();
@@ -175,9 +166,9 @@ test('moving between days, never past today', async ({ page }) => {
 
   // Tomorrow, or nonsense, is today.
   await page.goto(`/reports/day?date=${addDays(today, 1)}`);
-  await expect(page.locator('#closing-date')).toHaveValue(today);
+  await expect(page.locator('#day-date')).toHaveValue(today);
   await page.goto('/reports/day?date=2026-02-30');
-  await expect(page.locator('#closing-date')).toHaveValue(today);
+  await expect(page.locator('#day-date')).toHaveValue(today);
 });
 
 test('on paper: the shop’s name, the figures, a line to sign — and no buttons', async ({ page }) => {
@@ -192,6 +183,13 @@ test('on paper: the shop’s name, the figures, a line to sign — and no button
   await expect(page.getByRole('link', { name: t.closing.prevDay })).toBeHidden();
   await expect(sheet.locator('.meter')).toBeHidden();
   await expect(sheet.getByTestId('method-CASH')).toBeVisible();
+
+  // A quiet day is one sheet of paper, signature line included — not a
+  // second page holding only the line to sign.
+  await page.goto('/reports/day?date=2019-01-01');
+  const pdf = await page.pdf({ format: 'A4', preferCSSPageSize: true });
+  const pages = pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? [];
+  expect(pages.length).toBe(1);
 });
 
 test('the closing is the owner’s: staff are turned away and see no link', async ({ page }) => {

@@ -13,7 +13,8 @@ export const dynamic = 'force-dynamic';
  * GET /api/export?format=csv|json — the owner's own backup (P1).
  *
  * ADMIN only, re-checked here. CSV exports the jobs ledger (one row per job);
- * JSON exports the whole dataset so it could be restored elsewhere.
+ * JSON exports the whole dataset — jobs, payments, customers, vehicles,
+ * services and the shop's expenses — so it could be restored elsewhere.
  * Password hashes are never included.
  */
 export async function GET(request: Request) {
@@ -68,10 +69,26 @@ export async function GET(request: Request) {
   });
 
   if (format === 'json') {
-    const [customers, vehicles, services] = await Promise.all([
+    const [customers, vehicles, services, expenses] = await Promise.all([
       prisma.customer.findMany({ orderBy: { fullName: 'asc' } }),
       prisma.vehicle.findMany({ orderBy: { plateNumber: 'asc' } }),
       prisma.service.findMany({ orderBy: { name: 'asc' } }),
+      // The shop's own spending (Gastos). Removed ones are left out, like
+      // deleted jobs: the backup mirrors what is on the books.
+      prisma.shopExpense.findMany({
+        where: { deletedAt: null },
+        orderBy: [{ spentOn: 'asc' }, { createdAt: 'asc' }],
+        select: {
+          id: true,
+          spentOn: true,
+          amount: true,
+          category: true,
+          method: true,
+          note: true,
+          createdAt: true,
+          recordedBy: { select: { name: true } },
+        },
+      }),
     ]);
 
     const payload = {
@@ -81,6 +98,7 @@ export async function GET(request: Request) {
       vehicles,
       services,
       jobs,
+      expenses,
     };
 
     return new NextResponse(JSON.stringify(payload, null, 2), {

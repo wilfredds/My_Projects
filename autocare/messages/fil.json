@@ -55,7 +55,8 @@
     "trash": "Basurahan",
     "account": "Aking Account",
     "reminders": "Babalikan",
-    "collect": "Singilin"
+    "collect": "Singilin",
+    "expenses": "Gastos"
   },
   "login": {
     "title": "Mag-log in",
@@ -90,7 +91,8 @@
     "monthlyChart": "Pera kada buwan",
     "jobsCount": "{count, plural, =0 {walang trabaho} one {# trabaho} other {# na trabaho}}",
     "reminders": "Babalikan",
-    "remindersHint": "{due, plural, =0 {Malapit nang bumalik} other {# dapat nang bumalik}}"
+    "remindersHint": "{due, plural, =0 {Malapit nang bumalik} other {# dapat nang bumalik}}",
+    "todayExpenses": "Gastos ngayong araw"
   },
   "job": {
     "job": "Trabaho",
@@ -320,7 +322,10 @@
     "export": "Mag-download ng kopya",
     "exportCsv": "I-download ang CSV",
     "exportJson": "I-download ang JSON",
-    "exportHint": "Magse-save ng kopya ng lahat ng talaan sa inyong device."
+    "exportHint": "Magse-save ng kopya ng lahat ng talaan sa inyong device.",
+    "totalExpenses": "Gastos",
+    "netIncome": "Natira (natanggap bawas gastos)",
+    "expensesByCategory": "Saan napunta ang gastos"
   },
   "users": {
     "title": "Mga User",
@@ -434,7 +439,10 @@
     "action_SHOP_SETUP": "Na-set up ang shop",
     "action_CLOSE_REMINDER": "Tapos na ang paalala sa pagbalik",
     "action_REOPEN_REMINDER": "Ibinalik ang paalala sa pagbalik",
-    "action_RECEIVE_PAYMENT": "Tumanggap ng bayad"
+    "action_RECEIVE_PAYMENT": "Tumanggap ng bayad",
+    "action_CREATE_EXPENSE": "Nagtala ng gastos",
+    "action_DELETE_EXPENSE": "Nagbura ng gastos",
+    "action_RESTORE_EXPENSE": "Nagbalik ng gastos"
   },
   "receipt": {
     "title": "Resibo",
@@ -665,6 +673,55 @@
     "printedOn": "Ni-print noong",
     "countedBy": "Binilang ni",
     "openFromReports": "Pagsasara ng araw",
-    "openFromHome": "Saan galing ang pera ngayong araw?"
+    "openFromHome": "Saan galing ang pera ngayong araw?",
+    "drawerTitle": "Kaha",
+    "cashReceived": "Cash na natanggap",
+    "cashOut": "Cash na lumabas (gastos)",
+    "expensesTitle": "Gastos sa araw na ito",
+    "expensesTotal": "Kabuuang gastos",
+    "leftOver": "Natira sa araw na ito",
+    "addExpense": "Magtala ng gastos",
+    "drawerShort": "Mas malaki ang cash na lumabas kaysa natanggap sa araw na ito."
+  },
+  "expenses": {
+    "title": "Gastos",
+    "subtitle": "Perang lumabas sa shop — piyesa, gamit, sweldo, kuryente. Para makita kung magkano talaga ang natira.",
+    "formTitle": "Magtala ng gastos",
+    "amount": "Magkano ang ginastos?",
+    "category": "Para saan?",
+    "category_PARTS": "Piyesa",
+    "category_SUPPLIES": "Gamit at supplies",
+    "category_SALARY": "Sweldo at bale",
+    "category_UTILITIES": "Kuryente at tubig",
+    "category_RENT": "Upa",
+    "category_OTHER": "Iba pa",
+    "method": "Saan kinuha ang pera?",
+    "method_CASH": "Cash sa kaha",
+    "method_GCASH": "GCash",
+    "method_OTHER": "Iba pa",
+    "note": "Ano ito?",
+    "notePlaceholder": "Hal. oil filter para sa Vios",
+    "save": "I-save ang gastos",
+    "saved": "Naitala na ang gastos.",
+    "removed": "Binura na ang gastos.",
+    "restored": "Naibalik na ang gastos.",
+    "undo": "Ibalik",
+    "removeFor": "Burahin ang gastos na {amount} — {what}",
+    "removeTitle": "Burahin ang gastos na ito?",
+    "removeBody": "{amount} — {what}. Hindi na ito isasama sa kabuuan.",
+    "removeConfirm": "Oo, burahin na",
+    "removeCancel": "Huwag, itira",
+    "dayTotal": "Kabuuang gastos sa araw na ito",
+    "fromDrawer": "Galing sa kaha (cash)",
+    "monthTotal": "Gastos ngayong buwan",
+    "count": "{count, plural, =0 {walang gastos} other {# gastos}}",
+    "listTitle": "Mga gastos sa araw na ito",
+    "myListTitle": "Mga itinala mo ngayong araw",
+    "empty": "Wala pang gastos na naitala sa araw na ito.",
+    "myEmpty": "Wala ka pang naitalang gastos ngayong araw.",
+    "staffNote": "Ang makikita mo rito ay ang mga itinala mo ngayong araw. Kung may mali sa lumang gastos, sabihin sa may-ari.",
+    "unknownRecorder": "Hindi alam",
+    "seeClosing": "Tingnan ang pagsasara ng araw",
+    "recordingFor": "Itatala ito para sa {date}, hindi ngayong araw."
   }
 }

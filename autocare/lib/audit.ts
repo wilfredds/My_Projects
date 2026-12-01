@@ -42,6 +42,9 @@ export const AUDIT_ACTIONS = [
   'CLOSE_REMINDER',
   'REOPEN_REMINDER',
   'RECEIVE_PAYMENT',
+  'CREATE_EXPENSE',
+  'DELETE_EXPENSE',
+  'RESTORE_EXPENSE',
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

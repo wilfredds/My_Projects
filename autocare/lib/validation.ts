@@ -342,3 +342,33 @@ export function fieldErrors(error: z.ZodError): Record<string, string> {
   }
   return out;
 }
+
+// ---------------------------------------------------------------- expense
+
+/**
+ * A shop expense ("Gastos"). The amount must be more than nothing; the date,
+ * when given, must be a real day. Whether that day is allowed (not in the
+ * future; today only for staff) is decided in the action, which knows who is
+ * asking and what the shop's "today" is.
+ */
+export const expenseSchema = z.object({
+  amount: money.refine((v) => v >= 0.01, 'errors.invalidNumber'),
+  category: z.enum(['PARTS', 'SUPPLIES', 'SALARY', 'UTILITIES', 'RENT', 'OTHER'], {
+    errorMap: () => ({ message: 'errors.requiredField' }),
+  }),
+  method: z.enum(['CASH', 'GCASH', 'OTHER']).default('CASH'),
+  // Longer than the form allows is cut, not refused: it is a remark.
+  note: z
+    .string()
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.trim() ? v.trim().slice(0, 200) : null)),
+  spentOn: z
+    .string()
+    .trim()
+    .optional()
+    .nullable()
+    .transform((v) => (v ? v : null))
+    .refine((v) => v === null || isYmd(v), 'errors.invalidDate'),
+});
+export type ExpenseInput = z.infer<typeof expenseSchema>;

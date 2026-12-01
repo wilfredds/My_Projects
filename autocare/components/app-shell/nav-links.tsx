@@ -16,6 +16,7 @@ import {
   Trash2,
   BellRing,
   Wallet,
+  ReceiptText,
   type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -34,6 +35,7 @@ const ICONS: Record<string, LucideIcon> = {
   trash: Trash2,
   bell: BellRing,
   wallet: Wallet,
+  receipt: ReceiptText,
 };
 
 /**

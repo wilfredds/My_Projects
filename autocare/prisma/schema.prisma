@@ -76,11 +76,13 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  createdCustomers Customer[] @relation("CustomerCreatedBy")
-  createdJobs      Job[]      @relation("JobCreatedBy")
-  receivedPayments Payment[]  @relation("PaymentReceivedBy")
-  mechanicJobs     Job[]      @relation("JobMechanic")
-  deletedJobs      Job[]      @relation("JobDeletedBy")
+  createdCustomers Customer[]    @relation("CustomerCreatedBy")
+  createdJobs      Job[]         @relation("JobCreatedBy")
+  receivedPayments Payment[]     @relation("PaymentReceivedBy")
+  recordedExpenses ShopExpense[] @relation("ExpenseRecordedBy")
+  deletedExpenses  ShopExpense[] @relation("ExpenseDeletedBy")
+  mechanicJobs     Job[]         @relation("JobMechanic")
+  deletedJobs      Job[]         @relation("JobDeletedBy")
   auditLogs        AuditLog[]
 
   @@index([role])
@@ -316,6 +318,54 @@ model Payment {
 
   @@index([jobId])
   @@index([receivedOn])
+}
+
+/// What a shop expense was for. Broad on purpose: six buttons an owner can
+/// choose between without thinking, not a chart of accounts.
+enum ExpenseCategory {
+  /// Parts bought for a job or for stock.
+  PARTS
+  /// Oil, rags, soap, tools — what the shop uses up.
+  SUPPLIES
+  /// Wages and cash advances ("bale").
+  SALARY
+  /// Electricity, water, internet, phone load.
+  UTILITIES
+  RENT
+  OTHER
+}
+
+/// Money that left the shop ("Gastos"): parts bought, supplies, wages, bills.
+///
+/// Nothing to do with `Job.expenses`, which is an extra charge billed to a
+/// customer on one job. This is the shop's own spending. It never touches a
+/// job's totals; it is what the daily closing takes off the cash drawer and
+/// what the reports take off income to show what was left.
+model ShopExpense {
+  id           String          @id @default(cuid())
+  /// The shop's calendar date the money went out. A date, not a time.
+  spentOn      DateTime        @db.Date
+  /// Always positive.
+  amount       Decimal         @db.Decimal(12, 2)
+  category     ExpenseCategory
+  /// Where the money came from. CASH means out of the cash drawer, which is
+  /// what the daily closing subtracts.
+  method       PaymentMethod   @default(CASH)
+  /// What it was for, in the owner's words. Optional.
+  note         String?
+  recordedById String?
+  recordedBy   User?           @relation("ExpenseRecordedBy", fields: [recordedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime        @default(now())
+
+  /// Soft delete, like jobs: a removed expense is hidden and left out of
+  /// every total, but the row stays so the removal can be undone and audited.
+  deletedAt   DateTime?
+  deletedById String?
+  deletedBy   User?     @relation("ExpenseDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
+
+  @@index([spentOn])
+  @@index([deletedAt, spentOn])
+  @@index([recordedById])
 }
 
 /// Per-year counter backing the human-readable job number (JOB-2026-0001).

@@ -9,6 +9,7 @@ import { notDeleted } from '@/lib/jobs';
 import { decimalToNumber, formatDate } from '@/lib/utils';
 import { byMonth, dayAfter, incomeBetween, incomeByDay, monthStart } from '@/lib/payments';
 import { isYmd, shopToday, ymdToDate } from '@/lib/reminders';
+import { expensesBetween, lessExpenses, summarizeExpenses } from '@/lib/expenses';
 import { Button } from '@/components/ui/button';
 import { Card, Ledger, LedgerRow, RowList } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/misc';
@@ -28,10 +29,11 @@ export default async function ReportsPage({
   await requirePageAdmin();
 
   const params = await searchParams;
-  const [t, td, tc, locale] = await Promise.all([
+  const [t, td, tc, te, locale] = await Promise.all([
     getTranslations('reports'),
     getTranslations('dashboard'),
     getTranslations('closing'),
+    getTranslations('expenses'),
     getLocale(),
   ]);
   const tag = intlTagFor(locale);
@@ -44,7 +46,7 @@ export default async function ReportsPage({
   // Billed work follows the job's date; money received follows the day it
   // arrived (the payment ledger), so a debt collected this month counts as
   // this month's income even if the job was last month's.
-  const [jobs, totalIncome, daily] = await Promise.all([
+  const [jobs, totalIncome, daily, expenses] = await Promise.all([
     prisma.job.findMany({
       where: { ...notDeleted, date: { gte: ymdToDate(fromYmd), lt: dayAfter(toYmd) } },
       include: {
@@ -55,7 +57,11 @@ export default async function ReportsPage({
     }),
     incomeBetween(prisma, fromYmd, toYmd),
     incomeByDay(prisma, fromYmd, toYmd),
+    expensesBetween(prisma, fromYmd, toYmd),
   ]);
+  // What went out in the same days, and so what was actually left.
+  const spent = summarizeExpenses(expenses);
+  const netIncome = lessExpenses(totalIncome, spent.total);
 
   const totalBilled = jobs.reduce((s, j) => s + decimalToNumber(j.total), 0);
   const outstanding = jobs.reduce((s, j) => s + decimalToNumber(j.balance), 0);
@@ -135,7 +141,24 @@ export default async function ReportsPage({
       />
 
       <Ledger>
-        <LedgerRow label={t('totalIncome')} value={formatPeso(totalIncome, tag)} emphasis />
+        <div data-testid="report-income">
+          <LedgerRow label={t('totalIncome')} value={formatPeso(totalIncome, tag)} emphasis />
+        </div>
+        <div data-testid="report-expenses">
+          <LedgerRow
+            label={t('totalExpenses')}
+            hint={te('count', { count: spent.count })}
+            value={spent.total > 0 ? `−${formatPeso(spent.total, tag)}` : formatPeso(0, tag)}
+            href="/expenses"
+          />
+        </div>
+        <div data-testid="report-net">
+          <LedgerRow
+            label={t('netIncome')}
+            value={netIncome < 0 ? `−${formatPeso(-netIncome, tag)}` : formatPeso(netIncome, tag)}
+            tone={netIncome < 0 ? 'owed' : 'default'}
+          />
+        </div>
         <LedgerRow label={t('totalBilled')} value={formatPeso(totalBilled, tag)} />
         <LedgerRow
           label={t('outstanding')}
@@ -145,8 +168,21 @@ export default async function ReportsPage({
         <LedgerRow label={t('jobCount')} value={String(jobs.length)} />
       </Ledger>
 
+      {spent.byCategory.length > 0 ? (
+        <ReportList
+          title={t('expensesByCategory')}
+          rows={spent.byCategory.map((c) => ({
+            label: te(`category_${c.category}`),
+            meta: te('count', { count: c.count }),
+            value: formatPeso(c.amount, tag),
+          }))}
+        />
+      ) : null}
+
       {jobs.length === 0 && daily.size === 0 ? (
-        <EmptyState title={t('empty')} />
+        // Expenses alone are already shown above; only say "nothing" when
+        // there is truly nothing.
+        spent.count === 0 ? <EmptyState title={t('empty')} /> : null
       ) : (
         <>
           <Card className="p-5 sm:p-6">
