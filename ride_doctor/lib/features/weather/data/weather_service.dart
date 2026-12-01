@@ -87,7 +87,15 @@ final class WeatherService {
         (lastAttempt == null ||
             now.difference(lastAttempt) >= minGap ||
             now.isBefore(lastAttempt)); // the clock went back: allow
-    if (!mayAsk) return _fallback(saved, _lastProblem ?? WeatherProblem.busy);
+    if (!mayAsk) {
+      // Asked again within minutes of a good answer: nothing is wrong, and
+      // the forecast is as fresh as it was. "Busy" is for a forecast that
+      // is old and cannot be renewed yet.
+      if (savedFreshness == ForecastFreshness.fresh && _lastProblem == null) {
+        return _readyFrom(saved!, null)!;
+      }
+      return _fallback(saved, _lastProblem ?? WeatherProblem.busy);
+    }
 
     _lastAttempt = now;
     _lastAttemptPlace = place;
@@ -124,6 +132,23 @@ final class WeatherService {
     } on FormatException {
       _lastProblem = WeatherProblem.unreadable;
       return _fallback(saved, WeatherProblem.unreadable);
+    }
+  }
+
+  /// Towns matching [query]. Shares the pause after "too many requests"
+  /// with the forecasts: while it lasts nothing is sent, and the failure
+  /// is reported as [RateLimited].
+  Future<List<Place>> searchPlaces(String query) async {
+    final now = _clock();
+    final pausedUntil = _pausedUntil;
+    if (pausedUntil != null && now.isBefore(pausedUntil)) {
+      throw RateLimited(geocodingUri(query));
+    }
+    try {
+      return await _client.searchPlaces(query);
+    } on RateLimited {
+      _pausedUntil = now.add(busyPause);
+      rethrow;
     }
   }
 

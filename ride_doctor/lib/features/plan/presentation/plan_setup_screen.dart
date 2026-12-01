@@ -27,6 +27,9 @@ class _PlanSetupScreenState extends ConsumerState<PlanSetupScreen> {
   late bool _trainer;
   late bool _cooled;
   bool? _heat;
+
+  /// The rider answered the heat question in this visit.
+  bool _heatAnswered = false;
   late PlanSettings _start;
   bool _showErrors = false;
 
@@ -42,7 +45,12 @@ class _PlanSetupScreenState extends ConsumerState<PlanSetupScreen> {
     _slot = _start.usualSlot;
     _trainer = _start.hasTrainer;
     _cooled = _start.trainerRoomCooled;
-    _heat = _start.acclimatisedOn(today) ? true : _start.heatAcclimatised;
+    // A "yes" counts for 30 days (docs/PLAN.md 7.3). After that the
+    // question is shown unanswered, not as a "yes" the rider could renew
+    // for another 30 days just by saving the screen for something else.
+    final expiredYes =
+        (_start.heatAcclimatised ?? false) && !_start.acclimatisedOn(today);
+    _heat = expiredYes ? null : _start.heatAcclimatised;
   }
 
   Future<void> _save() async {
@@ -64,7 +72,12 @@ class _PlanSetupScreenState extends ConsumerState<PlanSetupScreen> {
         hasTrainer: _trainer,
         trainerRoomCooled: _trainer && _cooled,
         heatAcclimatised: _heat,
-        heatAnsweredOn: _heat == null ? null : today,
+        // Dated today only when it was answered today.
+        heatAnsweredOn: _heat == null
+            ? null
+            : _heatAnswered
+            ? today
+            : _start.heatAnsweredOn ?? today,
       ),
     );
     messenger.showSnackBar(SnackBar(content: Text(l10n.planSetupSaved)));
@@ -159,7 +172,10 @@ class _PlanSetupScreenState extends ConsumerState<PlanSetupScreen> {
               options: const [true, false],
               optionLabel: (v) => v ? l10n.checkInYes : l10n.checkInNo,
               value: _heat,
-              onChanged: (v) => setState(() => _heat = v),
+              onChanged: (v) => setState(() {
+                _heat = v;
+                _heatAnswered = true;
+              }),
             ),
             const SizedBox(height: 16),
             FilledButton(onPressed: _save, child: Text(l10n.commonSave)),

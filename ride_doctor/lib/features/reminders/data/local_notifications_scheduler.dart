@@ -105,8 +105,23 @@ final class LocalNotificationsScheduler implements ReminderScheduler {
     await _plugin.openAppNotificationSettings();
   }
 
+  /// The last [replaceAll], so the next one waits for it.
+  Future<void> _replacing = Future.value();
+
+  /// One at a time, in the order asked. Each call cancels everything and
+  /// then schedules up to 16 reminders, with a wait between every step; two
+  /// running together could leave the first one's reminders scheduled after
+  /// the second one's "cancel all" - reminders firing after the rider
+  /// switched them off.
   @override
-  Future<void> replaceAll(List<PhoneNotification> notifications) async {
+  Future<void> replaceAll(List<PhoneNotification> notifications) {
+    final next = _replacing.then((_) => _replaceAll(notifications));
+    // A failure must not block every later call.
+    _replacing = next.catchError((Object _) {});
+    return next;
+  }
+
+  Future<void> _replaceAll(List<PhoneNotification> notifications) async {
     if (!await _ensureReady()) return;
     await _plugin.cancelAll();
     for (final notification in notifications) {

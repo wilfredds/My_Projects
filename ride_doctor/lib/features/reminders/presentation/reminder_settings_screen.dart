@@ -85,6 +85,11 @@ class _ReminderSettingsScreenState
     final settings =
         ref.watch(reminderSettingsProvider).value ?? ReminderSettings.defaults;
     final unsupported = _access == NotificationAccess.unsupported;
+    // Withdrawn in Privacy: nothing is scheduled, so the switch is off.
+    // Switching it on asks again.
+    final allowed =
+        ref.watch(currentConsentsProvider).value?[ConsentKind.notifications] ??
+        false;
     String time(ClockTime t) => material.formatTimeOfDay(
       TimeOfDay(hour: t.hour, minute: t.minute),
       alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
@@ -100,7 +105,7 @@ class _ReminderSettingsScreenState
             contentPadding: EdgeInsets.zero,
             title: Text(title),
             subtitle: Text(l10n.remindersAround(time(at))),
-            value: on && !unsupported,
+            value: on && allowed && !unsupported,
             onChanged: unsupported ? null : (v) => _set(kind, on: v),
           ),
           Align(

@@ -168,6 +168,38 @@ void main() {
     expect(h.requests, 2);
   });
 
+  test('asking again minutes after a good answer is not a problem', () async {
+    // Coming back to the app, or tapping Refresh, 3 minutes after a fetch:
+    // no request, and no "the weather service is busy" on a fresh forecast.
+    final h = Harness();
+    await h.service.forecastFor(imus);
+    h.wait(const Duration(minutes: 3));
+    final again = await h.service.forecastFor(imus, force: true);
+    expect(h.requests, 1);
+    expect((again as WeatherReady).freshness, ForecastFreshness.fresh);
+    expect(again.problem, isNull);
+  });
+
+  test('a town search respects the pause after "too many requests"', () async {
+    final h = Harness()
+      ..respond = (_) => http.Response('{"error":true,"reason":"limit"}', 429);
+    await expectLater(
+      h.service.searchPlaces('Imus'),
+      throwsA(isA<RateLimited>()),
+    );
+    expect(h.requests, 1);
+    // Tapping Search again sends nothing while the pause lasts...
+    h.wait(const Duration(minutes: 30));
+    await expectLater(
+      h.service.searchPlaces('Imus'),
+      throwsA(isA<RateLimited>()),
+    );
+    expect(h.requests, 1);
+    // ...and neither does the forecast.
+    await h.service.forecastFor(imus);
+    expect(h.requests, 1);
+  });
+
   test('the pause after "too many requests" covers every town', () async {
     final h = Harness()
       ..respond = (_) => http.Response('{"error":true,"reason":"limit"}', 429);

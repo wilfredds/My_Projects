@@ -33,15 +33,18 @@ class _TownScreenState extends ConsumerState<TownScreen> {
   }
 
   Future<void> _search() async {
+    // The keyboard's search key comes here too, past the disabled button.
+    if (_searching) return;
     if (cleanPlaceQuery(_query.text).length < minPlaceQueryLength) return;
     setState(() {
       _searching = true;
       _failed = false;
     });
     try {
-      final results = await ref
-          .read(openMeteoClientProvider)
-          .searchPlaces(_query.text);
+      // Through the service, so a search respects the pause after "too
+      // many requests" like a forecast does.
+      final service = await ref.read(weatherServiceProvider.future);
+      final results = await service.searchPlaces(_query.text);
       if (!mounted) return;
       setState(() => _results = results);
     } on FetchFailure {

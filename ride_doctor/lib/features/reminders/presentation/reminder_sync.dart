@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ride_doctor/app/router/app_router.dart';
 import 'package:ride_doctor/app/widgets/science_text.dart';
 import 'package:ride_doctor/core/app/environment.dart';
 import 'package:ride_doctor/features/onboarding/data/onboarding_providers.dart';
@@ -10,6 +11,7 @@ import 'package:ride_doctor/features/onboarding/domain/consent.dart';
 import 'package:ride_doctor/features/plan/data/plan_providers.dart';
 import 'package:ride_doctor/features/plan/domain/plan_output.dart';
 import 'package:ride_doctor/features/plan/presentation/plan_text.dart';
+import 'package:ride_doctor/features/profile/data/profile_providers.dart';
 import 'package:ride_doctor/features/reminders/data/reminder_providers.dart';
 import 'package:ride_doctor/features/reminders/data/reminder_scheduler.dart';
 import 'package:ride_doctor/features/reminders/domain/reminders.dart';
@@ -38,20 +40,26 @@ class _ReminderSyncState extends ConsumerState<ReminderSync> {
   late final AppLifecycleListener _lifecycle;
   List<PhoneNotification>? _lastScheduled;
 
+  /// A reminder's screen waiting for the app to finish starting.
+  String? _pendingRoute;
+
   @override
   void initState() {
     super.initState();
     final scheduler = ref.read(reminderSchedulerProvider);
-    _taps = scheduler.taps.listen(widget.router.go);
+    _taps = scheduler.taps.listen(_open);
     unawaited(
       scheduler.launchRoute().then((route) {
-        if (route != null && mounted) widget.router.go(route);
+        if (route != null && mounted) _open(route);
       }),
     );
     _lifecycle = AppLifecycleListener(
       onResume: () async {
         ref.read(planTickProvider.notifier).tick();
-        unawaited(ref.read(weatherStatusProvider.notifier).refresh());
+        // Not forced: a forecast under an hour old costs no request.
+        unawaited(
+          ref.read(weatherStatusProvider.notifier).refresh(force: false),
+        );
         if (await ref.read(reminderSchedulerProvider).syncTimeZone()) {
           _lastScheduled = null;
           if (mounted) _schedule();
@@ -65,6 +73,32 @@ class _ReminderSyncState extends ConsumerState<ReminderSync> {
     unawaited(_taps?.cancel());
     _lifecycle.dispose();
     super.dispose();
+  }
+
+  /// Opens the screen a reminder points to, with Home underneath it.
+  ///
+  /// `go` alone would replace the whole stack: the check-in would have no
+  /// back arrow and nowhere to return to after Save. And while the app is
+  /// still starting (the rider's profile not yet read) the router sends
+  /// every route to the starting screen and then Home, so the route waits
+  /// for the profile.
+  void _open(String route) {
+    if (ref.read(riderProfileProvider).value == null) {
+      _pendingRoute = route;
+      return;
+    }
+    _pendingRoute = null;
+    widget.router.go(AppRoutes.today);
+    if (route != AppRoutes.today) unawaited(widget.router.push(route));
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The app's language changed: reminders already on the phone are still
+    // in the old one. (Wording them reads the localisations, which is what
+    // makes this fire.)
+    if (_lastScheduled != null) _schedule();
   }
 
   void _schedule() {
@@ -108,7 +142,11 @@ class _ReminderSyncState extends ConsumerState<ReminderSync> {
     ref
       ..listen(reminderSettingsProvider, (_, _) => _schedule())
       ..listen(planProvider, (_, _) => _schedule())
-      ..listen(currentConsentsProvider, (_, _) => _schedule());
+      ..listen(currentConsentsProvider, (_, _) => _schedule())
+      ..listen(riderProfileProvider, (_, next) {
+        final pending = _pendingRoute;
+        if (pending != null && next.value != null) _open(pending);
+      });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && _lastScheduled == null) _schedule();
     });

@@ -79,11 +79,15 @@ class WeatherStatusNotifier extends _$WeatherStatusNotifier {
     return await service.forecastFor(place);
   }
 
-  Future<void> refresh() async {
+  /// [force] asks the service again even when the saved forecast is under
+  /// an hour old (the rider tapped Refresh). Without it - coming back to
+  /// the app - a fresh forecast costs no request; it is only looked at
+  /// again, so "fresh" can turn to "not up to date" while the app is open.
+  Future<void> refresh({bool force = true}) async {
     final place = await ref.read(weatherPlaceProvider.future);
     if (place == null) return;
     final service = await ref.read(weatherServiceProvider.future);
-    final status = await service.forecastFor(place, force: true);
+    final status = await service.forecastFor(place, force: force);
     // The rider may have removed the town while the answer was on its way.
     // The database is asked, not the provider: after "Delete everything"
     // nothing may be listening to the provider to keep it current.

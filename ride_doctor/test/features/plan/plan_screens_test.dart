@@ -497,6 +497,103 @@ void main() {
     expect(reminders.settingsOpened, 1);
   });
 
+  testWidgets('a reminder tap opens the check-in over Home', (tester) async {
+    final reminders = FakeReminderScheduler();
+    final database = await pumpApp(tester, reminders: reminders);
+    reminders.tap('/check-in');
+    await tester.pumpAndSettle();
+    expect(find.text('Did you ride today?'), findsOneWidget);
+    // Home is underneath: there is a way back...
+    expect(find.byType(BackButton), findsOneWidget);
+
+    await choose(tester, 'Did you ride today?', 'No');
+    await choose(tester, 'How did you sleep last night?', 'Well');
+    await choose(tester, 'How tired or sore are your muscles?', 'Not at all');
+    await choose(tester, 'Any pain?', 'None');
+    await choose(tester, 'Are you unwell?', 'No');
+    await choose(tester, 'Any warning signs today?', 'None');
+    await tapButton(tester, 'Save');
+    // ...and Save returns to it.
+    expect(await database.select(database.dailyCheckIns).get(), hasLength(1));
+    expect(find.text('Did you ride today?'), findsNothing);
+    expect(find.text('See the week'), findsOneWidget);
+  });
+
+  testWidgets('a reminder that starts the app still reaches its screen', (
+    tester,
+  ) async {
+    // The tap arrives while the rider's profile is still being read.
+    final reminders = FakeReminderScheduler()..launch = '/check-in';
+    await pumpApp(tester, reminders: reminders);
+    expect(find.text('Did you ride today?'), findsOneWidget);
+    expect(find.byType(BackButton), findsOneWidget);
+  });
+
+  testWidgets('saving the riding week does not renew an old heat answer', (
+    tester,
+  ) async {
+    Future<AppDatabase> openWith(CalendarDay answeredOn) async {
+      final database = await pumpApp(
+        tester,
+        prepare: (database) =>
+            DriftPlanRepository(
+              database,
+              clock: () => testNow,
+              newId: () => 'unused',
+            ).saveSettings(
+              PlanSettings(
+                ridingDays: const {2, 4, 6, 7},
+                startedOn: CalendarDay.of(testNow),
+                heatAcclimatised: true,
+                heatAnsweredOn: answeredOn,
+              ),
+            ),
+      );
+      await tester.tap(find.byIcon(Icons.settings_outlined));
+      await tester.pumpAndSettle();
+      await tapText(tester, 'Your riding week');
+      await tapButton(tester, 'Save');
+      return database;
+    }
+
+    // "Yes" 40 days ago has run out: shown unanswered, saved as unknown.
+    final today = CalendarDay.of(testNow);
+    final expired = await openWith(today.addDays(-40));
+    final old = await expired.select(expired.planSettingsRows).getSingle();
+    expect(old.heatAcclimatised, isNull);
+    expect(old.heatAnsweredOn, isNull);
+  });
+
+  testWidgets('a recent heat answer keeps its date when the week is saved', (
+    tester,
+  ) async {
+    final today = CalendarDay.of(testNow);
+    final database = await pumpApp(
+      tester,
+      prepare: (database) =>
+          DriftPlanRepository(
+            database,
+            clock: () => testNow,
+            newId: () => 'unused',
+          ).saveSettings(
+            PlanSettings(
+              ridingDays: const {2, 4, 6, 7},
+              startedOn: today,
+              heatAcclimatised: true,
+              heatAnsweredOn: today.addDays(-20),
+            ),
+          ),
+    );
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Your riding week');
+    await tapButton(tester, 'Save');
+    final row = await database.select(database.planSettingsRows).getSingle();
+    expect(row.heatAcclimatised, isTrue);
+    // Still 20 days ago: 10 days left, not another 30.
+    expect(row.heatAnsweredOn, today.addDays(-20).toIso());
+  });
+
   testWidgets('the plan setup saves the riding week', (tester) async {
     final database = await pumpApp(tester);
     await tester.tap(find.byIcon(Icons.settings_outlined));
