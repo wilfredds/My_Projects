@@ -14,6 +14,7 @@ import {
   telHref,
 } from '../lib/reminders';
 import { jobSchema, serviceSchema } from '../lib/validation';
+import { formatDateTime, formatTime } from '../lib/utils';
 
 const oil = { remindAfterMonths: 3, remindAfterKm: 5000 };
 const aircon = { remindAfterMonths: 6, remindAfterKm: null };
@@ -124,4 +125,12 @@ test('a service can carry how often it repeats, or nothing', () => {
   const blank = serviceSchema.parse({ name: 'Carwash', defaultPrice: '250', remindAfterMonths: '', remindAfterKm: '' });
   assert.equal(blank.remindAfterMonths, null);
   assert.equal(serviceSchema.safeParse({ name: 'x', defaultPrice: '1', remindAfterMonths: '0' }).success, false);
+});
+
+test("moments are shown on the shop's clock, not the server's", () => {
+  // 13:07 UTC is 9:07 in the evening in Manila — the same day here, but
+  // 20:30 UTC is already the next morning.
+  assert.match(formatDateTime(new Date('2026-11-24T13:07:00Z'), 'en-PH'), /Nov 24, 2026, 9:07\sPM/);
+  assert.match(formatDateTime(new Date('2026-11-24T20:30:00Z'), 'en-PH'), /Nov 25, 2026, 4:30\sAM/);
+  assert.match(formatTime(new Date('2026-11-24T01:05:00Z'), 'en-PH'), /9:05\sAM/);
 });

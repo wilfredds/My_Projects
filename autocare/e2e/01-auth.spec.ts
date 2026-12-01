@@ -13,7 +13,8 @@ test('a wrong password is refused with a plain message', async ({ page }) => {
 test('the owner signs in and lands on Home', async ({ page }) => {
   await loginAsOwner(page);
   await expect(page.getByRole('link', { name: t.dashboard.recordNewJob })).toBeVisible();
-  await expect(page.getByText(t.dashboard.todayIncome, { exact: false })).toBeVisible();
+  // The meter's own label (the link under it to the day's closing says the words too).
+  await expect(page.locator('.meter').first()).toContainText(t.dashboard.todayIncome);
 });
 
 test('signed-out visitors are sent to the login page', async ({ page }) => {

@@ -12,6 +12,8 @@
  * UTC, so no timezone can shift them by a day.
  */
 
+import { shopTimeZone } from './utils';
+
 /** What the owner picked for "when should this car come back?". */
 export const REMINDER_CHOICES = ['auto', '1', '3', '6', '12', 'none'] as const;
 export type ReminderChoice = (typeof REMINDER_CHOICES)[number] | 'keep';
@@ -137,7 +139,7 @@ export function planNextVisit(input: {
 }
 
 /** Today's date in the shop's timezone, as "YYYY-MM-DD". */
-export function shopToday(timeZone: string = defaultTimeZone(), now: Date = new Date()): string {
+export function shopToday(timeZone: string = shopTimeZone(), now: Date = new Date()): string {
   try {
     // en-CA formats as YYYY-MM-DD.
     return new Intl.DateTimeFormat('en-CA', {
@@ -149,10 +151,6 @@ export function shopToday(timeZone: string = defaultTimeZone(), now: Date = new 
   } catch {
     return dateToYmd(now);
   }
-}
-
-function defaultTimeZone(): string {
-  return (typeof process !== 'undefined' && process.env.SHOP_TIMEZONE) || 'Asia/Manila';
 }
 
 /** Where a reminder stands relative to today. */

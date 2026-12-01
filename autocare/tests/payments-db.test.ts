@@ -13,6 +13,7 @@
 import assert from 'node:assert/strict';
 import { PrismaClient } from '@prisma/client';
 import {
+  dayClosing,
   incomeBetween,
   receivePayment,
   recordPaymentForNewJob,
@@ -47,7 +48,7 @@ async function cleanUp() {
   await prisma.job.deleteMany({ where: { id: { startsWith: P } } });
   await prisma.vehicle.deleteMany({ where: { id: { startsWith: P } } });
   await prisma.customer.deleteMany({ where: { id: { startsWith: P } } });
-  await prisma.user.deleteMany({ where: { username: P } });
+  await prisma.user.deleteMany({ where: { username: { in: [P, `${P}-2`] } } });
 }
 
 let userId = '';
@@ -239,6 +240,65 @@ async function main() {
     assert.equal(await incomeBetween(prisma, '2031-04-05', '2031-04-05') >= 600, true);
     await prisma.job.update({ where: { id: job.id }, data: { deletedAt: new Date() } });
     assert.equal(await incomeBetween(prisma, '2031-04-01', '2031-04-30'), before);
+  });
+
+  await check('the day’s closing: each payment, the cash line, who took it, old debt apart', async () => {
+    // A day nothing else in this file touches.
+    const DAY = '2031-05-06';
+    const other = await prisma.user.create({
+      data: { name: 'Payment Test', username: `${P}-2`, passwordHash: 'x', role: 'STAFF' },
+    });
+    assert.deepEqual((await dayClosing(prisma, DAY)).summary.count, 0);
+
+    // Today's job, ₱400 cash paid with it.
+    const withJob = await owedJob(DAY);
+    await prisma.$transaction(async (tx) => {
+      await tx.job.update({ where: { id: withJob.id }, data: { amountPaid: '400.00', balance: '600.00', status: 'PARTIAL' } });
+      await recordPaymentForNewJob(tx, { jobId: withJob.id, amountPaid: 400, method: 'CASH', jobDate: withJob.date, userId });
+    });
+    // ...and ₱100 more of it later the same day, by GCash.
+    await receivePayment(prisma, { jobId: withJob.id, amount: 100, method: 'GCASH', userId, today: DAY });
+    // Last week's job, paid in full today, in cash, to someone else with the same name.
+    const old = await owedJob('2031-04-29');
+    await receivePayment(prisma, { jobId: old.id, amount: 1000, method: 'CASH', userId: other.id, today: DAY });
+    // Today's job, paid tomorrow: tomorrow's money, not today's.
+    const tomorrow = await owedJob(DAY);
+    await receivePayment(prisma, { jobId: tomorrow.id, amount: 1000, method: 'CASH', userId, today: '2031-05-07' });
+    // A job in the Trash: its money is not counted.
+    const trashed = await owedJob(DAY);
+    await receivePayment(prisma, { jobId: trashed.id, amount: 700, method: 'CASH', userId, today: DAY });
+    await prisma.job.update({ where: { id: trashed.id }, data: { deletedAt: new Date() } });
+
+    const closing = await dayClosing(prisma, DAY);
+    assert.deepEqual(
+      closing.payments.map((p) => [p.jobNumber, p.amount, p.method, p.jobDay]),
+      [
+        [withJob.jobNumber, 400, 'CASH', DAY],
+        [withJob.jobNumber, 100, 'GCASH', DAY],
+        [old.jobNumber, 1000, 'CASH', '2031-04-29'],
+      ],
+    );
+    assert.equal(closing.payments[0]!.customer, 'Payment Test Customer');
+    assert.equal(closing.payments[0]!.plate, 'PAY 1');
+    assert.equal(closing.summary.total, 1500);
+    assert.equal(closing.summary.cash, 1400);
+    assert.deepEqual(closing.summary.byMethod.GCASH, { amount: 100, count: 1 });
+    assert.equal(closing.summary.collected, 1000);
+    // Same name, two accounts: two lines.
+    assert.deepEqual(
+      closing.summary.byReceiver.map((r) => [r.id, r.name, r.total, r.cash]),
+      [
+        [other.id, 'Payment Test', 1000, 1000],
+        [userId, 'Payment Test', 500, 400],
+      ],
+    );
+    // The closing agrees with the income figure the dashboard shows.
+    assert.equal(await incomeBetween(prisma, DAY, DAY), closing.summary.total);
+    // The work of the day: two live jobs dated today (the trashed one left out).
+    assert.deepEqual(closing.jobs, { count: 2, billed: 2000, unpaid: 500 });
+
+    await prisma.job.deleteMany({ where: { id: { in: [withJob.id, old.id, tomorrow.id, trashed.id] } } });
+    await prisma.user.delete({ where: { id: other.id } });
   });
 
   await cleanUp();

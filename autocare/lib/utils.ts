@@ -43,7 +43,16 @@ export function formatDate(date: Date | string, locale = 'en-PH'): string {
   }
 }
 
-/** Format a date and time for display. */
+/**
+ * The shop's timezone. Servers (Vercel) run on UTC; the shop does not. Every
+ * real moment shown to a person — a login, a deletion, "printed at" — goes
+ * through this, or it would read eight hours early in the Philippines.
+ */
+export function shopTimeZone(): string {
+  return (typeof process !== 'undefined' && process.env.SHOP_TIMEZONE) || 'Asia/Manila';
+}
+
+/** Format a moment (date and time) for display, on the shop's clock. */
 export function formatDateTime(date: Date | string, locale = 'en-PH'): string {
   const d = typeof date === 'string' ? new Date(date) : date;
   try {
@@ -53,9 +62,24 @@ export function formatDateTime(date: Date | string, locale = 'en-PH'): string {
       day: 'numeric',
       hour: 'numeric',
       minute: '2-digit',
+      timeZone: shopTimeZone(),
     }).format(d);
   } catch {
     return d.toISOString();
+  }
+}
+
+/** The time of day of a moment, on the shop's clock. */
+export function formatTime(date: Date | string, locale = 'en-PH'): string {
+  const d = typeof date === 'string' ? new Date(date) : date;
+  try {
+    return new Intl.DateTimeFormat(locale, {
+      hour: 'numeric',
+      minute: '2-digit',
+      timeZone: shopTimeZone(),
+    }).format(d);
+  } catch {
+    return d.toISOString().slice(11, 16);
   }
 }
 

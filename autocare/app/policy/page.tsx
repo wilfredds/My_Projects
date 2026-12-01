@@ -5,6 +5,7 @@ import { getShopInfo } from '@/lib/settings';
 import { getSessionUser } from '@/lib/session';
 import { prisma } from '@/lib/prisma';
 import { formatDate } from '@/lib/utils';
+import { shopToday } from '@/lib/reminders';
 import { intlTagFor } from '@/i18n/locales';
 import { LanguageSwitcher } from '@/components/app-shell/language-switcher';
 import { ShopMark } from '@/components/app-shell/shop-mark';
@@ -96,7 +97,11 @@ export default async function PolicyPage({
                   <CircleCheck aria-hidden className="mt-0.5 size-6 shrink-0" />
                   <span>
                     {t('acceptedOn', {
-                      date: formatDate(acceptedAt, intlTagFor(user?.locale ?? 'fil')),
+                      // The shop's calendar day, not the server's (UTC).
+                      date: formatDate(
+                        `${shopToday(undefined, acceptedAt)}T00:00:00`,
+                        intlTagFor(user?.locale ?? 'fil'),
+                      ),
                     })}
                   </span>
                 </p>

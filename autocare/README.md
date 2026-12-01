@@ -43,6 +43,7 @@ at another talyer or car-care shop.
 | **Customers / Vehicles** | everyone | Add and edit people and their vehicles; see a customer's full history. |
 | **Services** | admin edits, staff views | The catalog of repeatable services, their usual prices, and how often each one comes back. |
 | **Reports** | admin | Daily and monthly income, most-used spare parts, top customers, CSV/JSON backup. |
+| **Pagsasara ng araw** (Daily closing) | admin | One day's money on one sheet: the total, the **cash that should be in the drawer**, GCash, who received what, and every payment in order. Prints on one page. |
 | **Users** | admin | Create staff accounts, turn them on and off, change passwords, unlock accounts. |
 | **Settings** | admin | The shop's logo and colour, the details and TIN printed on receipts, and your own language. |
 | **Activity Log** | admin | Every login and every change anyone made. |
@@ -382,6 +383,21 @@ and `tests/payments-db.test.ts` checks it after every kind of write.
 - **"Today" is the shop's day** (`SHOP_TIMEZONE`, default Asia/Manila), for
   the dashboard and the reports' default range. A server in UTC would
   otherwise still be on yesterday until 8 a.m.
+- **Times of day are the shop's too.** `formatDateTime` and `formatTime` in
+  `lib/utils.ts` always format in `SHOP_TIMEZONE`. The server runs in UTC, so
+  without it every time on a job, a payment or the activity log read eight
+  hours early. (`formatDate` is for calendar dates and takes no timezone, on
+  purpose.)
+- **Pagsasara ng araw** (`/reports/day`, owner only) is the ledger read for one
+  shop day: `dayClosing` in `lib/payments.ts` lists every payment received
+  that day, and the pure `summarizePayments` adds them up in centavos — in
+  all, by method, and by the account that took the money. The Cash line is
+  what the drawer should hold from the day's takings. "Old debts collected"
+  goes by the job's date, not the payment's kind, so a balance settled later
+  the same afternoon is not called an old debt. Corrections are netted in.
+  Its total is, by construction, the same figure as "Pera ngayong araw". It
+  shows what was *recorded*; it does not know about change given, a starting
+  float, or cash paid out of the drawer.
 - **A later payment can never exceed what is owed**, and two people taking the
   same payment at once cannot both succeed: `receivePayment` in
   `lib/payments.ts` locks the job's row (`SELECT … FOR UPDATE`) and recomputes
@@ -583,15 +599,16 @@ npm run build && npm run test:e2e   # the whole app in a real browser
 | `tests/security.test.ts` (11) | the real lockout, audit and hashing code, against a live database |
 | `tests/access-control.test.ts` (18) | session revocation (including per-device logout), soft delete and restore, the capability map |
 | `tests/setup.test.ts` (10) | first-run setup on a throwaway empty database: the code, the one-owner rule, two at once, starter services |
-| `tests/reminders.test.ts` (10) | the next-visit rules: calendar months, shortest interval, the shop's "today", call/text links, server-side validation |
+| `tests/reminders.test.ts` (11) | the next-visit rules: calendar months, shortest interval, the shop's "today", call/text links, server-side validation; times shown on the shop's clock |
 | `tests/reminders-db.test.ts` (9) | the Babalikan list against a real database: due and coming up, a carwash in between, the car coming back, Trash, "Tapos na" and undo |
 | `tests/collections.test.ts` (5) | Singilin's grouping (per customer, oldest first, centavo sums), days waiting, income by month |
 | `tests/app-install.test.ts` (4) | the home-screen name, the icon version, the manifest, and which icon files exist |
-| `tests/payments-db.test.ts` (8) | the payment ledger: new job, edits, later payments, never more than owed, two at once, Trash, income by day |
+| `tests/closing.test.ts` (7) | the day's closing sums: cash kept apart from GCash, centavos, who received it (by account, not name), corrections netted, old debt by the job's date |
+| `tests/payments-db.test.ts` (9) | the payment ledger: new job, edits, later payments, never more than owed, two at once, Trash, income by day, the day's closing |
 
 ### End-to-end tests
 
-`e2e/` holds 38 Playwright tests that use the built app the way the shop does
+`e2e/` holds 42 Playwright tests that use the built app the way the shop does
 — on a phone-sized screen in Filipino, plus a desktop pass — and fail on any
 browser error or blocked script. They cover logging in, lockout and logout; a
 job recorded through every wizard step, its receipt, PDF, edit, partial
@@ -602,7 +619,10 @@ reports and exports; the activity log; a brand-new install set up from
 list's Call, Text and Done; and collecting utang on Singilin, from a part
 payment to paid in full, with the money showing in today's income; and
 installing to a phone — the manifest and icons, Chromium's own installability
-check, and that two shops' installs are two different apps.
+check, and that two shops' installs are two different apps; and the daily
+closing — money taken by GCash and cash landing in the right lines at the
+shop's time of day, moving between days, the printed sheet, and staff turned
+away.
 
 `npm run test:e2e` first runs `e2e/prepare.ts`, which adds its own test
 accounts to the database in `.env` and creates a second, empty database
@@ -680,6 +700,7 @@ app/
     jobs/                list, new (wizard), [id] detail, edit, print
     reminders/           Babalikan — cars due back, with Call / Text / Done
     collect/             Singilin — who still owes, Call / Text, receive a payment
+    reports/day/         Pagsasara ng araw — one day's money, to count the drawer against
     trash/               deleted jobs — restore or erase (admin only)
     account/             change your own password
     customers/ vehicles/ services/ reports/ users/ settings/ audit/
@@ -705,7 +726,7 @@ lib/
   branding.ts  logo.ts   the shop's colour choices; the logo checks
   reminders.ts           next-visit rules (pure); reminder-queries.ts — the Babalikan list
   odometer.ts            last recorded reading per car
-  payments.ts            the payment ledger; income by the day money arrived
+  payments.ts            the payment ledger; income by the day money arrived; the day's closing
   collections.ts         Singilin — owed jobs grouped by customer
   app-install.ts         the manifest, the short name and the icon version
   audit.ts  prisma.ts  settings.ts  jobs.ts  password.ts  rate-limit.ts

@@ -246,6 +246,34 @@ ang bawat bayad, magkano, at sino ang tumanggap.
 
 ---
 
+## 6-C. Pagsasara ng araw — bilangin ang kaha
+
+Bago po magsara ng shop, sa **Home**, sa ilalim ng **Pera ngayong araw**,
+pindutin ang **Saan galing ang pera ngayong araw?** (Nasa **Mga Ulat** din po
+ito: **Pagsasara ng araw**.) Para lang po ito sa may-ari.
+
+Makikita po ninyo sa isang pahina:
+
+- **Kabuuang natanggap** — lahat ng perang pumasok sa araw na iyon;
+- **Cash — dapat nasa kaha** — ito po ang bibilangin ninyo sa kaha;
+- **GCash** — ito naman po ang titingnan sa GCash ninyo;
+- **Sino ang tumanggap** — magkano ang tinanggap ng bawat isa, at magkano
+  doon ang cash;
+- **Bawat bayad** — isa-isa, may oras, pangalan ng customer at plaka.
+
+Kung gusto ninyong itabi sa papel, pindutin ang **I-print** — isang pahina
+lang po, may linya sa baba para pirmahan ng nagbilang.
+
+Para makita ang ibang araw: **Nakaraang araw**, o piliin sa **Pumili ng
+araw**.
+
+> **Tandaan po:** ang nakasulat dito ay ang mga bayad na **naitala** sa
+> sistema. Kung may sukli pa kayong nasa kaha mula kaninang umaga, o may
+> kinuha kayong pambili ng piyesa, hindi po iyon alam ng sistema — idagdag o
+> ibawas po ninyo sa bilang.
+
+---
+
 ## 6-C. Ilagay ang AutoCare sa Home screen ng cellphone
 
 Para hindi na po hanapin sa browser tuwing bubuksan — magkakaroon ng **sariling
@@ -356,6 +384,7 @@ Sa **Mga Setting**, sa itaas po, ang **Itsura ng inyong shop**:
 | Naka-lock ang account | Maghintay ng 15 minuto, o patulong kay Francis. |
 | Gusto palitan ang password | **Aking Account** → ilagay ang luma at ang bago → **I-save**. |
 | Bumalik ang customer para bayaran ang utang | **Singilin** → hanapin siya → **Tumanggap ng bayad** → **I-save ang bayad**. |
+| Hindi tugma ang kaha sa dulo ng araw | **Home** → **Saan galing ang pera ngayong araw?** → tingnan ang **Bawat bayad**: baka may bayad na nai-save bilang Cash pero GCash pala, o may hindi pa naitala. |
 | Mali ang naitala sa trabaho | Buksan ang trabaho → **Baguhin** → ayusin → **I-save**. |
 | Gusto burahin ang trabaho | Buksan ang trabaho → sa pinakababa, **Burahin** → **Oo, burahin na**. Mapupunta po ito sa **Basurahan**. |
 | **Nabura ko po ang mali!** | **Basurahan** → hanapin → **Ibalik**. Babalik pong buo. Huwag mag-alala. |

@@ -638,5 +638,33 @@
     "installed": "この端末にはインストール済みです。",
     "stepsOther": "Chrome の場合: 上部の「︙」をタップし、「ホーム画面に追加」または「アプリをインストール」を選びます。",
     "stepsIos": "iPhone（Safari）の場合: 共有ボタン（上向き矢印の付いた四角）をタップし、「ホーム画面に追加」を選びます。"
+  },
+  "closing": {
+    "title": "日次締め",
+    "subtitle": "この日に受け取ったすべてのお金です。閉店前にレジの現金と照合できます。",
+    "today": "今日",
+    "backToReports": "レポート",
+    "prevDay": "前の日",
+    "nextDay": "次の日",
+    "pickDate": "日付を選ぶ",
+    "print": "印刷",
+    "total": "入金合計",
+    "cashInDrawer": "現金 — レジにあるはずの額",
+    "paymentCount": "{count, plural, =0 {入金なし} other {# 件}}",
+    "byMethod": "支払い方法別",
+    "byReceiver": "受け取った人",
+    "methodNone": "未指定",
+    "unknownReceiver": "不明",
+    "workTitle": "この日の作業",
+    "jobsRecorded": "記録した作業",
+    "billed": "請求合計",
+    "newDebt": "この日の未払い",
+    "collectedDebt": "回収した過去の未収金",
+    "listTitle": "入金の明細",
+    "empty": "この日の入金はありません。",
+    "printedOn": "印刷日時",
+    "countedBy": "確認者",
+    "openFromReports": "日次締め",
+    "openFromHome": "今日の入金の内訳"
   }
 }

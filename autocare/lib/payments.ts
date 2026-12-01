@@ -223,3 +223,170 @@ export function monthStart(today: string, monthsBack = 0): string {
 export function dayAfter(ymd: string): Date {
   return ymdToDate(addDays(ymd, 1));
 }
+
+/* ----------------------------------------------------------- daily closing */
+
+/** One payment as the closing page lists it. */
+export interface ClosingPayment {
+  id: string;
+  /** When it was recorded (for the time of day). */
+  recordedAt: Date;
+  amount: number;
+  method: PaymentMethod | null;
+  kind: 'WITH_JOB' | 'COLLECTED' | 'ADJUSTMENT';
+  jobId: string;
+  jobNumber: string;
+  /** The day the work was done, "YYYY-MM-DD" — not always the day it was paid. */
+  jobDay: string;
+  customer: string;
+  plate: string;
+  /** Who took the money: the account (two people can share a name) and its name. */
+  receivedById: string | null;
+  receivedBy: string | null;
+}
+
+export type MethodKey = PaymentMethod | 'NONE';
+export const METHOD_KEYS: MethodKey[] = ['CASH', 'GCASH', 'OTHER', 'NONE'];
+
+export interface ClosingSummary {
+  total: number;
+  count: number;
+  /** What should be in the cash drawer from today's takings. */
+  cash: number;
+  byMethod: Record<MethodKey, { amount: number; count: number }>;
+  /** Per person who took the money, largest first. */
+  byReceiver: { id: string | null; name: string | null; total: number; cash: number; count: number }[];
+  /** Old utang paid on this day — money for jobs done on an earlier day. */
+  collected: number;
+}
+
+/**
+ * Add up a day's payments: in all, by method, and by who received them. Pure,
+ * and in centavos, so the figures a shop counts its drawer against cannot
+ * drift. Corrections (negative adjustments) are included, so every figure is
+ * net.
+ */
+export function summarizePayments(payments: ClosingPayment[], day: string): ClosingSummary {
+  const methods = Object.fromEntries(
+    METHOD_KEYS.map((k) => [k, { cents: 0, count: 0 }]),
+  ) as Record<MethodKey, { cents: number; count: number }>;
+  const receivers = new Map<
+    string,
+    { id: string | null; name: string | null; cents: number; cash: number; count: number }
+  >();
+  let total = 0;
+  let collected = 0;
+
+  for (const p of payments) {
+    const cents = toCentavos(p.amount);
+    const key: MethodKey = p.method ?? 'NONE';
+    total += cents;
+    methods[key].cents += cents;
+    methods[key].count += 1;
+    // By the job's date, not the payment's kind: a balance settled later the
+    // same afternoon is that day's work being paid, not an old debt.
+    if (p.jobDay < day) collected += cents;
+
+    const who = p.receivedById ?? '';
+    const entry = receivers.get(who) ?? {
+      id: p.receivedById,
+      name: p.receivedBy,
+      cents: 0,
+      cash: 0,
+      count: 0,
+    };
+    entry.cents += cents;
+    if (key === 'CASH') entry.cash += cents;
+    entry.count += 1;
+    receivers.set(who, entry);
+  }
+
+  return {
+    total: toPesos(total),
+    count: payments.length,
+    cash: toPesos(methods.CASH.cents),
+    byMethod: Object.fromEntries(
+      METHOD_KEYS.map((k) => [k, { amount: toPesos(methods[k].cents), count: methods[k].count }]),
+    ) as ClosingSummary['byMethod'],
+    byReceiver: Array.from(receivers.values())
+      .map((r) => ({
+        id: r.id,
+        name: r.name,
+        total: toPesos(r.cents),
+        cash: toPesos(r.cash),
+        count: r.count,
+      }))
+      .sort((a, b) => b.total - a.total || (a.name ?? '').localeCompare(b.name ?? '')),
+    collected: toPesos(collected),
+  };
+}
+
+export interface DayClosing {
+  day: string;
+  payments: ClosingPayment[];
+  summary: ClosingSummary;
+  /** The work recorded for that day: how many jobs, billed, and left unpaid. */
+  jobs: { count: number; billed: number; unpaid: number };
+}
+
+/**
+ * Everything about one shop day's money: each payment received (jobs in the
+ * Trash left out), the summary to count the drawer against, and the work
+ * recorded for that day.
+ */
+export async function dayClosing(db: PrismaClient, day: string): Promise<DayClosing> {
+  const [rows, jobs] = await Promise.all([
+    db.payment.findMany({
+      where: { ...livePayments, receivedOn: ymdToDate(day) },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      select: {
+        id: true,
+        createdAt: true,
+        amount: true,
+        method: true,
+        kind: true,
+        receivedBy: { select: { id: true, name: true } },
+        job: {
+          select: {
+            id: true,
+            jobNumber: true,
+            date: true,
+            customer: { select: { fullName: true } },
+            vehicle: { select: { plateNumber: true } },
+          },
+        },
+      },
+    }),
+    db.job.aggregate({
+      _count: { _all: true },
+      _sum: { total: true, balance: true },
+      where: { deletedAt: null, date: { gte: ymdToDate(day), lt: dayAfter(day) } },
+    }),
+  ]);
+
+  const payments: ClosingPayment[] = rows.map((r) => ({
+    id: r.id,
+    recordedAt: r.createdAt,
+    amount: toPesos(toCentavos(r.amount)),
+    method: r.method,
+    kind: r.kind,
+    jobId: r.job.id,
+    jobNumber: r.job.jobNumber,
+    jobDay: dateToYmd(r.job.date),
+    customer: r.job.customer.fullName,
+    plate: r.job.vehicle.plateNumber,
+    receivedById: r.receivedBy?.id ?? null,
+    receivedBy: r.receivedBy?.name ?? null,
+  }));
+
+  return {
+    day,
+    payments,
+    summary: summarizePayments(payments, day),
+    jobs: {
+      count: jobs._count._all,
+      billed: toPesos(toCentavos(jobs._sum.total ?? 0)),
+      unpaid: toPesos(toCentavos(jobs._sum.balance ?? 0)),
+    },
+  };
+}

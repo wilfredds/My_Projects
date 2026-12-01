@@ -638,5 +638,33 @@
     "installed": "Naka-install na po ito sa device na ito.",
     "stepsOther": "Sa Chrome: pindutin ang tatlong tuldok (⋮) sa itaas, tapos ang “Add to Home screen” o “Install app”.",
     "stepsIos": "Sa iPhone (Safari): pindutin ang Share — ang kahong may arrow pataas — tapos ang “Add to Home Screen”."
+  },
+  "closing": {
+    "title": "Pagsasara ng araw",
+    "subtitle": "Lahat ng perang natanggap sa araw na ito — para maitugma sa kaha bago magsara.",
+    "today": "Ngayong araw",
+    "backToReports": "Mga Ulat",
+    "prevDay": "Nakaraang araw",
+    "nextDay": "Susunod na araw",
+    "pickDate": "Pumili ng araw",
+    "print": "I-print",
+    "total": "Kabuuang natanggap",
+    "cashInDrawer": "Cash — dapat nasa kaha",
+    "paymentCount": "{count, plural, =0 {walang bayad} other {# bayad}}",
+    "byMethod": "Ayon sa paraan ng bayad",
+    "byReceiver": "Sino ang tumanggap",
+    "methodNone": "Hindi tinukoy",
+    "unknownReceiver": "Hindi alam",
+    "workTitle": "Trabaho sa araw na ito",
+    "jobsRecorded": "Trabahong naitala",
+    "billed": "Kabuuang siningil",
+    "newDebt": "Hindi pa bayad mula sa araw na ito",
+    "collectedDebt": "Nasingil na lumang utang",
+    "listTitle": "Bawat bayad",
+    "empty": "Walang perang natanggap sa araw na ito.",
+    "printedOn": "Ni-print noong",
+    "countedBy": "Binilang ni",
+    "openFromReports": "Pagsasara ng araw",
+    "openFromHome": "Saan galing ang pera ngayong araw?"
   }
 }

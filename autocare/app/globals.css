@@ -387,3 +387,28 @@
 .print-only {
   display: none;
 }
+
+/* The daily closing sheet (/reports/day) prints as one plain page to keep
+   with the day's cash: no card chrome, hairline rules, and it never asks for
+   the wide receipt layout. */
+@media print {
+  .closing-sheet > * + * {
+    margin-top: 5mm !important;
+  }
+
+  .closing-sheet section,
+  .closing-sheet ul,
+  .closing-sheet dl {
+    background: none !important;
+    border-color: #000 !important;
+    border-radius: 0 !important;
+  }
+
+  .closing-sheet h2 {
+    font-size: 13pt;
+  }
+
+  .closing-sheet a {
+    text-decoration: none !important;
+  }
+}
