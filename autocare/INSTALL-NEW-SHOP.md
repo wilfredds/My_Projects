@@ -122,6 +122,12 @@ Vercel → the shop's project → **Settings → Domains**.
 - **Singilin (utang).** Everyone who still owes is on one page, with Call and
   Text (the amount already in the message) and **Tumanggap ng bayad** when the
   money comes in. Money collected later counts as that day's income.
+- **Pagsasara ng araw (daily closing).** *Home → Saan galing ang pera ngayong
+  araw?* shows one day's money on one printable page: the total, the cash that
+  should be in the drawer, GCash, and who received what. It counts the
+  payments recorded in AutoCare — not the morning's float or cash taken out
+  for parts. All times are shown on the shop's clock (`SHOP_TIMEZONE`,
+  Asia/Manila unless set otherwise).
 - **Languages.** Filipino, English, Español, 日本語, 한국어 and 中文, chosen per
   person.
 - **Phones.** It is a website, so there is no app store. **Aking Account →

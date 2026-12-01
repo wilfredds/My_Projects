@@ -1,5 +1,6 @@
 import { getTranslations, getLocale } from 'next-intl/server';
-import { Download } from 'lucide-react';
+import Link from 'next/link';
+import { Calculator, Download } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
 import { requirePageAdmin } from '@/lib/session';
 import { formatPeso } from '@/lib/calc';
@@ -27,9 +28,10 @@ export default async function ReportsPage({
   await requirePageAdmin();
 
   const params = await searchParams;
-  const [t, td, locale] = await Promise.all([
+  const [t, td, tc, locale] = await Promise.all([
     getTranslations('reports'),
     getTranslations('dashboard'),
+    getTranslations('closing'),
     getLocale(),
   ]);
   const tag = intlTagFor(locale);
@@ -114,7 +116,18 @@ export default async function ReportsPage({
 
   return (
     <div className="space-y-8">
-      <PageHeader title={t('title')} description={t('subtitle')} />
+      <PageHeader
+        title={t('title')}
+        description={t('subtitle')}
+        actions={
+          <Button asChild variant="outline">
+            <Link href="/reports/day">
+              <Calculator aria-hidden />
+              <span>{tc('openFromReports')}</span>
+            </Link>
+          </Button>
+        }
+      />
 
       <ReportRangePicker
         defaultFrom={fromYmd}

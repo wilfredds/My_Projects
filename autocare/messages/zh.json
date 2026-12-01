@@ -638,5 +638,33 @@
     "installed": "此设备已安装。",
     "stepsOther": "在 Chrome 中：点右上角的三个点（⋮），再点“添加到主屏幕”或“安装应用”。",
     "stepsIos": "在 iPhone（Safari）上：点“分享”（带向上箭头的方框），再点“添加到主屏幕”。"
+  },
+  "closing": {
+    "title": "每日结账",
+    "subtitle": "这一天收到的所有款项，关门前可与钱箱现金核对。",
+    "today": "今天",
+    "backToReports": "报表",
+    "prevDay": "前一天",
+    "nextDay": "后一天",
+    "pickDate": "选择日期",
+    "print": "打印",
+    "total": "收款合计",
+    "cashInDrawer": "现金 — 钱箱里应有",
+    "paymentCount": "{count, plural, =0 {没有收款} other {# 笔}}",
+    "byMethod": "按付款方式",
+    "byReceiver": "收款人",
+    "methodNone": "未注明",
+    "unknownReceiver": "未知",
+    "workTitle": "当天的工单",
+    "jobsRecorded": "已记录工单",
+    "billed": "应收合计",
+    "newDebt": "当天尚未付清",
+    "collectedDebt": "收回的旧欠款",
+    "listTitle": "每笔收款",
+    "empty": "这一天没有收款。",
+    "printedOn": "打印时间",
+    "countedBy": "清点人",
+    "openFromReports": "每日结账",
+    "openFromHome": "今天的钱从哪里来？"
   }
 }

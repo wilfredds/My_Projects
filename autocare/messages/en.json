@@ -638,5 +638,33 @@
     "installed": "Already installed on this device.",
     "stepsOther": "In Chrome: tap the three dots (⋮) at the top, then “Add to Home screen” or “Install app”.",
     "stepsIos": "On iPhone (Safari): tap Share — the box with an upward arrow — then “Add to Home Screen”."
+  },
+  "closing": {
+    "title": "Daily closing",
+    "subtitle": "All the money received on this day — to check against the cash drawer before closing.",
+    "today": "Today",
+    "backToReports": "Reports",
+    "prevDay": "Previous day",
+    "nextDay": "Next day",
+    "pickDate": "Choose a day",
+    "print": "Print",
+    "total": "Total received",
+    "cashInDrawer": "Cash — should be in the drawer",
+    "paymentCount": "{count, plural, =0 {no payments} one {# payment} other {# payments}}",
+    "byMethod": "By payment method",
+    "byReceiver": "Who received it",
+    "methodNone": "Not specified",
+    "unknownReceiver": "Unknown",
+    "workTitle": "Work on this day",
+    "jobsRecorded": "Jobs recorded",
+    "billed": "Total billed",
+    "newDebt": "Still unpaid from this day",
+    "collectedDebt": "Old debts collected",
+    "listTitle": "Each payment",
+    "empty": "No money was received on this day.",
+    "printedOn": "Printed on",
+    "countedBy": "Counted by",
+    "openFromReports": "Daily closing",
+    "openFromHome": "Where did today's money come from?"
   }
 }

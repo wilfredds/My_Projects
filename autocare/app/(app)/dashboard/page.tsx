@@ -30,10 +30,11 @@ export default async function DashboardPage({
 }) {
   const user = await requirePageUser();
   const params = await searchParams;
-  const [t, tj, tcom, locale] = await Promise.all([
+  const [t, tj, tcom, tc, locale] = await Promise.all([
     getTranslations('dashboard'),
     getTranslations('job'),
     getTranslations('common'),
+    getTranslations('closing'),
     getLocale(),
   ]);
   const tag = intlTagFor(locale);
@@ -128,6 +129,16 @@ export default async function DashboardPage({
               },
             ]}
           />
+          {/* The owner's way into the day's closing: where today's money came
+              from, to count the drawer against. Reports are the owner's. */}
+          {can.viewReports(user.role) ? (
+            <Button asChild variant="outline" className="w-full justify-between">
+              <Link href="/reports/day">
+                <span>{tc('openFromHome')}</span>
+                <ArrowRight aria-hidden />
+              </Link>
+            </Button>
+          ) : null}
           <Ledger>
             <LedgerRow
               label={t('unpaidTotal')}
