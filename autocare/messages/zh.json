@@ -628,5 +628,15 @@
     "kind_WITH_JOB": "随工单",
     "kind_COLLECTED": "事后付款",
     "kind_ADJUSTMENT": "编辑时更改"
+  },
+  "install": {
+    "manifestDescription": "{shop} 的工单记录",
+    "title": "添加到主屏幕",
+    "body": "一点就开：{shop} 会像应用一样，在您的手机上有自己的图标。",
+    "button": "安装应用",
+    "done": "已安装！请在主屏幕上找到图标。",
+    "installed": "此设备已安装。",
+    "stepsOther": "在 Chrome 中：点右上角的三个点（⋮），再点“添加到主屏幕”或“安装应用”。",
+    "stepsIos": "在 iPhone（Safari）上：点“分享”（带向上箭头的方框），再点“添加到主屏幕”。"
   }
 }

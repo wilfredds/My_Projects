@@ -628,5 +628,15 @@
     "kind_WITH_JOB": "Kasabay ng trabaho",
     "kind_COLLECTED": "Bayad sa utang",
     "kind_ADJUSTMENT": "Binago sa pag-edit"
+  },
+  "install": {
+    "manifestDescription": "Talaan ng trabaho ng {shop}",
+    "title": "Ilagay sa Home screen",
+    "body": "Para isang pindot na lang ang pagbukas: magkakaroon ng sariling icon ang {shop} sa cellphone ninyo, parang app.",
+    "button": "I-install ang app",
+    "done": "Na-install na! Hanapin ang icon sa Home screen.",
+    "installed": "Naka-install na po ito sa device na ito.",
+    "stepsOther": "Sa Chrome: pindutin ang tatlong tuldok (⋮) sa itaas, tapos ang “Add to Home screen” o “Install app”.",
+    "stepsIos": "Sa iPhone (Safari): pindutin ang Share — ang kahong may arrow pataas — tapos ang “Add to Home Screen”."
   }
 }

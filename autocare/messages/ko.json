@@ -628,5 +628,15 @@
     "kind_WITH_JOB": "작업 시",
     "kind_COLLECTED": "나중에 결제",
     "kind_ADJUSTMENT": "편집으로 변경"
+  },
+  "install": {
+    "manifestDescription": "{shop} 작업 기록",
+    "title": "홈 화면에 추가",
+    "body": "한 번만 눌러 열 수 있습니다. {shop} 아이콘이 앱처럼 휴대폰에 생깁니다.",
+    "button": "앱 설치",
+    "done": "설치했습니다! 홈 화면에서 아이콘을 찾아보세요.",
+    "installed": "이 기기에는 이미 설치되어 있습니다.",
+    "stepsOther": "Chrome에서: 위쪽의 점 세 개(⋮)를 누른 뒤 ‘홈 화면에 추가’ 또는 ‘앱 설치’를 누르세요.",
+    "stepsIos": "iPhone(Safari)에서: 공유 버튼(위쪽 화살표가 있는 상자)을 누른 뒤 ‘홈 화면에 추가’를 누르세요."
   }
 }

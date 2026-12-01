@@ -14,11 +14,11 @@ Tailwind · Radix/shadcn · next-intl · Zod · react-hook-form
 ```bash
 npm run lint        # next lint
 npm run typecheck   # tsc --noEmit
-npm test            # money maths, branding, reminders, collections — no database
+npm test            # money maths, branding, reminders, collections, app install — no database
 npm run test:db     # integrity, security, access control, setup, reminders, payments — needs PostgreSQL
 npm run test:all    # both
 npm run build       # prisma generate && next build
-npm run test:e2e    # 33 Playwright tests against the built app — run build first
+npm run test:e2e    # 38 Playwright tests against the built app — run build first
 npm run dev
 node scripts/check-contrast.mjs   # WCAG AA for every colour pairing × 4 accents
 ```
@@ -90,6 +90,10 @@ installing. The hook copies `.env.example` if it is missing.
   "today" is `shopToday()`, never the server's date. `receivePayment` locks
   the job row — keep the `FOR UPDATE`; `tests/payments-db.test.ts` fails
   without it.
+- **Installable, never offline.** `/manifest.webmanifest` and `/icons/*.png`
+  are built per shop (`lib/app-install.ts`) and are public on purpose — a
+  phone fetches them without cookies; keep them to what the login page shows.
+  Do not add a service worker: stale money figures are worse than no page.
 - **Branding is per install, in `ShopSetting`:** `accent` (one of
   `lib/branding.ts`'s four — green, red and amber are reserved for money
   states), `logo` (a PNG data URL checked by `lib/logo.ts`) and `tin`. The

@@ -124,8 +124,10 @@ Vercel → the shop's project → **Settings → Domains**.
   money comes in. Money collected later counts as that day's income.
 - **Languages.** Filipino, English, Español, 日本語, 한국어 and 中文, chosen per
   person.
-- **Phones.** It is a website, so there is nothing to install. On Android,
-  Chrome's *Add to Home screen* gives it an icon like an app.
+- **Phones.** It is a website, so there is no app store. **Aking Account →
+  Ilagay sa Home screen** puts it on the phone like an app, under the shop's
+  own name and with its logo as the icon (set the logo first — step 4). It
+  still needs an internet connection; there is no offline mode, on purpose.
 
 ## Updating every shop
 

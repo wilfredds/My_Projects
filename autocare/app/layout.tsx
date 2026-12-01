@@ -5,6 +5,7 @@ import { SessionProvider } from 'next-auth/react';
 import { Toaster } from 'sonner';
 import { getLocaleDefinition } from '@/i18n/locales';
 import { getShopInfo } from '@/lib/settings';
+import { brandVersion, iconUrl, shortName } from '@/lib/app-install';
 // Self-hosted fonts. The Content-Security-Policy allows fonts only from this
 // origin (`font-src 'self'`), so a Google Fonts link would be blocked; these
 // are bundled into /_next/static instead. Each file carries unicode-range
@@ -19,10 +20,16 @@ import './globals.css';
 
 export async function generateMetadata(): Promise<Metadata> {
   const shop = await getShopInfo();
+  const version = brandVersion(shop);
   return {
     title: 'AutoCare',
     description: `Job records for ${shop.name}`,
     robots: { index: false, follow: false },
+    // Installing to a phone's home screen, under the shop's own name and
+    // icon — see lib/app-install.ts.
+    manifest: '/manifest.webmanifest',
+    icons: { apple: iconUrl('apple.png', version) },
+    appleWebApp: { capable: true, title: shortName(shop.name), statusBarStyle: 'default' },
   };
 }
 

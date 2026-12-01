@@ -23,10 +23,11 @@ at another talyer or car-care shop.
 5. [Deploying to Vercel + Neon](#deploying-to-vercel--neon)
 6. [How the money maths works](#how-the-money-maths-works)
 7. [Service reminders (Babalikan)](#service-reminders-babalikan)
-8. [Security](#security)
-9. [Languages](#languages)
-10. [Tests](#tests)
-11. [Project layout](#project-layout)
+8. [On the phone's home screen](#on-the-phones-home-screen)
+9. [Security](#security)
+10. [Languages](#languages)
+11. [Tests](#tests)
+12. [Project layout](#project-layout)
 
 ---
 
@@ -431,6 +432,33 @@ feature works at an existing shop without anyone configuring it first.
 
 ---
 
+## On the phone's home screen
+
+AutoCare installs to a phone like an app — **Add to Home screen** in Chrome
+or Safari — and what lands there is the shop's own: its name under the icon,
+and its logo (or its initials on the shop's colour) as the icon.
+
+- `app/manifest.ts` serves `/manifest.webmanifest`, built from the shop's
+  settings by `lib/app-install.ts`: name, a short name that fits under an
+  icon, `display: standalone`, and long-press shortcuts to Record a Job,
+  Singilin and Babalikan.
+- `app/icons/[file]/route.tsx` draws the icons (192, 512, a maskable 512 and a
+  180 for iOS) with `next/og`. A logo is fitted on white, never cropped; the
+  maskable one keeps everything inside the safe middle.
+- The icon addresses carry `?v=<hash of name, colour and logo>`, so they are
+  cached for a week and a new logo still reaches an already-installed app.
+- Both are public: a phone fetches them without the user's cookies. They show
+  only what the login page already shows.
+- **My Account** has an *Ilagay sa Home screen* card: one button where the
+  browser offers an install prompt, the two taps to do it by hand elsewhere.
+- There is deliberately **no service worker and no offline mode**. This app
+  shows money, and a cached page with yesterday's balance would be worse than
+  one that says it cannot connect. Chrome no longer requires a service worker
+  to install; the e2e suite asks Chromium directly and gets no installability
+  errors.
+
+---
+
 ## Security
 
 | Control | Where |
@@ -538,14 +566,14 @@ record, so it follows them to a new device. URLs stay clean — there is no
 ## Tests
 
 ```bash
-npm test         # money maths, branding and reminder rules — no database needed
+npm test         # money maths, branding, reminders, collections, app install — no database needed
 npm run test:db  # job integrity, security, access control, setup, reminders — needs DATABASE_URL
 npm run test:all
 npm run typecheck
 npm run build && npm run test:e2e   # the whole app in a real browser
 ```
 
-94 checks in ten files, all against real code:
+98 checks in eleven files, all against real code:
 
 | File | What it proves |
 | --- | --- |
@@ -558,11 +586,12 @@ npm run build && npm run test:e2e   # the whole app in a real browser
 | `tests/reminders.test.ts` (10) | the next-visit rules: calendar months, shortest interval, the shop's "today", call/text links, server-side validation |
 | `tests/reminders-db.test.ts` (9) | the Babalikan list against a real database: due and coming up, a carwash in between, the car coming back, Trash, "Tapos na" and undo |
 | `tests/collections.test.ts` (5) | Singilin's grouping (per customer, oldest first, centavo sums), days waiting, income by month |
+| `tests/app-install.test.ts` (4) | the home-screen name, the icon version, the manifest, and which icon files exist |
 | `tests/payments-db.test.ts` (8) | the payment ledger: new job, edits, later payments, never more than owed, two at once, Trash, income by day |
 
 ### End-to-end tests
 
-`e2e/` holds 33 Playwright tests that use the built app the way the shop does
+`e2e/` holds 38 Playwright tests that use the built app the way the shop does
 — on a phone-sized screen in Filipino, plus a desktop pass — and fail on any
 browser error or blocked script. They cover logging in, lockout and logout; a
 job recorded through every wizard step, its receipt, PDF, edit, partial
@@ -571,7 +600,9 @@ accounts and a new staff member's first day; settings, logo and colour;
 reports and exports; the activity log; a brand-new install set up from
 `/setup`; and service reminders, from the odometer reading to the Babalikan
 list's Call, Text and Done; and collecting utang on Singilin, from a part
-payment to paid in full, with the money showing in today's income.
+payment to paid in full, with the money showing in today's income; and
+installing to a phone — the manifest and icons, Chromium's own installability
+check, and that two shops' installs are two different apps.
 
 `npm run test:e2e` first runs `e2e/prepare.ts`, which adds its own test
 accounts to the database in `.env` and creates a second, empty database
@@ -658,6 +689,8 @@ app/
     jobs/[id]/receipt/   PDF receipt
     export/              CSV / JSON backup
     session/end/         clears a refused session cookie, then goes to /login
+  manifest.ts            the web app manifest, in the shop's name
+  icons/[file]/          home-screen icons drawn from the shop's logo or initials
 components/
   ui/                    buttons, inputs, dialogs — all 64px+ tap targets
   wizard/                the New Job wizard and its steps
@@ -674,6 +707,7 @@ lib/
   odometer.ts            last recorded reading per car
   payments.ts            the payment ledger; income by the day money arrived
   collections.ts         Singilin — owed jobs grouped by customer
+  app-install.ts         the manifest, the short name and the icon version
   audit.ts  prisma.ts  settings.ts  jobs.ts  password.ts  rate-limit.ts
   pdf/receipt-pdf.tsx    the A4 PDF
 messages/                fil, en, es, ja, ko, zh
