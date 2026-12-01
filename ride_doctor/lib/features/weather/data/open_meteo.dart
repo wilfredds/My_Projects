@@ -228,8 +228,14 @@ final class OpenMeteoClient {
 
   /// The raw answer, for keeping. It has passed the JSON checks of
   /// [JsonHttp] but not [parseForecast]'s; the caller parses it.
-  Future<Map<String, Object?>> forecastJson(Place place) => _http.getJson(
+  ///
+  /// [stillWanted] is asked before each retry: see [JsonHttp.getJson].
+  Future<Map<String, Object?>> forecastJson(
+    Place place, {
+    Future<bool> Function()? stillWanted,
+  }) => _http.getJson(
     forecastUri(latitude: place.latitude, longitude: place.longitude),
+    stillWanted: stillWanted,
   );
 
   Future<List<Place>> searchPlaces(String query) async {

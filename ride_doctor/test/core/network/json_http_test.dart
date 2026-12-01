@@ -134,6 +134,41 @@ void main() {
       expect(script.sleeps, isEmpty);
     });
 
+    test('no retry once the caller no longer wants the answer', () async {
+      // The rider took the permission back while the first try was out.
+      final script = Scripted([
+        () => throw http.ClientException('connection reset'),
+        () => json({'ok': true}),
+      ]);
+      var asked = 0;
+
+      await expectLater(
+        script.client().getJson(
+          uri,
+          stillWanted: () async {
+            asked++;
+            return false;
+          },
+        ),
+        throwsA(isA<NoConnection>()),
+      );
+      expect(script.requests, 1);
+      expect(asked, 1);
+    });
+
+    test('still wanted: the retry goes ahead', () async {
+      final script = Scripted([
+        () => throw http.ClientException('connection reset'),
+        () => json({'ok': true}),
+      ]);
+
+      expect(
+        await script.client().getJson(uri, stillWanted: () async => true),
+        {'ok': true},
+      );
+      expect(script.requests, 2);
+    });
+
     test('backoff doubles', () {
       expect([1, 2, 3, 4].map(JsonHttp.backoff), [
         const Duration(milliseconds: 500),
@@ -187,6 +222,30 @@ void main() {
           .then<Object?>((_) => null, onError: (Object e) => e);
       expect((failure! as ServerError).reason, hasLength(200));
     });
+  });
+
+  test('a redirect is an error, never followed', () async {
+    // Following one would send the query on to wherever it points, past
+    // the https and host checks.
+    var requests = 0;
+    final client = JsonHttp(
+      MockClient((request) async {
+        requests++;
+        expect(request.followRedirects, isFalse);
+        return http.Response(
+          '',
+          302,
+          headers: {'location': 'https://elsewhere.example.test/x'},
+        );
+      }),
+      sleep: (_) async {},
+    );
+
+    await expectLater(
+      client.getJson(uri),
+      throwsA(isA<ServerError>().having((e) => e.statusCode, 'status', 302)),
+    );
+    expect(requests, 1);
   });
 
   group('bad answers', () {

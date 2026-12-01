@@ -90,22 +90,35 @@ final class JsonHttp {
   static Duration backoff(int retry) =>
       Duration(milliseconds: 500 * (1 << (retry - 1)));
 
-  Future<Map<String, Object?>> getJson(Uri uri) async {
+  /// [stillWanted], when given, is asked before each retry; on "no" the
+  /// last failure is thrown instead of asking again. A request carries
+  /// what the rider allowed to be sent, and must not go out again after
+  /// they have taken that permission back.
+  Future<Map<String, Object?>> getJson(
+    Uri uri, {
+    Future<bool> Function()? stillWanted,
+  }) async {
     if (uri.scheme != 'https') {
       throw ArgumentError.value(uri, 'uri', 'must use https');
     }
     FetchFailure? lastFailure;
     for (var attempt = 1; attempt <= maxAttempts; attempt++) {
-      if (attempt > 1) await _sleep(backoff(attempt - 1));
+      if (attempt > 1) {
+        await _sleep(backoff(attempt - 1));
+        if (stillWanted != null && !await stillWanted()) throw lastFailure!;
+      }
       // Completing this closes the connection. A timeout on the Future
       // alone would stop waiting but leave the socket open until the
       // server gave up.
       final abort = Completer<void>();
-      final request = http.AbortableRequest(
-        'GET',
-        uri,
-        abortTrigger: abort.future,
-      )..headers['Accept'] = 'application/json';
+      final request =
+          http.AbortableRequest('GET', uri, abortTrigger: abort.future)
+            ..headers['Accept'] = 'application/json'
+            // A redirect is answered as an error, never followed: the
+            // https and host checks cover only this URL, and following
+            // one would send the query (coordinates, a search text) on to
+            // wherever it points.
+            ..followRedirects = false;
       Future<http.Response> fetch() async =>
           await http.Response.fromStream(await _client.send(request));
       final http.Response response;

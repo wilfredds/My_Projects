@@ -64,7 +64,16 @@ final class SavedForecast {
 /// Where the last forecast is kept (the encrypted database in the app).
 abstract interface class ForecastStore {
   Future<SavedForecast?> read();
-  Future<void> write(SavedForecast saved);
+
+  /// Whether [place] is still the town the rider chose. A forecast is only
+  /// asked for again, and only kept, while it is: an answer that arrives
+  /// after the rider removed the town, withdrew the consent or deleted
+  /// everything must not bring the town back (docs/PRIVACY.md).
+  Future<bool> stillChosen(Place place);
+
+  /// Keeps [saved], unless its town is no longer the chosen one. True when
+  /// it was kept.
+  Future<bool> write(SavedForecast saved);
 
   /// Called when the rider withdraws location consent or clears the town.
   Future<void> clear();

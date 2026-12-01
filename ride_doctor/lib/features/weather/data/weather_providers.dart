@@ -83,6 +83,12 @@ class WeatherStatusNotifier extends _$WeatherStatusNotifier {
     final place = await ref.read(weatherPlaceProvider.future);
     if (place == null) return;
     final service = await ref.read(weatherServiceProvider.future);
-    state = AsyncData(await service.forecastFor(place, force: true));
+    final status = await service.forecastFor(place, force: true);
+    // The rider may have removed the town while the answer was on its way.
+    // The database is asked, not the provider: after "Delete everything"
+    // nothing may be listening to the provider to keep it current.
+    final store = await ref.read(weatherStoreProvider.future);
+    if (!await store.stillChosen(place)) return;
+    state = AsyncData(status);
   }
 }

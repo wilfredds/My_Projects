@@ -92,7 +92,11 @@ final class WeatherService {
     _lastAttempt = now;
     _lastAttemptPlace = place;
     try {
-      final json = await _client.forecastJson(place);
+      // No second or third try for a town the rider has since removed.
+      final json = await _client.forecastJson(
+        place,
+        stillWanted: () => _store.stillChosen(place),
+      );
       final fetchedAt = _clock();
       final forecast = parseForecast(json, fetchedAt: fetchedAt);
       await _store.write(

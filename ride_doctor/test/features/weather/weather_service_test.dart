@@ -33,10 +33,18 @@ final class MemoryStore implements ForecastStore {
   @override
   Future<SavedForecast?> read() async => saved;
 
+  /// False once the rider has removed the town.
+  bool chosen = true;
+
   @override
-  Future<void> write(SavedForecast saved) async {
+  Future<bool> stillChosen(Place place) async => chosen;
+
+  @override
+  Future<bool> write(SavedForecast saved) async {
+    if (!chosen) return false;
     this.saved = saved;
     writes++;
+    return true;
   }
 
   @override
@@ -95,6 +103,19 @@ void main() {
     expect(h.store.saved!.place, imus);
     expect(h.store.saved!.fetchedAt, h.now);
     expect(jsonDecode(h.store.saved!.json), answer());
+  });
+
+  test('an answer for a town removed meanwhile is not kept', () async {
+    final h = Harness();
+    h.respond = (_) {
+      // "Stop using my town" lands while the request is out.
+      h.store.chosen = false;
+      return http.Response(jsonEncode(answer()), 200);
+    };
+    await h.service.forecastFor(imus);
+    expect(h.requests, 1);
+    expect(h.store.saved, isNull);
+    expect(h.store.writes, 0);
   });
 
   test('a saved forecast under an hour old is used without asking', () async {

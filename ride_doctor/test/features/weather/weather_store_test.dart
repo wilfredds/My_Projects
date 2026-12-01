@@ -60,6 +60,34 @@ void main() {
     expect(await store.watchPlace().first, isNull);
   });
 
+  test('a forecast is kept only for the town still chosen', () async {
+    SavedForecast forecastFor(Place place) => SavedForecast(
+      place: place,
+      fetchedAt: DateTime(2026, 11, 28, 5),
+      json: '{}',
+    );
+    // No town (never chosen, removed, consent withdrawn, everything
+    // deleted): an answer still on its way must not bring it back.
+    expect(await store.stillChosen(imus), isFalse);
+    expect(await store.write(forecastFor(imus)), isFalse);
+    expect(await store.read(), isNull);
+    expect(await database.select(database.forecastCaches).get(), isEmpty);
+
+    await store.savePlace(imus);
+    expect(await store.stillChosen(imus), isTrue);
+    expect(await store.write(forecastFor(imus)), isTrue);
+
+    // The rider chose another town meanwhile.
+    const manila = Place(name: 'Manila', latitude: 14.6, longitude: 121);
+    expect(await store.stillChosen(manila), isFalse);
+    expect(await store.write(forecastFor(manila)), isFalse);
+    expect((await store.read())!.place.name, 'Imus');
+
+    await store.clearPlace();
+    expect(await store.write(forecastFor(imus)), isFalse);
+    expect(await store.read(), isNull);
+  });
+
   test('clear removes only the forecast', () async {
     await store.savePlace(imus);
     await store.write(

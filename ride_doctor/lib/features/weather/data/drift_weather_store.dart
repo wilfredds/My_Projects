@@ -83,7 +83,15 @@ final class DriftWeatherStore implements PlaceRepository, ForecastStore {
   }
 
   @override
-  Future<void> write(SavedForecast saved) {
+  Future<bool> stillChosen(Place place) async {
+    final row = await _db.select(_db.weatherPlaces).getSingleOrNull();
+    return row != null &&
+        row.latitude == roundCoordinate(place.latitude) &&
+        row.longitude == roundCoordinate(place.longitude);
+  }
+
+  @override
+  Future<bool> write(SavedForecast saved) {
     final now = clock();
     final companion = ForecastCachesCompanion(
       updatedAt: Value(now),
@@ -93,15 +101,21 @@ final class DriftWeatherStore implements PlaceRepository, ForecastStore {
       fetchedAt: Value(saved.fetchedAt),
       json: Value(saved.json),
     );
-    return _db
-        .into(_db.forecastCaches)
-        .insert(
-          companion.copyWith(
-            id: const Value(_forecastId),
-            createdAt: Value(now),
-          ),
-          onConflict: DoUpdate((old) => companion),
-        );
+    // One transaction: the town cannot be removed between the check and
+    // the write, which would leave its name and coordinates behind.
+    return _db.transaction(() async {
+      if (!await stillChosen(saved.place)) return false;
+      await _db
+          .into(_db.forecastCaches)
+          .insert(
+            companion.copyWith(
+              id: const Value(_forecastId),
+              createdAt: Value(now),
+            ),
+            onConflict: DoUpdate((old) => companion),
+          );
+      return true;
+    });
   }
 
   @override
