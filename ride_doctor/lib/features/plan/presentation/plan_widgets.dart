@@ -324,6 +324,14 @@ class MedicalStopCard extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
             OutlinedButton(
+              // The default label colour is the theme's dark green, which
+              // is hard to read on this red card (seen in the browser
+              // preview). The card's own text colour is checked for
+              // contrast against it.
+              style: OutlinedButton.styleFrom(
+                foregroundColor: scheme.onErrorContainer,
+                side: BorderSide(color: scheme.onErrorContainer),
+              ),
               onPressed: () async {
                 final confirmed = await confirmClearance(
                   context,

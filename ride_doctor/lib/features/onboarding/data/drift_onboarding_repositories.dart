@@ -62,11 +62,11 @@ final class DriftConsentRepository implements ConsentRepository {
 
   SimpleSelectStatement<$ConsentRecordsTable, ConsentRecordRow>
   get _oldestFirst => _db.select(_db.consentRecords)
-    ..orderBy([
-      (row) => OrderingTerm.asc(row.createdAt),
-      // Two records in the same instant keep their insertion order.
-      (row) => OrderingTerm.asc(row.rowId),
-    ]);
+    // Insertion order, not the clock's: the table is only ever added to,
+    // so the order rows went in is the truth. Sorted by time, a "no"
+    // recorded after the phone's clock was set back would sort before the
+    // "yes" it withdraws, and be ignored.
+    ..orderBy([(row) => OrderingTerm.asc(row.rowId)]);
 
   @override
   Stream<Map<ConsentKind, bool>> watchCurrent() =>

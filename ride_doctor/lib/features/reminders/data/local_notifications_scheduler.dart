@@ -144,8 +144,12 @@ final class LocalNotificationsScheduler implements ReminderScheduler {
             _channelName,
             channelDescription: _channelDescription,
             icon: _icon,
-            // On a locked phone, show that a reminder arrived but not what
-            // it says: a training plan is the rider's own business.
+            // "Private" follows the phone's own lock-screen setting: with
+            // "hide sensitive content" on, Android shows only that a
+            // reminder arrived; otherwise it shows the words. That is why
+            // the words themselves never carry anything about health
+            // (ADR-0027). From Android's documentation; not yet seen on a
+            // device.
             visibility: NotificationVisibility.private,
             styleInformation: BigTextStyleInformation(notification.body),
           ),

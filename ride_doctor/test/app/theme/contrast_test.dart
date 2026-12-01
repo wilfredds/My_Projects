@@ -34,6 +34,11 @@ void main() {
         ),
         'onTertiary on tertiary': (s.onTertiary, s.tertiary),
         'onError on error': (s.onError, s.error),
+        // The "stop and seek medical care" card: its text and its button.
+        'onErrorContainer on errorContainer': (
+          s.onErrorContainer,
+          s.errorContainer,
+        ),
         'onSurface on surface': (s.onSurface, s.surface),
         'onSurfaceVariant on surface': (s.onSurfaceVariant, s.surface),
         'onSurface on surfaceContainer': (s.onSurface, s.surfaceContainer),

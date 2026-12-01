@@ -132,6 +132,22 @@ void main() {
       });
     });
 
+    test('a withdrawal counts even if the clock was set back', () async {
+      // Agreed while the phone's clock ran a day ahead; the clock is then
+      // corrected, and the rider withdraws. Sorted by time the "no" would
+      // come before the "yes" and be ignored.
+      clock.advance(const Duration(days: 1));
+      await repository.record(ConsentKind.location, granted: true);
+      clock.advance(const Duration(days: -1));
+      await repository.record(ConsentKind.location, granted: false);
+
+      expect(
+        (await repository.watchCurrent().first)[ConsentKind.location],
+        isFalse,
+      );
+      expect((await repository.history()).last.granted, isFalse);
+    });
+
     test('withdrawing appends a record instead of rewriting history', () async {
       await repository.record(ConsentKind.location, granted: true);
       clock.advance(const Duration(days: 2));
