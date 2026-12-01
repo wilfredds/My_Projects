@@ -74,8 +74,15 @@ WeekTemplate buildTemplate({
   final days = ridingDays.toList()..sort();
   final roles = {for (var d = 1; d <= 7; d++) d: DayRole.rest};
 
-  // 1. Long ride.
-  final long = days.length >= 3 ? longDay : null;
+  // 1. Long ride - only when an hour is within both the long-ride cap and
+  // the week's minutes. A rider whose longest ride is 20 minutes does not
+  // get a 60-minute one because "long rides start at 60"; that day is an
+  // easy day.
+  final longMin = boundsFor(DayRole.long, level: level, longCap: longCap).min;
+  final long =
+      days.length >= 3 && longCap >= longMin && targetMinutes >= longMin
+      ? longDay
+      : null;
   if (long != null) roles[long] = DayRole.long;
 
   // 2. Quality days, as far apart as possible.
@@ -83,13 +90,19 @@ WeekTemplate buildTemplate({
     for (final d in days)
       if (d != long && (long == null || weekdayDistance(d, long) >= 2)) d,
   ];
+  // Nested: the days of a week with fewer quality sessions are always
+  // among those of a fuller week. Chosen week by week, a Q=2 week could
+  // end on a Sunday session and the Q=1 recovery week after it start on a
+  // Monday one - two key days on consecutive dates.
+  List<int>? fullest;
+  for (var q = quality < 2 ? 2 : quality; q > 0 && fullest == null; q--) {
+    fullest = _bestSpread(candidates, q, long);
+  }
   var placedQuality = <int>[];
-  for (var q = quality; q > 0; q--) {
-    final best = _bestSpread(candidates, q, long);
-    if (best != null) {
-      placedQuality = best;
-      break;
-    }
+  if (fullest != null && quality > 0) {
+    placedQuality = quality >= fullest.length
+        ? fullest
+        : _bestSpread(fullest, quality, long) ?? const [];
   }
   for (final d in placedQuality) {
     roles[d] = DayRole.quality;
@@ -309,6 +322,27 @@ Map<int, int> _shareMinutes({
       if (result[d]! + 5 <= bounds(roles[d]!).max) {
         result[d] = result[d]! + 5;
         gap -= 5;
+        progress = true;
+      }
+    }
+  }
+  // One day fixed at its maximum and others at their minimum in the same
+  // pass can add up to more than the week. Take it back 5 minutes at a
+  // time, the long ride first: the total never exceeds the target.
+  final trimOrder = [
+    for (final d in riding)
+      if (roles[d] == DayRole.long) d,
+    for (final d in riding.reversed)
+      if (roles[d] != DayRole.long) d,
+  ];
+  progress = true;
+  while (gap < 0 && progress) {
+    progress = false;
+    for (final d in trimOrder) {
+      if (gap >= 0) break;
+      if (result[d]! - 5 >= bounds(roles[d]!).min) {
+        result[d] = result[d]! - 5;
+        gap += 5;
         progress = true;
       }
     }

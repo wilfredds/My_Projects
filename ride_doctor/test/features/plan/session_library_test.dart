@@ -84,6 +84,67 @@ void main() {
     expect(hot.restSeconds, normal.restSeconds + 60);
   });
 
+  test('the heat takes a rep off what fits, not off the dose', () {
+    // At 65 minutes the step-3 dose (6 x 4 min) is already cut to 5 to fit.
+    // Taken off the dose first, the heat would cost nothing.
+    SessionStep hills({required bool hot}) => mainSet(
+      buildSession(
+        SessionType.hillRepeats,
+        65,
+        shape: SessionShape(
+          step: 3,
+          oneRepFewer: hot,
+          extraRestSeconds: hot ? 60 : 0,
+        ),
+      ),
+    );
+    final hot = hills(hot: true);
+    final normal = hills(hot: false);
+    expect(hot.repeats, lessThan(normal.repeats));
+    expect(hot.restSeconds, normal.restSeconds + 60);
+
+    // The sharpener's fixed set is trimmed too.
+    SessionStep sprints({required bool hot}) => mainSet(
+      buildSession(
+        SessionType.sharpener,
+        45,
+        shape: SessionShape(
+          raceType: RaceType.criterium,
+          oneRepFewer: hot,
+          extraRestSeconds: hot ? 60 : 0,
+        ),
+      ),
+    );
+    expect(sprints(hot: false).repeats, 4);
+    expect(sprints(hot: true).repeats, 3);
+    expect(
+      sprints(hot: true).restSeconds,
+      sprints(hot: false).restSeconds + 60,
+    );
+  });
+
+  test('a sharpener is labelled by the set it has', () {
+    PlannedSession sharpener(RaceType race) => buildSession(
+      SessionType.sharpener,
+      45,
+      shape: SessionShape(
+        raceType: race,
+        canUseHeartRate: true,
+        canUsePower: true,
+      ),
+    );
+    // Time trial: 2 x 6 minutes at 6. Not "effort 6-8, power level 6".
+    final timeTrial = sharpener(RaceType.timeTrial);
+    expect(timeTrial.effort.toString(), '6');
+    expect(timeTrial.powerLevel, 4);
+    expect(timeTrial.heartRateZone, 4);
+    // Criterium: sprints at 8 and 2-minute efforts at 6. The targets
+    // follow the longer work.
+    final criterium = sharpener(RaceType.criterium);
+    expect(criterium.effort.toString(), '6-8');
+    expect(criterium.powerLevel, 4);
+  });
+
   test('the first taper week halves the reps', () {
     final s = mainSet(
       buildSession(

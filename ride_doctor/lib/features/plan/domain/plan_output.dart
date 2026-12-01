@@ -172,6 +172,7 @@ enum PlanReason {
   returnAfterIllness,
   painYesterday,
   painRecurring,
+  painFreeFirst,
   coldYesterday,
   readinessHold,
   raceDay,
@@ -299,6 +300,7 @@ final class WeekPlan {
     required this.longRideCap,
     required this.growthHeld,
     required this.returning,
+    this.qualityEarned = true,
   });
 
   final CalendarDay weekStart;
@@ -308,8 +310,15 @@ final class WeekPlan {
   final int step;
   final RiderLevel level;
 
-  /// Quality sessions allowed this week.
+  /// Quality sessions the week is laid out with.
   final int quality;
+
+  /// False while a `ridePainFree` rider has not yet shown 10 check-ins
+  /// without pain: the week keeps its layout, and its quality days are
+  /// ridden easy. Kept apart from [quality] on purpose - the layout must
+  /// not depend on what a check-in says, or a worse answer could move
+  /// minutes onto another day.
+  final bool qualityEarned;
 
   /// Usual weekly minutes, and where they came from.
   final Explained<int> baseline;

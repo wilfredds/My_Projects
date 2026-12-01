@@ -1208,6 +1208,10 @@
   "@reasonPainRecurring": {
     "description": "Headline."
   },
+  "reasonPainFreeFirst": "Riding without pain comes first. Hard sessions start once 10 check-ins in two weeks show no pain.",
+  "@reasonPainFreeFirst": {
+    "description": "Reason on a day whose hard session is ridden easy because the rider chose the pain-free goal and has not yet logged 10 check-ins without pain."
+  },
   "reasonColdYesterday": "A cold: an easy ride at most, an hour or less.",
   "@reasonColdYesterday": {
     "description": "Headline."

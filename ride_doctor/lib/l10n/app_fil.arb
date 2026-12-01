@@ -603,6 +603,7 @@
   "reasonReturnAfterIllness": "Bumalik pagkatapos magkasakit: dalawang madaling araw muna bago ang anumang mahirap.",
   "reasonPainYesterday": "Nag-ulat ka ng sakit, kaya maikli at madali ngayon. Huminto kung lumala.",
   "reasonPainRecurring": "Paulit-ulit ang sakit. Walang mahirap hangga't walang dalawang check-in na walang sakit. Matutulungan ka ng isang physiotherapist na alamin kung bakit.",
+  "reasonPainFreeFirst": "Unahin ang pagsakay nang walang sakit. Magsisimula ang mahihirap na session kapag 10 check-in sa loob ng dalawang linggo ang walang sakit.",
   "reasonColdYesterday": "May sipon: madaling sakay lang, isang oras o kulang.",
   "reasonReadinessHold": "Sumagot ka ng oo sa readiness check. Hangga't hindi ka nakakausap ng doktor, mananatili ang bawat effort sa 4 sa 10 o mas mababa.",
   "reasonRaceDay": "Araw ng karera. Sundin ang timeline at checklist mo.",

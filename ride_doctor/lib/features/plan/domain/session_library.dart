@@ -199,7 +199,7 @@ PlannedSession buildSession(
         );
       }
     case SessionType.sharpener:
-      main.addAll(_sharpenerSet(shape.raceType, capped));
+      main.addAll(_heatTrimmed(_sharpenerSet(shape.raceType, capped), shape));
     case SessionType.openers:
       if (shape.stridesAllowed) {
         main.addAll(_openersSet(shape.raceType, capped));
@@ -242,12 +242,23 @@ PlannedSession buildSession(
       ),
   ];
 
-  final effort = capped(baseEffort(type));
+  // The sharpener's set depends on the race, from 15 s sprints at 8 to
+  // 6-minute efforts at 6: its effort and targets are read from the set it
+  // actually has, not from the type's widest range.
+  final sharpenerSet = type == SessionType.sharpener && main.isNotEmpty;
+  final longest = main.isEmpty
+      ? null
+      : main.reduce((a, b) => a.seconds >= b.seconds ? a : b);
+  final effort = sharpenerSet
+      ? EffortRange(
+          main.map((s) => s.effort.low).reduce((a, b) => a < b ? a : b),
+          main.map((s) => s.effort.high).reduce((a, b) => a > b ? a : b),
+        )
+      : capped(baseEffort(type));
+  final targetEffort = sharpenerSet ? longest!.effort.high : effort.high;
   // Heart rate lags short efforts: only for main work of 2 minutes or more
   // (docs/PLAN.md 4, targets).
-  final longestWork = main.isEmpty
-      ? minutes * 60
-      : main.map((s) => s.seconds).reduce((a, b) => a > b ? a : b);
+  final longestWork = longest?.seconds ?? minutes * 60;
   return PlannedSession(
     type: type,
     minutes: minutes,
@@ -255,10 +266,30 @@ PlannedSession buildSession(
     steps: steps,
     indoor: shape.indoor,
     heartRateZone: shape.canUseHeartRate && longestWork >= 120
-        ? zoneForEffort(effort.high)
+        ? zoneForEffort(targetEffort)
         : null,
-    powerLevel: shape.canUsePower ? powerLevelForEffort(effort.high) : null,
+    powerLevel: shape.canUsePower ? powerLevelForEffort(targetEffort) : null,
   );
+}
+
+/// The heat's trim on a fixed set (docs/PLAN.md 7.3): one rep fewer where
+/// there are more than 2, and longer rests.
+List<SessionStep> _heatTrimmed(List<SessionStep> steps, SessionShape shape) {
+  if (!shape.oneRepFewer && shape.extraRestSeconds == 0) return steps;
+  return [
+    for (final step in steps)
+      SessionStep(
+        kind: step.kind,
+        seconds: step.seconds,
+        effort: step.effort,
+        repeats: shape.oneRepFewer && step.repeats > 2
+            ? step.repeats - 1
+            : step.repeats,
+        restSeconds: step.restSeconds + shape.extraRestSeconds,
+        sets: step.sets,
+        restBetweenSetsSeconds: step.restBetweenSetsSeconds,
+      ),
+  ];
 }
 
 /// Heart-rate zone (5-zone systems) for a main effort; null above 7, where
@@ -298,7 +329,6 @@ List<SessionStep> _fittedIntervals(
     var reps = dose.reps;
     var sets = dose.sets;
     if (shape.halveReps) reps = (reps / 2).ceil();
-    if (shape.oneRepFewer) reps -= 1;
     if (reps < 2) reps = 2;
     final seconds = dose.seconds;
     final rest = restFor(type, seconds) + shape.extraRestSeconds;
@@ -312,6 +342,9 @@ List<SessionStep> _fittedIntervals(
       }
     }
     if (total(reps, sets) <= room) {
+      // The heat's "one rep fewer" comes off what fits. Taken off the dose
+      // first, a session already trimmed to its minutes would lose nothing.
+      if (shape.oneRepFewer && reps > 2) reps -= 1;
       return [_intervals(type, seconds, reps, rest, sets, shape)];
     }
   }

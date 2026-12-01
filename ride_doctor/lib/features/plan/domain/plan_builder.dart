@@ -81,6 +81,7 @@ final class _Builder {
       checkIns: raw.checkIns,
       races: races,
       startedOn: raw.settings.startedOn,
+      today: today,
     );
     load = loadTrend(
       rides: [
@@ -192,15 +193,27 @@ final class _Builder {
             holdGrowth: false,
           ),
         );
+        // The same for its layout: a day that rests without the hold rests
+        // with it too. (A smaller week can lose its long ride and spread
+        // what is left over days the fuller week leaves free.)
+        bool restsFree(int d) => free.roles[d] == DayRole.rest;
         return WeekTemplate(
-          roles: held.roles,
+          roles: {
+            for (final d in held.roles.keys)
+              d: restsFree(d) ? DayRole.rest : held.roles[d]!,
+          },
           minutes: {
             for (final d in held.minutes.keys)
               d: held.minutes[d]! < free.minutes[d]!
                   ? held.minutes[d]!
                   : free.minutes[d]!,
           },
-          routines: held.routines,
+          routines: {
+            ...held.routines,
+            for (final d in held.roles.keys)
+              if (restsFree(d) && free.routines[d] != null)
+                d: free.routines[d]!,
+          },
           qualityPlaced: held.qualityPlaced,
         );
       }();
@@ -221,6 +234,17 @@ final class _Builder {
     var minutes = template.minutes[day.weekday]!;
     var type = _typeFor(role, week, day);
     var routine = template.routines[day.weekday] ?? Routine.none;
+
+    // Key days stay apart across the week's edge too (docs/PLAN.md 9.6).
+    // The template nests its quality days so this should not arise; it
+    // still can in the one week a long ride first appears on a Sunday.
+    if (role == DayRole.quality && day.weekday == 1) {
+      final sunday = day.addDays(-1);
+      if (isKeyRole(_template(sunday.weekStart).roles[sunday.weekday]!)) {
+        role = DayRole.easy;
+        type = SessionType.easyEndurance;
+      }
+    }
 
     // A rider-confirmed move (docs/PLAN.md 7.6).
     final move = _validMove(day.weekStart);
@@ -575,7 +599,8 @@ final class _Builder {
       if (!ridesOn(candidate)) continue;
       // No hard session for a rider whose weeks have none (a starter, or a
       // week of easing back in).
-      if (_week(candidate.weekStart).quality == 0) break;
+      final candidateWeek = _week(candidate.weekStart);
+      if (candidateWeek.quality == 0 || !candidateWeek.qualityEarned) break;
       final tooSoon = races.any((r) {
         final d = CalendarDay.of(r.startsAt);
         return d.isBefore(raceDay) &&
@@ -914,6 +939,10 @@ final class _Builder {
         ..lower(SessionClass.easy)
         ..noStrides();
       reasons.add(PlanReason.painRecurring);
+    }
+    if (!week.qualityEarned) {
+      limit.lower(SessionClass.easy);
+      if (planned.isQuality) reasons.add(PlanReason.painFreeFirst);
     }
     if (yesterday?.illness == Illness.mildAboveNeck ||
         own?.illness == Illness.mildAboveNeck) {

@@ -118,6 +118,7 @@ extension PlanText on AppLocalizations {
     PlanReason.returnAfterIllness => reasonReturnAfterIllness,
     PlanReason.painYesterday => reasonPainYesterday,
     PlanReason.painRecurring => reasonPainRecurring,
+    PlanReason.painFreeFirst => reasonPainFreeFirst,
     PlanReason.coldYesterday => reasonColdYesterday,
     PlanReason.readinessHold => reasonReadinessHold,
     PlanReason.raceDay => reasonRaceDay,

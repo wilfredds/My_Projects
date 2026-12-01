@@ -131,9 +131,68 @@ void main() {
     expect(endurance.minutes[7], greaterThan(normal.minutes[7]!));
   });
 
+  test('no long ride unless an hour is within the cap and the week', () {
+    // A starter whose longest ride is 20 minutes, 60 minutes a week.
+    final short = template(
+      days: {2, 4, 7},
+      quality: 0,
+      level: RiderLevel.starter,
+      goal: RidingGoal.generalFitness,
+      minutes: 60,
+      longCap: 25,
+    );
+    expect(short.roles.values, isNot(contains(DayRole.long)));
+    expect(short.minutes.values.where((m) => m > 0), [30, 30]);
+
+    // An hour is allowed, but the week is 55 minutes: one easy ride, not
+    // seven rest days.
+    final small = template(
+      days: {2, 4, 7},
+      quality: 0,
+      level: RiderLevel.starter,
+      goal: RidingGoal.generalFitness,
+      minutes: 55,
+      longCap: 65,
+    );
+    expect(small.roles.values, isNot(contains(DayRole.long)));
+    expect(small.minutes.values.where((m) => m > 0), [45]);
+  });
+
+  test("a week with fewer quality days keeps to the fuller week's days", () {
+    // So a 2-quality week ending on a Sunday session is never followed by a
+    // 1-quality week starting on a Monday one.
+    for (var mask = 1; mask < 128; mask++) {
+      final days = {
+        for (var d = 1; d <= 7; d++)
+          if (mask & (1 << (d - 1)) != 0) d,
+      };
+      for (final long in days) {
+        Set<int> quality(int q) {
+          final t = template(
+            days: days,
+            longDay: long,
+            quality: q,
+            level: RiderLevel.experienced,
+            minutes: 600,
+            longCap: 150,
+          );
+          return {
+            for (var d = 1; d <= 7; d++)
+              if (t.roles[d] == DayRole.quality) d,
+          };
+        }
+
+        final one = quality(1);
+        final two = quality(2);
+        expect(two.containsAll(one), isTrue, reason: '$days long $long');
+        if (two.isNotEmpty) expect(one, hasLength(1));
+      }
+    }
+  });
+
   test('properties over many weeks: within target, bounds and 5s', () {
     final random = Random(7);
-    for (var i = 0; i < 500; i++) {
+    for (var i = 0; i < 2000; i++) {
       final days = {
         for (var d = 1; d <= 7; d++)
           if (random.nextBool()) d,
@@ -147,6 +206,9 @@ void main() {
         longDay: days.contains(7) ? 7 : days.first,
         quality: random.nextInt(3),
         level: level,
+        // buildEndurance weights the long ride more, which once let a week
+        // add up to more than its target.
+        goal: RidingGoal.values[random.nextInt(RidingGoal.values.length)],
         minutes: minutes,
         longCap: longCap,
       );

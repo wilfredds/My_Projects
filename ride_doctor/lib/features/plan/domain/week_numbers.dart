@@ -37,6 +37,10 @@ const returningAfterDays = 14;
 const settleInWeeks = 2;
 const weeksForSecondQuality = 4;
 
+/// The shortest easy ride. A rider with nothing to build on starts with one
+/// of these on each of up to two days a week. Our own convention.
+const starterRideMinutes = 30;
+
 /// Riding minutes per week from the profile: what the rider says they do.
 int profileBaseline(RiderProfile profile) =>
     profile.ridesPerWeek * profile.typicalRideMinutes;
@@ -48,6 +52,7 @@ final class History {
     required List<DailyCheckIn> checkIns,
     required this._races,
     required this.startedOn,
+    required this.today,
   }) : _rides = rides {
     for (final ride in rides) {
       _loggedDays.add(ride.day);
@@ -65,6 +70,7 @@ final class History {
   final List<CompletedRide> _rides;
   final List<RaceEvent> _races;
   final CalendarDay startedOn;
+  final CalendarDay today;
   final _loggedDays = <CalendarDay>{};
   final _minutesByWeek = <CalendarDay, int>{};
 
@@ -108,13 +114,23 @@ final class History {
 
   int minutesIn(CalendarDay weekStart) => _minutesByWeek[weekStart] ?? 0;
 
-  /// Median minutes of the latest (up to) 4 logged, non-reduced weeks among
-  /// the 6 before [weekStart]; null with fewer than 2.
+  /// A week the app has only part of: the one in progress, and the one the
+  /// plan started in when that was not its Monday (rides from before the
+  /// app was set up were never logged). Counted as whole weeks they would
+  /// pull the baseline down for no reason.
+  bool isPartial(CalendarDay weekStart) =>
+      weekStart == today.weekStart ||
+      (weekStart == startedOn.weekStart && startedOn != weekStart);
+
+  /// Median minutes of the latest (up to) 4 logged, whole, non-reduced
+  /// weeks among the 6 before [weekStart]; null with fewer than 2.
   int? recentMedian(CalendarDay weekStart) {
     final weeks = <int>[];
     for (var back = 1; back <= 6 && weeks.length < 4; back++) {
       final week = weekStart.addDays(-7 * back);
-      if (isLogged(week) && !isReduced(week)) weeks.add(minutesIn(week));
+      if (isLogged(week) && !isReduced(week) && !isPartial(week)) {
+        weeks.add(minutesIn(week));
+      }
     }
     if (weeks.length < 2) return null;
     weeks.sort();
@@ -136,6 +152,20 @@ final class History {
     final cutoff = day.addDays(-returningAfterDays);
     final logged = _loggedDays.where((d) => d.isBefore(day));
     return logged.isNotEmpty && logged.every((d) => d.isBefore(cutoff));
+  }
+
+  /// Whether the week starting [weekStart] is one of easing back in
+  /// (docs/PLAN.md 2.5). Judged from the rider's first record of that week
+  /// when there is one, so the week stays what it was on its first day: a
+  /// check-in on Monday evening must not turn Tuesday's plan into a normal
+  /// week with intervals in it.
+  bool isReturningWeek(CalendarDay weekStart) {
+    final firstDay = weekStart.isAfter(today) ? weekStart : today;
+    var anchor = firstDay;
+    for (final d in _loggedDays) {
+      if (!d.isBefore(weekStart) && d.isBefore(anchor)) anchor = d;
+    }
+    return isReturning(anchor);
   }
 
   /// The longest ride in the 28 days before [day].
@@ -224,9 +254,7 @@ WeekPlan planWeek({
   final b = baseline.value;
   final kind = history.kindOf(weekStart);
   final level = riderLevel(baseline: b, yearsRiding: profile.yearsRiding);
-  final returning = history.isReturning(
-    weekStart.isAfter(inputs.today) ? weekStart : inputs.today,
-  );
+  final returning = history.isReturningWeek(weekStart);
   final fromProfile = baseline.confidence == Confidence.rough;
   final held = holdGrowth || fromProfile || returning;
 
@@ -235,33 +263,51 @@ WeekPlan planWeek({
   final growth = profile.goal == RidingGoal.ridePainFree
       ? painFreeGrowthPercent
       : growthPercent;
-  final int target;
-  if (returning) {
-    target = atMostCap(percentRounded5(b, returningPercent));
-  } else {
-    target = switch (kind) {
-      WeekKind.settleIn => atMostCap(b),
-      WeekKind.recovery => atMostCap(percentRounded5(b, recoveryWeekPercent)),
-      WeekKind.normal =>
-        held || b >= growthCeilingMinutes
-            ? atMostCap(b)
-            : atMostCap(_min(growthCeilingMinutes, percentRounded5(b, growth))),
-    };
-  }
+  // Growth is rounded down to 5 minutes, so a week is never more than
+  // the percentage above the baseline - or 5 minutes above it, where the
+  // percentage comes to less than that: a rider on 30 minutes a week must
+  // still be able to grow.
+  final grownWeek = _max(b + 5, floor5(b * growth / 100));
+  // The easier weeks take their share of what the rider's hours allow:
+  // 70% of the baseline alone could equal a normal week under a low cap.
+  var target = returning
+      ? percentRounded5(atMostCap(b), returningPercent)
+      : switch (kind) {
+          WeekKind.settleIn => atMostCap(b),
+          WeekKind.recovery => percentRounded5(
+            atMostCap(b),
+            recoveryWeekPercent,
+          ),
+          WeekKind.normal =>
+            held || b >= growthCeilingMinutes
+                ? atMostCap(b)
+                : atMostCap(_min(growthCeilingMinutes, grownWeek)),
+        };
+  // A rider with nothing to build on (0 rides a week, or check-ins and no
+  // rides) would get an empty plan for ever: the baseline only moves with
+  // what is ridden. They start on one easy half-hour on each of up to two
+  // days. Anyone else gets at least the one ride a week can hold.
+  final ridingDayCount = inputs.settings.ridingDays.length;
+  final smallestWeek = atMostCap(
+    starterRideMinutes * (b == 0 ? ridingDayCount.clamp(1, 2) : 1),
+  );
+  if (target < smallestWeek) target = smallestWeek;
 
   // Quality allowance (docs/PLAN.md 2.3 and 5).
-  final ridingDays = inputs.settings.ridingDays.length;
-  var quality = qualityFromTable(level, ridingDays);
+  var quality = qualityFromTable(level, ridingDayCount);
   if (quality > 1 &&
       (history.loggedWeeksBefore(weekStart) < weeksForSecondQuality ||
           kind == WeekKind.settleIn)) {
     quality = 1;
   }
+  // Only the birth year is known: someone turning 18 this year may still
+  // be 17 today.
   final age = inputs.today.year - profile.birthYear;
-  if (age < 18 && quality > 1) quality = 1;
+  if (age <= 18 && quality > 1) quality = 1;
   quality = switch (profile.goal) {
-    RidingGoal.ridePainFree => _painFreeQuality(inputs) ? _min(quality, 1) : 0,
-    RidingGoal.buildEndurance || RidingGoal.generalFitness => _min(quality, 1),
+    RidingGoal.ridePainFree ||
+    RidingGoal.buildEndurance ||
+    RidingGoal.generalFitness => _min(quality, 1),
     RidingGoal.finishFirstRace || RidingGoal.raceFaster => quality,
   };
   if (kind == WeekKind.recovery) {
@@ -302,17 +348,22 @@ WeekPlan planWeek({
     longRideCap: longCap,
     growthHeld: held && kind == WeekKind.normal,
     returning: returning,
+    qualityEarned:
+        profile.goal != RidingGoal.ridePainFree || _painFreeQuality(inputs),
   );
 }
 
-/// ridePainFree allows one quality day only after 10 check-ins in the last
-/// 14 days, none with pain.
+/// ridePainFree rides its one quality day hard only after 10 check-ins in
+/// the last 14 days, none with pain.
 bool _painFreeQuality(PlanInputs inputs) {
   final from = inputs.today.addDays(-14);
   final recent = inputs.checkIns.where(
     (c) => !c.day.isBefore(from) && c.day.isBefore(inputs.today),
   );
-  return recent.length >= 10 && !recent.any((c) => c.anyPain);
+  // Only an answer of "no pain" counts: a morning "slept badly" tap that
+  // never asked about pain is not a pain-free day.
+  return recent.where((c) => c.pain == PainLevel.none).length >= 10 &&
+      !recent.any((c) => c.anyPain);
 }
 
 int _min(int a, int b) => a < b ? a : b;

@@ -866,6 +866,86 @@ void main() {
     });
   });
 
+  group('goals', () {
+    test('pain-free goal: the hard day is ridden easy until it is earned', () {
+      final thursday = monday.addDays(3);
+      PlanDay thursdayWith(List<DailyCheckIn> checkIns) => buildPlan(
+        inputsFor(
+          now: thursday.at(5),
+          profile: france.copyWith(goal: RidingGoal.ridePainFree),
+          rides: loggedWeeks(3),
+          checkIns: checkIns,
+        ),
+      ).today;
+      final unearned = thursdayWith(const []);
+      expect(unearned.session!.sessionClass, SessionClass.easy);
+      expect(unearned.reasons, contains(PlanReason.painFreeFirst));
+
+      final earned = thursdayWith([
+        for (var d = 1; d <= 12; d++)
+          DailyCheckIn(day: thursday.addDays(-d), pain: PainLevel.none),
+      ]);
+      expect(earned.session!.type, SessionType.tempo);
+      // The layout is the same either way: only the effort changes.
+      expect(unearned.session!.minutes, earned.session!.minutes);
+    });
+  });
+
+  group('across weeks', () {
+    test('back after a break: no hard session all week, check-in or not', () {
+      // Four logged weeks, then nothing for 22 days.
+      final old = [
+        for (final r in loggedWeeks(8))
+          if (r.day.isBefore(monday.addDays(-22))) r,
+      ];
+      final tuesday = monday.addDays(1);
+      final plan = buildPlan(
+        inputsFor(
+          now: tuesday.at(5),
+          settings: settingsFor(startedOn: monday.addDays(-56)),
+          rides: old,
+          checkIns: [DailyCheckIn(day: monday, sleep: SleepQuality.good)],
+        ),
+      );
+      expect(plan.weeks.first.returning, isTrue);
+      for (final day in plan.days.where((d) => d.day.weekStart == monday)) {
+        expect(day.session?.type.isQuality ?? false, isFalse);
+      }
+    });
+
+    test('a hard Sunday is never followed by a hard Monday', () {
+      // Experienced, riding Mon, Tue, Thu, Sun with the long ride on
+      // Thursday: a 2-quality week followed by its 1-quality recovery week.
+      final days = {1, 2, 4, 7};
+      final rides = [
+        for (var w = 8; w >= 1; w--)
+          for (final d in days)
+            rideOn(monday.addDays(-7 * w + d - 1), minutes: 130),
+      ];
+      final sunday = monday.addDays(6);
+      final plan = buildPlan(
+        PlanInputs(
+          now: sunday.at(5),
+          profile: france.copyWith(yearsRiding: 4, hoursPerWeek: 12),
+          // Week index 4 now, 5 (recovery) next.
+          settings: settingsFor(
+            startedOn: monday.addDays(-28),
+            ridingDays: days,
+          ).copyWith(longRideDay: 4),
+          rides: rides,
+        ),
+      );
+      expect(plan.weeks.first.quality, 2);
+      expect(plan.weeks.last.quality, 1);
+      final today = plan.days[0].session;
+      final tomorrow = plan.days[1].session;
+      expect(
+        (today?.type.isQuality ?? false) && (tomorrow?.type.isQuality ?? false),
+        isFalse,
+      );
+    });
+  });
+
   group('choices', () {
     test('make today easier, skip, and indoors', () {
       final thursday = monday.addDays(3);
