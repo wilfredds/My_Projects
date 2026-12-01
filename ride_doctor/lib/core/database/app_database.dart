@@ -34,7 +34,7 @@ class AppDatabase extends _$AppDatabase {
   new(super.e);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -60,6 +60,15 @@ class AppDatabase extends _$AppDatabase {
         await migrator.createTable(weatherPlaces);
         await migrator.createTable(forecastCaches);
         await migrator.createTable(reminderSettingsRows);
+      }
+      if (from == 3) {
+        // Version 4 adds the time a warning sign was reported, so a later
+        // one is not hidden by a clearance given earlier the same day.
+        // Only a phone already on version 3 has the table without the
+        // column: `createTable` above builds today's shape, so an older
+        // phone got it a moment ago. A future column on this table needs
+        // `from >= 3 && from < n` for the same reason.
+        await migrator.addColumn(dailyCheckIns, dailyCheckIns.warningAt);
       }
     },
     beforeOpen: (details) async {

@@ -27,16 +27,23 @@ void main() {
     expect(GeneratedHelper.versions.last, database.schemaVersion);
   });
 
-  for (final from in GeneratedHelper.versions) {
-    for (final to in GeneratedHelper.versions.where((v) => v > from)) {
-      test('upgrading v$from to v$to matches a fresh v$to install', () async {
+  // The app only ever upgrades to its own version, so that is the target
+  // from every older one. (An upgrade "to version 2" run by today's code is
+  // not something any phone does, and stopped being checkable when version
+  // 4 added a column to a version 3 table: `createTable` builds today's
+  // shape.)
+  final current = GeneratedHelper.versions.last;
+  for (final from in GeneratedHelper.versions.where((v) => v < current)) {
+    test(
+      'upgrading v$from to v$current matches a fresh v$current install',
+      () async {
         final connection = await verifier.startAt(from);
         final database = AppDatabase(connection);
         addTearDown(database.close);
 
-        await verifier.migrateAndValidate(database, to);
-      });
-    }
+        await verifier.migrateAndValidate(database, current);
+      },
+    );
   }
 
   test(
@@ -59,7 +66,7 @@ void main() {
 
       final database = AppDatabase(schema.newConnection());
       addTearDown(database.close);
-      await verifier.migrateAndValidate(database, 2);
+      await verifier.migrateAndValidate(database, current);
 
       final rider = await database.select(database.riderProfiles).getSingle();
       expect(rider.displayName, 'France');
@@ -83,7 +90,7 @@ void main() {
 
     final database = AppDatabase(schema.newConnection());
     addTearDown(database.close);
-    await verifier.migrateAndValidate(database, 3);
+    await verifier.migrateAndValidate(database, current);
 
     final race = await database.select(database.raceEvents).getSingle();
     expect(race.name, 'Cavite Crit');
@@ -91,5 +98,29 @@ void main() {
     expect(await database.select(database.dailyCheckIns).get(), isEmpty);
     expect(await database.select(database.weatherPlaces).get(), isEmpty);
     expect(await database.select(database.forecastCaches).get(), isEmpty);
+  });
+
+  test('upgrading from v3 keeps a check-in and its warning sign', () async {
+    final schema = await verifier.schemaAt(3);
+    schema.rawDatabase.execute('''
+      INSERT INTO daily_check_ins (
+        id, created_at, updated_at, day, sleep, pain, pain_changes_movement,
+        warning_signs
+      ) VALUES (
+        'c1', '2026-11-28T08:00:00.000Z', '2026-11-28T08:00:00.000Z',
+        '2026-11-28', 'poor', 'mild', 0, 'chestPain'
+      )
+    ''');
+
+    final database = AppDatabase(schema.newConnection());
+    addTearDown(database.close);
+    await verifier.migrateAndValidate(database, current);
+
+    final row = await database.select(database.dailyCheckIns).getSingle();
+    expect(row.day, '2026-11-28');
+    expect(row.sleep, 'poor');
+    expect(row.warningSigns, 'chestPain');
+    // No time was kept in version 3: the sign counts as reported first.
+    expect(row.warningAt, isNull);
   });
 }

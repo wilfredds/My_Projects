@@ -227,6 +227,12 @@ class _WarningSignSheetState extends ConsumerState<_WarningSignSheet> {
         painChangesMovement: current?.painChangesMovement ?? false,
         illness: current?.illness,
         warningSigns: {...?current?.warningSigns, ..._signs},
+        // Always a fresh report, even of a sign reported and cleared
+        // earlier today.
+      ).stamped(
+        now: ref.read(clockProvider)(),
+        stored: current,
+        affirmed: true,
       ),
     );
     navigator.pop();

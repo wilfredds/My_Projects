@@ -47,6 +47,8 @@ final class PlanActions {
         painChangesMovement: current?.painChangesMovement ?? false,
         illness: current?.illness,
         warningSigns: current?.warningSigns ?? const {},
+        // Not a new report: keep when the signs were reported.
+        warningAt: current?.warningAt,
       ),
     );
   }

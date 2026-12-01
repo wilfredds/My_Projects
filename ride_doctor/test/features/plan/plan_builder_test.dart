@@ -163,6 +163,69 @@ void main() {
       );
     });
 
+    test('pain never buys a longer ride on a hot day', () {
+      // A 90-minute Saturday ride runs into Danger heat; 45 minutes at dawn
+      // does not. A rider with mild pain is held to 60 minutes, which also
+      // avoids Danger - but must not end up longer than the 45 a rider with
+      // no pain gets.
+      final saturday = monday.addDays(5);
+      final hot = forecastFor([
+        for (var d = 0; d < 7; d++) caviteDay(monday.addDays(d), extraHeat: 2),
+      ], fetchedAt: saturday.at(4));
+      final fine = buildPlan(inputsFor(now: saturday.at(5), forecast: hot));
+      final sore = buildPlan(
+        inputsFor(
+          now: saturday.at(5),
+          forecast: hot,
+          checkIns: [
+            DailyCheckIn(day: saturday.addDays(-1), pain: PainLevel.mild),
+          ],
+        ),
+      );
+      expect(fine.today.session!.minutes, 45);
+      expect(sore.today.session!.minutes, 45);
+    });
+
+    test('a long ride cut under an hour is an easy ride, and the window '
+        'is as long as the ride', () {
+      final sunday = monday.addDays(6);
+      final hot = forecastFor([
+        for (var d = 0; d < 7; d++)
+          caviteDay(monday.addDays(d), extraHeat: 4.5),
+      ], fetchedAt: sunday.at(4));
+      final today = buildPlan(inputsFor(now: sunday.at(5), forecast: hot))
+          .today;
+      expect(today.session!.type, SessionType.easyEndurance);
+      expect(today.session!.minutes, 45);
+      expect(today.window!.end.difference(today.window!.start).inMinutes, 45);
+    });
+
+    test(
+      '"ride at my usual time" keeps a short hot ride in the usual slot',
+      () {
+        final thursday = monday.addDays(3);
+        PlanInputs midday({required bool usualTime}) => inputsFor(
+          now: thursday.at(5),
+          settings: settingsFor(usualSlot: TimeSlot.midday),
+          forecast: forecastFor([
+            for (var d = 0; d < 7; d++) caviteDay(monday.addDays(d)),
+          ], fetchedAt: thursday.at(4)),
+          choices: [
+            if (usualTime)
+              DayChoice(day: thursday, kind: DayChoiceKind.rideAtUsualTime),
+          ],
+        );
+        final moved = buildPlan(midday(usualTime: false)).today;
+        expect(moved.window!.start.hour, lessThan(11));
+        final stayed = buildPlan(midday(usualTime: true)).today;
+        expect(stayed.window!.start.hour, inInclusiveRange(11, 13));
+        // Midday is Danger: easy, 45 minutes at most, whatever was planned.
+        expect(stayed.window!.heatRisk, HeatRisk.danger);
+        expect(stayed.session!.sessionClass, SessionClass.easy);
+        expect(stayed.session!.minutes, lessThanOrEqualTo(45));
+      },
+    );
+
     test('extreme danger: no outdoor riding; a cooled trainer room helps', () {
       final hot = buildPlan(inputsFor(forecast: caviteWeek(extraHeat: 8)));
       expect(dayOf(hot, 4).session, isNull);
@@ -242,8 +305,51 @@ void main() {
       );
       final today = plan.today;
       expect(today.session!.type, SessionType.easyEndurance);
-      expect(today.session!.minutes, lessThanOrEqualTo(60));
+      // 75% of the 90 planned, an hour at most - once, not twice.
+      expect(today.session!.minutes, 60);
       expect(today.reasons.first, PlanReason.poorSleep);
+    });
+
+    test('a poor night shortens the long ride to 80%', () {
+      final sunday = monday.addDays(6);
+      final rested = buildPlan(inputsFor(now: sunday.at(5))).today.session!;
+      final tired = buildPlan(
+        inputsFor(
+          now: sunday.at(5),
+          checkIns: [DailyCheckIn(day: sunday, sleep: SleepQuality.poor)],
+        ),
+      ).today.session!;
+      expect(rested.type, SessionType.longRide);
+      expect(tired.type, SessionType.longRide);
+      expect(tired.minutes, (rested.minutes * 0.8 / 5).round() * 5);
+    });
+
+    test("pain, a cold or sore legs reported today lower today's session", () {
+      SessionClass classWith(DailyCheckIn checkIn) =>
+          buildPlan(onThursday(checkIns: [checkIn]))
+              .today
+              .session!
+              .sessionClass;
+      int minutesWith(DailyCheckIn checkIn) =>
+          buildPlan(onThursday(checkIns: [checkIn])).today.session!.minutes;
+
+      // Thursday is the tempo day. Reported this morning, each of these
+      // must change what the rider is shown for the rest of today.
+      final mild = DailyCheckIn(day: thursday, pain: PainLevel.mild);
+      expect(classWith(mild), SessionClass.easy);
+      expect(minutesWith(mild), lessThanOrEqualTo(60));
+
+      final moderate = DailyCheckIn(day: thursday, pain: PainLevel.moderate);
+      expect(classWith(moderate), SessionClass.recovery);
+      expect(minutesWith(moderate), lessThanOrEqualTo(30));
+
+      final cold = DailyCheckIn(day: thursday, illness: Illness.mildAboveNeck);
+      expect(classWith(cold), SessionClass.easy);
+      expect(minutesWith(cold), lessThanOrEqualTo(60));
+
+      final sore = DailyCheckIn(day: thursday, soreness: Soreness.aLot);
+      expect(classWith(sore), SessionClass.recovery);
+      expect(minutesWith(sore), lessThanOrEqualTo(45));
     });
 
     test('mild pain yesterday: no quality, 60 min at most', () {
@@ -302,6 +408,23 @@ void main() {
         ),
       );
       expect(cleared.today.kind, isNot(DayKind.painStop));
+
+      // "Still moderate, but I can move normally" does not end the stop:
+      // only no or mild pain does.
+      DailyPlan after(PainLevel pain) => buildPlan(
+        onThursday(
+          checkIns: [
+            DailyCheckIn(
+              day: wednesday.addDays(-1),
+              pain: PainLevel.moderate,
+              painChangesMovement: true,
+            ),
+            DailyCheckIn(day: wednesday, pain: pain),
+          ],
+        ),
+      );
+      expect(after(PainLevel.moderate).today.kind, DayKind.painStop);
+      expect(after(PainLevel.mild).today.kind, isNot(DayKind.painStop));
     });
 
     test('a warning sign stops everything from that day, until cleared', () {
@@ -343,6 +466,105 @@ void main() {
       expect(cleared.today.reasons, contains(PlanReason.medicalCleared));
     });
 
+    test('a warning sign after a same-day clearance still stops the plan', () {
+      // Chest pain at 07:00, a check-up at noon, palpitations at 19:00.
+      DailyPlan planWith({required DateTime reportedAt}) => buildPlan(
+        inputsFor(
+          now: thursday.at(20),
+          checkIns: [
+            DailyCheckIn(
+              day: thursday,
+              warningSigns: const {
+                WarningSign.chestPain,
+                WarningSign.palpitations,
+              },
+              warningAt: reportedAt,
+            ),
+          ],
+          clearances: [
+            Clearance(
+              kind: ClearanceKind.warningSign,
+              day: thursday,
+              at: thursday.at(12),
+            ),
+          ],
+        ),
+      );
+      final later = planWith(reportedAt: thursday.at(19));
+      for (final day in later.days) {
+        expect(day.kind, DayKind.medicalStop);
+      }
+      // Reported before the check-up: covered by it.
+      final earlier = planWith(reportedAt: thursday.at(7));
+      expect(earlier.today.kind, isNot(DayKind.medicalStop));
+      // The next morning's clearance covers the evening report too.
+      final nextDay = buildPlan(
+        inputsFor(
+          now: thursday.addDays(1).at(9),
+          checkIns: [
+            DailyCheckIn(
+              day: thursday,
+              warningSigns: const {WarningSign.palpitations},
+              warningAt: thursday.at(19),
+            ),
+          ],
+          clearances: [
+            Clearance(
+              kind: ClearanceKind.warningSign,
+              day: thursday,
+              at: thursday.at(12),
+            ),
+            Clearance(
+              kind: ClearanceKind.warningSign,
+              day: thursday.addDays(1),
+              at: thursday.addDays(1).at(8),
+            ),
+          ],
+        ),
+      );
+      expect(nextDay.today.kind, isNot(DayKind.medicalStop));
+    });
+
+    test('saving a day again keeps when its warning sign was reported', () {
+      final morning = DailyCheckIn(
+        day: thursday,
+        warningSigns: const {WarningSign.chestPain},
+      ).stamped(now: thursday.at(7));
+      expect(morning.warningAt, thursday.at(7));
+
+      // The "slept badly" tap, later: nothing new is reported.
+      final resaved = DailyCheckIn(
+        day: thursday,
+        sleep: SleepQuality.poor,
+        warningSigns: const {WarningSign.chestPain},
+      ).stamped(now: thursday.at(13), stored: morning);
+      expect(resaved.warningAt, thursday.at(7));
+
+      // A new sign, the same sign reported again on purpose, and pain
+      // newly called severe are all new reports.
+      final another = DailyCheckIn(
+        day: thursday,
+        warningSigns: const {WarningSign.chestPain, WarningSign.fainting},
+      ).stamped(now: thursday.at(19), stored: morning);
+      expect(another.warningAt, thursday.at(19));
+      final again = DailyCheckIn(
+        day: thursday,
+        warningSigns: const {WarningSign.chestPain},
+      ).stamped(now: thursday.at(19), stored: morning, affirmed: true);
+      expect(again.warningAt, thursday.at(19));
+      final severe = DailyCheckIn(day: thursday, pain: PainLevel.severe)
+          .stamped(
+            now: thursday.at(19),
+            stored: DailyCheckIn(day: thursday),
+          );
+      expect(severe.warningAt, thursday.at(19));
+
+      // Nothing to stop for: no time.
+      final none = DailyCheckIn(day: thursday)
+          .stamped(now: thursday.at(19), stored: morning);
+      expect(none.warningAt, isNull);
+    });
+
     test('severe pain is treated as a warning sign', () {
       final plan = buildPlan(
         onThursday(
@@ -375,6 +597,22 @@ void main() {
       expect(saturday.session!.sessionClass, SessionClass.easy);
       expect(saturday.session!.minutes, lessThanOrEqualTo(60));
       expect(saturday.reasons, contains(PlanReason.returnAfterIllness));
+
+      // The day the rider first says "well" is still a rest day, even when
+      // they say it in the morning of the tempo day.
+      final firstWell = buildPlan(
+        onThursday(
+          checkIns: [
+            DailyCheckIn(day: wednesday, illness: Illness.wholeBody),
+            DailyCheckIn(day: thursday, illness: Illness.none),
+          ],
+        ),
+      );
+      expect(firstWell.today.kind, DayKind.rest);
+      expect(firstWell.today.session, isNull);
+      expect(firstWell.today.reasons, contains(PlanReason.returnAfterIllness));
+      // Friday is no riding day; Saturday, 2 days on, is easy.
+      expect(dayOf(firstWell, 6).session!.sessionClass, SessionClass.easy);
     });
 
     test('readiness yes: nothing above 4, no strides, quality is tempo', () {
@@ -447,6 +685,69 @@ void main() {
       expect(minutesOn(skipped, 6), minutesOn(buildPlan(inputsFor()), 6));
     });
 
+    test('"make easier" steps down from the session shown', () {
+      final thursday = monday.addDays(3);
+      final easier = [DayChoice(day: thursday, kind: DayChoiceKind.makeEasier)];
+      // A poor night has already turned the tempo day into an easy hour.
+      // The tap must still do something: a recovery spin.
+      final tired = [DailyCheckIn(day: thursday, sleep: SleepQuality.poor)];
+      final shown = buildPlan(inputsFor(now: thursday.at(5), checkIns: tired))
+          .today
+          .session!;
+      final tapped = buildPlan(
+        inputsFor(now: thursday.at(5), checkIns: tired, choices: easier),
+      ).today.session!;
+      expect(shown.type, SessionType.easyEndurance);
+      expect(tapped.type, SessionType.recoverySpin);
+      expect(tapped.minutes, lessThanOrEqualTo(45));
+
+      // A long ride becomes a shorter easy-paced ride, not a 45-minute spin.
+      final sunday = monday.addDays(6);
+      final long = buildPlan(inputsFor(now: sunday.at(5))).today.session!;
+      final shorter = buildPlan(
+        inputsFor(
+          now: sunday.at(5),
+          choices: [DayChoice(day: sunday, kind: DayChoiceKind.makeEasier)],
+        ),
+      ).today.session!;
+      expect(long.type, SessionType.longRide);
+      expect(shorter.sessionClass, SessionClass.easy);
+      expect(shorter.minutes, (long.minutes * 0.75 / 5).round() * 5);
+    });
+
+    test('a move that would put key days on consecutive dates is ignored', () {
+      // Mon hard, Wed skills, Fri long, Sun easy. Moving Monday's session to
+      // Sunday keeps it 2 days from Friday's long ride - but next Monday is
+      // a hard day again, the very next date.
+      final sunday = monday.addDays(6);
+      DailyPlan moved({required CalendarDay startedOn}) => buildPlan(
+        inputsFor(
+          settings: settingsFor(startedOn: startedOn, ridingDays: {1, 3, 5, 7})
+              .copyWith(
+                longRideDay: 5,
+                heatAcclimatised: true,
+                heatAnsweredOn: monday,
+              ),
+          forecast: caviteWeek(),
+          choices: [
+            DayChoice(day: monday, kind: DayChoiceKind.move, moveTo: sunday),
+          ],
+        ),
+      );
+      final ignored = moved(startedOn: monday);
+      expect(typeOn(ignored, 1)!.isQuality, isTrue);
+      expect(dayOf(ignored, 1).reasons, contains(PlanReason.moveIgnored));
+      expect(typeOn(ignored, 7)!.isQuality, isFalse);
+
+      // Four weeks in, next week is a recovery week with no hard day: the
+      // same move is fine.
+      final applied = moved(startedOn: monday.addDays(-28));
+      expect(applied.weeks.first.kind, WeekKind.normal);
+      expect(typeOn(applied, 1)!.isQuality, isFalse);
+      expect(typeOn(applied, 7)!.isQuality, isTrue);
+      expect(dayOf(applied, 7).reasons, contains(PlanReason.moved));
+    });
+
     test('a move is offered when weather lowers the hard day, and applied '
         'only when chosen', () {
       // Thursday is too hot; Saturday is an easy day with a cool forecast.
@@ -508,6 +809,46 @@ void main() {
       // No strength from race-4.
       expect(dayOf(plan, 5).routine, isNot(Routine.strength));
       expect(dayOf(plan, 2).reasons, contains(PlanReason.raceWeek));
+    });
+
+    test("a starter's race week has no hard session and is never bigger "
+        'than a normal week', () {
+      // Rides about 80 minutes a week but is free on 5 days: the template
+      // rests most of them, and race week must not bring them back.
+      final starter = france.copyWith(
+        yearsRiding: 0.2,
+        ridesPerWeek: 2,
+        typicalRideMinutes: 40,
+        hoursPerWeek: 5,
+        goal: RidingGoal.finishFirstRace,
+      );
+      DailyPlan weekWith({required bool race}) => buildPlan(
+        PlanInputs(
+          now: monday.at(5),
+          profile: starter,
+          settings: settingsFor(ridingDays: {1, 2, 3, 5, 7}),
+          races: [
+            if (race)
+              RaceEvent(
+                id: 'first',
+                name: 'First race',
+                type: RaceType.criterium,
+                startsAt: monday.addDays(6).at(8),
+              ),
+          ],
+        ),
+      );
+      int ridden(DailyPlan plan) => plan.days
+          .where((d) => d.kind == DayKind.training)
+          .fold(0, (sum, d) => sum + d.session!.minutes);
+      final normal = weekWith(race: false);
+      final raceWeek = weekWith(race: true);
+      expect(normal.weeks.first.quality, 0);
+      expect(ridden(raceWeek), lessThanOrEqualTo(ridden(normal)));
+      for (final day in raceWeek.days.where((d) => d.kind != DayKind.race)) {
+        expect(day.session?.type, isNot(SessionType.sharpener));
+        expect(day.session?.type.isQuality ?? false, isFalse);
+      }
     });
 
     test('the 14-day taper: the week before is shorter, reps halved', () {
@@ -587,7 +928,10 @@ void main() {
           ridingDays: days.isEmpty ? {7} : days,
           hasTrainer: r.nextBool(),
           cooled: r.nextBool(),
-        ),
+          usualSlot: r.nextBool()
+              ? TimeSlot.values[r.nextInt(TimeSlot.values.length)]
+              : null,
+        ).copyWith(heatAcclimatised: r.nextBool(), heatAnsweredOn: monday),
         pedals: PedalType.flat,
         rides: rides,
         checkIns: checkIns,
@@ -636,6 +980,15 @@ void main() {
               reason: '$seed ${session.type}',
             );
           }
+          // The window on the card is this ride's, start to finish.
+          final window = plan.days[i].window;
+          if (window != null) {
+            expect(
+              window.end.difference(window.start).inMinutes,
+              session.minutes,
+              reason: 'seed $seed day $i ${session.type}',
+            );
+          }
           if (i > 0) {
             final before = plan.days[i - 1].session;
             final bothHard =
@@ -672,6 +1025,17 @@ void main() {
           day: monday,
           warningSigns: const {WarningSign.palpitations},
         ),
+        // Reported in the day's own check-in.
+        DailyCheckIn(day: monday, pain: PainLevel.mild),
+        DailyCheckIn(day: monday, pain: PainLevel.moderate),
+        DailyCheckIn(day: monday, soreness: Soreness.aLot),
+        DailyCheckIn(day: monday, illness: Illness.mildAboveNeck),
+        DailyCheckIn(day: monday, illness: Illness.wholeBody),
+        DailyCheckIn(
+          day: monday,
+          pain: PainLevel.moderate,
+          painChangesMovement: true,
+        ),
       ];
       PlanInputs withCheckIn(PlanInputs inputs, DailyCheckIn checkIn) =>
           PlanInputs(
@@ -688,7 +1052,7 @@ void main() {
             forecast: inputs.forecast,
             forecastFreshness: inputs.forecastFreshness,
           );
-      for (var seed = 0; seed < 80; seed++) {
+      for (var seed = 0; seed < 120; seed++) {
         final inputs = randomInputs(seed);
         for (final extra in worse) {
           final base = buildPlan(withCheckIn(inputs, neutral(extra.day)));
@@ -714,6 +1078,49 @@ void main() {
             expect(
               b?.peakEffort ?? 0,
               lessThanOrEqualTo(a?.peakEffort ?? 0),
+              reason: why,
+            );
+          }
+        }
+      }
+    });
+
+    test('"make easier" and "skip" never make the day harder or longer', () {
+      for (var seed = 0; seed < 200; seed++) {
+        final inputs = randomInputs(seed);
+        final shown = buildPlan(inputs).today.session;
+        for (final kind in [DayChoiceKind.makeEasier, DayChoiceKind.skip]) {
+          final chosen = buildPlan(
+            PlanInputs(
+              now: inputs.now,
+              profile: inputs.profile,
+              settings: inputs.settings,
+              pedals: inputs.pedals,
+              rides: inputs.rides,
+              checkIns: inputs.checkIns,
+              choices: [DayChoice(day: monday, kind: kind)],
+              forecast: inputs.forecast,
+              forecastFreshness: inputs.forecastFreshness,
+            ),
+          ).today.session;
+          final why =
+              'seed $seed $kind: ${shown?.type} ${shown?.minutes} -> '
+              '${chosen?.type} ${chosen?.minutes}';
+          expect(
+            chosen?.sessionClass.index ?? 0,
+            lessThanOrEqualTo(shown?.sessionClass.index ?? 0),
+            reason: why,
+          );
+          expect(
+            chosen?.minutes ?? 0,
+            lessThanOrEqualTo(shown?.minutes ?? 0),
+            reason: why,
+          );
+          // The tap always does something to a day that has a ride.
+          if (shown != null) {
+            expect(
+              chosen?.type != shown.type || chosen?.minutes != shown.minutes,
+              isTrue,
               reason: why,
             );
           }

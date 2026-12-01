@@ -41,6 +41,12 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
   Illness? _illness;
   bool? _anyWarning;
   final _warnings = <WarningSign>{};
+
+  /// The day's record as it was when the form opened.
+  DailyCheckIn? _stored;
+
+  /// The warning-sign question started answered, from a stop still in force.
+  bool _warningPrefilled = false;
   String? _existingRideId;
   bool _showErrors = false;
   bool _saving = false;
@@ -54,14 +60,22 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
         .value
         ?.where((c) => c.day == _day)
         .firstOrNull;
+    _stored = checkIn;
     if (checkIn != null) {
       _sleep = checkIn.sleep;
       _soreness = checkIn.soreness;
       _pain = checkIn.pain;
       _painChangesMovement = checkIn.painChangesMovement;
       _illness = checkIn.illness;
-      if (checkIn.warningSigns.isNotEmpty) {
+      // Warning signs reported earlier today are shown as the answer only
+      // while their stop is still in force. Once a professional has cleared
+      // them the question is asked afresh: a "yes" now is a new report, and
+      // must stop the plan again.
+      final plan = ref.read(planProvider);
+      final stopped = plan == null || plan.today.kind == DayKind.medicalStop;
+      if (checkIn.warningSigns.isNotEmpty && stopped) {
         _anyWarning = true;
+        _warningPrefilled = true;
         _warnings.addAll(checkIn.warningSigns);
       }
     }
@@ -126,6 +140,8 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final router = GoRouter.of(context);
     final repository = await ref.read(planRepositoryProvider.future);
+    final stored = _stored;
+    final reported = _anyWarning ?? false ? {..._warnings} : <WarningSign>{};
     await repository.saveCheckIn(
       DailyCheckIn(
         day: _day,
@@ -135,7 +151,15 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
         painChangesMovement:
             _pain == PainLevel.moderate && _painChangesMovement,
         illness: _illness,
-        warningSigns: _anyWarning ?? false ? {..._warnings} : const {},
+        // Signs already cleared today stay on the record; the answer given
+        // now is added to them.
+        warningSigns: _warningPrefilled
+            ? reported
+            : {...?stored?.warningSigns, ...reported},
+      ).stamped(
+        now: ref.read(clockProvider)(),
+        stored: stored,
+        affirmed: reported.isNotEmpty && !_warningPrefilled,
       ),
     );
     if (_rode ?? false) {

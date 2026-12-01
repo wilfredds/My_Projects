@@ -25,6 +25,12 @@ DailyCheckIn mergeCheckIns(DailyCheckIn a, DailyCheckIn b) {
     return x.index >= y.index ? x : y;
   }
 
+  DateTime? later(DateTime? x, DateTime? y) {
+    if (x == null) return y;
+    if (y == null) return x;
+    return x.isAfter(y) ? x : y;
+  }
+
   // SleepQuality runs good -> poor, Soreness none -> aLot, PainLevel none ->
   // severe, Illness none -> wholeBody: a higher index is always worse.
   return DailyCheckIn(
@@ -35,6 +41,7 @@ DailyCheckIn mergeCheckIns(DailyCheckIn a, DailyCheckIn b) {
     painChangesMovement: a.painChangesMovement || b.painChangesMovement,
     illness: worse(a.illness, b.illness),
     warningSigns: {...a.warningSigns, ...b.warningSigns},
+    warningAt: later(a.warningAt, b.warningAt),
   );
 }
 
@@ -200,7 +207,9 @@ final class _Builder {
 
   // --- Day level ----------------------------------------------------------
 
-  PlanDay _planDay(CalendarDay day) {
+  /// [easierChoice] false gives the day as it would be without the rider's
+  /// "make today easier" tap: the session that tap steps down from.
+  PlanDay _planDay(CalendarDay day, {bool easierChoice = true}) {
     final week = _week(day.weekStart);
     final template = _template(day.weekStart);
     final limit = _Limit();
@@ -248,8 +257,8 @@ final class _Builder {
         final layout = _finalWeekType(day, raceDay);
         type = layout;
         minutes = switch (layout) {
-          SessionType.openers => 35,
-          SessionType.sharpener => 45,
+          SessionType.openers => minutes < 35 ? minutes : 35,
+          SessionType.sharpener => minutes < 45 ? minutes : 45,
           SessionType.rest => 0,
           SessionType.longRide ||
           SessionType.easyEndurance => minutes < 60 ? minutes : 60,
@@ -287,9 +296,18 @@ final class _Builder {
           limit.lower(SessionClass.rest);
           reasons.add(PlanReason.skipped);
         case DayChoiceKind.makeEasier:
-          limit.lower(_oneStepDown(type.sessionClass));
-          if (type.isQuality || type == SessionType.longRide) {
-            limit.minutes(round5(minutes * 0.75));
+          if (!easierChoice) continue;
+          // One step down from the session the rider is looking at, not
+          // from the one first planned: on a day sleep or heat has already
+          // turned easy, the tap must still do something.
+          final shown = _planDay(day, easierChoice: false).session;
+          if (shown == null) continue;
+          if (shown.type.isQuality || shown.type == SessionType.longRide) {
+            limit
+              ..lower(SessionClass.easy)
+              ..minutes(round5(shown.minutes * 0.75));
+          } else {
+            limit.lower(_oneStepDown(shown.type.sessionClass));
           }
           reasons.add(PlanReason.madeEasier);
         case DayChoiceKind.rideIndoors:
@@ -321,14 +339,40 @@ final class _Builder {
       );
     }
 
-    // 5. Weather for the planned (possibly already lowered) session.
+    // 5. Weather, in two passes over the same limits.
+    //
+    // First for the session as planned, before any check-in or choice
+    // lowered it. A shorter or easier ride can fit a cooler window and so
+    // escape a cap the planned ride gets; fixing the weather's limits from
+    // the planned ride means a worse check-in can never end in a longer or
+    // harder day. Only this pass's limits and reasons are kept.
+    final plannedReasons = <PlanReason>[];
+    if (type != SessionType.rest && limit.maxClass != SessionClass.rest) {
+      _weather(
+        day: day,
+        type: type,
+        minutes: _clampMinutes(type, minutes, _Limit()),
+        indoor: indoor,
+        atUsualTime: atUsualTime,
+        limit: limit,
+        reasons: plannedReasons,
+        notes: [],
+      );
+    }
+    // Then for the session that is left, which gives the window to show.
     var sessionType = _clampType(type, limit);
-    var sessionMinutes = _clampMinutes(sessionType, type, minutes, limit);
+    var sessionMinutes = _clampMinutes(
+      sessionType,
+      _sleepTrimmed(type, minutes, limit),
+      limit,
+    );
     RideWindow? window;
     var movedFromUsual = false;
     var oneRepFewer = false;
     var extraRest = 0;
+    List<PlanReason>? finalReasons;
     if (sessionType != SessionType.rest) {
+      finalReasons = [];
       final weather = _weather(
         day: day,
         type: sessionType,
@@ -336,7 +380,7 @@ final class _Builder {
         indoor: indoor,
         atUsualTime: atUsualTime,
         limit: limit,
-        reasons: reasons,
+        reasons: finalReasons,
         notes: notes,
       );
       window = weather.window;
@@ -345,8 +389,27 @@ final class _Builder {
       oneRepFewer = weather.oneRepFewer;
       extraRest = weather.extraRestSeconds;
       sessionType = _clampType(sessionType, limit);
-      sessionMinutes = _clampMinutes(sessionType, type, sessionMinutes, limit);
+      final capped = _clampMinutes(sessionType, sessionMinutes, limit);
+      // A cap shortened the ride: the window shown must be this ride's, not
+      // the longer one's. Same start; it can only be as hot or cooler.
+      final forecastDay = _usableForecastDay(day);
+      if (window != null &&
+          forecastDay != null &&
+          sessionType != SessionType.rest &&
+          window.start.add(Duration(minutes: capped)) != window.end) {
+        window =
+            describeWindow(
+              day: forecastDay,
+              start: window.start,
+              durationMinutes: capped,
+            ) ??
+            window;
+      }
+      sessionMinutes = capped;
     }
+    reasons.addAll(
+      _weatherReasons(planned: plannedReasons, shown: finalReasons),
+    );
 
     // 6. The final session.
     if (sessionType == SessionType.rest) {
@@ -486,8 +549,12 @@ final class _Builder {
 
   /// The layout of the final 7 days (docs/PLAN.md 6).
   SessionType _finalWeekType(CalendarDay day, CalendarDay raceDay) {
-    final riding = inputs.settings.ridingDays;
-    bool ridesOn(CalendarDay d) => riding.contains(d.weekday);
+    // A riding day is one the week's template rides on. When the weekly
+    // minutes are too few for every day the rider is free, the template
+    // rests some of them, and race week must not bring those back: a taper
+    // week is never bigger than a normal one.
+    bool ridesOn(CalendarDay d) =>
+        _template(d.weekStart).roles[d.weekday] != DayRole.rest;
     final minus1 = raceDay.addDays(-1);
     final minus2 = raceDay.addDays(-2);
     final openersDay = ridesOn(minus1)
@@ -503,6 +570,9 @@ final class _Builder {
     for (var back = 3; back <= 5; back++) {
       final candidate = raceDay.addDays(-back);
       if (!ridesOn(candidate)) continue;
+      // No hard session for a rider whose weeks have none (a starter, or a
+      // week of easing back in).
+      if (_week(candidate.weekStart).quality == 0) break;
       final tooSoon = races.any((r) {
         final d = CalendarDay.of(r.startsAt);
         return d.isBefore(raceDay) &&
@@ -639,23 +709,34 @@ final class _Builder {
 
   /// The first day of the warning sign still in force on [day], if any.
   CalendarDay? _medicalStopSince(CalendarDay day) {
-    final signs = <CalendarDay>[
+    final signs = <(CalendarDay, DateTime?)>[
       for (final c in checkIns.values)
-        if (c.medicalStop && !c.day.isAfter(day)) c.day,
+        if (c.medicalStop && !c.day.isAfter(day)) (c.day, c.warningAt),
       for (final d in inputs.debriefs.values)
         if (d.hasRedFlag && !CalendarDay.of(d.recordedAt).isAfter(day))
-          CalendarDay.of(d.recordedAt),
-    ]..sort();
-    for (final sign in signs) {
+          (CalendarDay.of(d.recordedAt), d.recordedAt),
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
+    for (final (signDay, signAt) in signs) {
       final cleared = inputs.clearances.any(
         (c) =>
             c.kind == ClearanceKind.warningSign &&
-            !c.day.isBefore(sign) &&
-            !c.day.isAfter(day),
+            !c.day.isAfter(day) &&
+            _clears(c, signDay, signAt),
       );
-      if (!cleared) return sign;
+      if (!cleared) return signDay;
     }
     return null;
+  }
+
+  /// A clearance covers what was reported before it, never after. On the
+  /// same day the times decide: a new warning sign in the evening is not
+  /// covered by the check-up the rider had at noon. A record with no time
+  /// (from before times were kept) counts as reported first.
+  bool _clears(Clearance clearance, CalendarDay signDay, DateTime? signAt) {
+    if (clearance.day.isBefore(signDay)) return false;
+    if (clearance.day.isAfter(signDay)) return true;
+    final clearedAt = clearance.at;
+    return clearedAt == null || signAt == null || !clearedAt.isBefore(signAt);
   }
 
   bool _medicalStopOn(CalendarDay day) => _medicalStopSince(day) != null;
@@ -669,17 +750,26 @@ final class _Builder {
   );
 
   bool _painStopOn(CalendarDay day) {
-    // The latest check-in on or before [day] that answered the pain
-    // question decides: a stop stays until one shows no or mild pain and
-    // normal movement.
+    // Moderate pain that changes movement starts a stop. Only a later
+    // check-in showing no or mild pain and normal movement ends it: one
+    // that still says "moderate" does not, even with movement back to
+    // normal.
     final answered =
         checkIns.values
             .where((c) => !c.day.isAfter(day) && c.pain != null)
             .toList()
           ..sort((a, b) => a.day.compareTo(b.day));
-    if (answered.isEmpty) return false;
-    final last = answered.last;
-    return last.pain == PainLevel.moderate && last.painChangesMovement;
+    var stopped = false;
+    for (final c in answered) {
+      if (c.pain == PainLevel.moderate && c.painChangesMovement) {
+        stopped = true;
+      } else if (stopped &&
+          !c.painChangesMovement &&
+          (c.pain == PainLevel.none || c.pain == PainLevel.mild)) {
+        stopped = false;
+      }
+    }
+    return stopped;
   }
 
   bool _illOn(CalendarDay day) {
@@ -739,10 +829,17 @@ final class _Builder {
       reasons.add(PlanReason.ill);
       return;
     }
-    final returnDay = _illnessReturnDay(day.addDays(-1));
+    final returnDay = _illnessReturnDay(day);
     if (returnDay != null) {
       final after = returnDay.daysUntil(day);
-      if (after == 1) {
+      if (after == 0) {
+        // The day the rider first says "well" is still a rest day: riding
+        // starts again the day after.
+        limit
+          ..lower(SessionClass.rest)
+          ..routine(Routine.mobility);
+        reasons.add(PlanReason.returnAfterIllness);
+      } else if (after == 1) {
         limit
           ..lower(SessionClass.recovery)
           ..minutes(30);
@@ -755,16 +852,22 @@ final class _Builder {
       }
     }
 
+    // What the rider reports in a day's own check-in lowers what is left of
+    // that day exactly as it lowers the next: someone who reports pain in
+    // the morning must not be shown intervals for the afternoon.
+    final own = checkIns[day];
     final yesterday = checkIns[day.addDays(-1)];
     final twoDaysAgo = checkIns[day.addDays(-2)];
-    if (yesterday?.pain == PainLevel.moderate) {
+    if (yesterday?.pain == PainLevel.moderate ||
+        own?.pain == PainLevel.moderate) {
       limit
         ..lower(SessionClass.recovery)
         ..minutes(30)
         ..noStrides()
         ..routine(Routine.mobility);
       reasons.add(PlanReason.painYesterday);
-    } else if (yesterday?.pain == PainLevel.mild) {
+    } else if (yesterday?.pain == PainLevel.mild ||
+        own?.pain == PainLevel.mild) {
       limit
         ..lower(SessionClass.easy)
         ..minutes(60)
@@ -783,7 +886,8 @@ final class _Builder {
         ..noStrides();
       reasons.add(PlanReason.painRecurring);
     }
-    if (yesterday?.illness == Illness.mildAboveNeck) {
+    if (yesterday?.illness == Illness.mildAboveNeck ||
+        own?.illness == Illness.mildAboveNeck) {
       limit
         ..lower(SessionClass.easy)
         ..minutes(60)
@@ -799,7 +903,7 @@ final class _Builder {
     }
 
     // Sleep: the night before [day], and the one before that.
-    final lastNight = checkIns[day]?.sleep;
+    final lastNight = own?.sleep;
     final nightBefore = yesterday?.sleep;
     if (lastNight == SleepQuality.poor && nightBefore == SleepQuality.poor) {
       limit
@@ -813,7 +917,8 @@ final class _Builder {
         ..noStrides();
       reasons.add(PlanReason.poorSleep);
     }
-    if (yesterday?.soreness == Soreness.aLot) {
+    if (yesterday?.soreness == Soreness.aLot ||
+        own?.soreness == Soreness.aLot) {
       limit
         ..lower(SessionClass.recovery)
         ..minutes(45)
@@ -994,13 +1099,22 @@ final class _Builder {
     // shortened the ride, keeps "more data never makes a day harder" true.
     if (chosen.heatRisk.index >= HeatRisk.danger.index &&
         minutes > shortHotRideMinutes) {
+      final shortWindows = daylightWindows(
+        day: forecastDay,
+        durationMinutes: shortHotRideMinutes,
+        notBefore: day == today ? inputs.now : null,
+        stepMinutes: 30,
+      );
+      // "Ride at my usual time" holds for the short ride too.
       final short = bestWindow(
-        windows: daylightWindows(
-          day: forecastDay,
-          durationMinutes: shortHotRideMinutes,
-          notBefore: day == today ? inputs.now : null,
-          stepMinutes: 30,
-        ),
+        windows: atUsualTime && slot != null
+            ? [
+                for (final w in shortWindows)
+                  if (w.start.hour >= slot.startHour &&
+                      w.start.hour < slot.endHour)
+                    w,
+              ]
+            : shortWindows,
         preferredStart: preferred,
       );
       if (short != null && short.heatRisk.index < chosen.heatRisk.index) {
@@ -1131,46 +1245,88 @@ final class _Builder {
 
   // --- Clamping -------------------------------------------------------------
 
+  static const Set<PlanReason> _heatCategoryReasons = {
+    PlanReason.heatExtremeDanger,
+    PlanReason.heatDanger,
+    PlanReason.heatExtremeCaution,
+  };
+
+  /// What describes a window rather than explains a limit.
+  static const Set<PlanReason> _windowReasons = {
+    PlanReason.windowMoved,
+    PlanReason.noWindowLeft,
+    PlanReason.noForecast,
+    PlanReason.staleForecast,
+  };
+
+  /// The weather reasons to show, from the two passes. [shown] is null when
+  /// the planned ride's weather left no session to find a window for.
+  ///
+  /// The window on the card is the final ride's, so what describes a window
+  /// comes from that pass. The heat category too, when that pass has one;
+  /// otherwise the planned ride's stays, because it is why the ride was
+  /// moved out of the heat. Reasons that explain a limit (rain, storms, not
+  /// used to the heat) come from both.
+  List<PlanReason> _weatherReasons({
+    required List<PlanReason> planned,
+    required List<PlanReason>? shown,
+  }) {
+    if (shown == null) {
+      return [
+        for (final r in planned)
+          if (r != PlanReason.windowMoved) r,
+      ];
+    }
+    final shownHasCategory = shown.any(_heatCategoryReasons.contains);
+    return [
+      ...shown,
+      for (final r in planned)
+        if (!_windowReasons.contains(r) &&
+            !(shownHasCategory && _heatCategoryReasons.contains(r)))
+          r,
+    ];
+  }
+
   SessionType _clampType(SessionType type, _Limit limit) {
     if (type == SessionType.rest) return type;
+    // A long ride capped below its shortest length is just an easy ride.
+    final planned =
+        type == SessionType.longRide &&
+            (limit.maxMinutes ?? 300) < typeBounds(SessionType.longRide).min
+        ? SessionType.easyEndurance
+        : type;
     final max = limit.maxClass;
-    if (type.sessionClass.index <= max.index) {
+    if (planned.sessionClass.index <= max.index) {
       // Openers and the sharpener keep their type; strides limits shape them.
-      return type;
+      return planned;
     }
     return switch (max) {
       SessionClass.rest => SessionType.rest,
       SessionClass.recovery => SessionType.recoverySpin,
-      SessionClass.easy =>
-        type == SessionType.longRide &&
-                (limit.maxMinutes ?? 300) >=
-                    typeBounds(SessionType.longRide).min
-            ? SessionType.longRide
-            : SessionType.easyEndurance,
+      SessionClass.easy => SessionType.easyEndurance,
       SessionClass.moderate => SessionType.tempo,
-      SessionClass.hard => type,
+      SessionClass.hard => planned,
     };
   }
 
-  int _clampMinutes(
-    SessionType type,
-    SessionType planned,
-    int minutes,
-    _Limit limit,
-  ) {
+  /// The poor-sleep trim (docs/PLAN.md 7.1): quality at 75%, an hour at
+  /// most; the long ride at 80%. Applied once, to the planned minutes.
+  int _sleepTrimmed(SessionType planned, int minutes, _Limit limit) {
+    if (!limit.sleepTrimmed) return minutes;
+    if (planned.isQuality) {
+      final trimmed = round5(minutes * 0.75);
+      return trimmed > 60 ? 60 : trimmed;
+    }
+    if (planned == SessionType.longRide) return round5(minutes * 0.8);
+    return minutes;
+  }
+
+  /// [minutes] within [type]'s bounds and the limit's cap. [type] must
+  /// already be clamped ([_clampType]).
+  int _clampMinutes(SessionType type, int minutes, _Limit limit) {
     if (type == SessionType.rest) return 0;
-    if (type == SessionType.longRide &&
-        (limit.maxMinutes ?? 300) < typeBounds(SessionType.longRide).min) {
-      return _clampMinutes(SessionType.easyEndurance, planned, minutes, limit);
-    }
     var m = minutes;
-    if (limit.sleepTrimmed && planned.isQuality) m = round5(m * 0.75);
-    if (limit.sleepTrimmed && planned == SessionType.longRide) {
-      m = round5(m * 0.8);
-    }
-    if (limit.sleepTrimmed && planned.isQuality && m > 60) m = 60;
     final cap = limit.maxMinutes;
-    if (cap != null && m > cap) m = cap;
     final bounds = typeBounds(type);
     if (m > bounds.max) m = bounds.max;
     if (m < bounds.min) m = bounds.min;
@@ -1226,19 +1382,18 @@ final class _Builder {
     final fromRole = template.roles[from.weekday]!;
     if (!isKeyRole(fromRole)) return false;
     if (template.roles[to.weekday] != DayRole.easy) return false;
-    // Key days stay 2 or more apart after the swap.
+    // Key days stay 2 or more apart after the swap, by date: the day
+    // before and the day after the new key day, in whichever week they
+    // fall, must not be key days themselves.
     final roles = {...template.roles}
       ..[to.weekday] = fromRole
       ..[from.weekday] = DayRole.easy;
-    final keys = [
-      for (var d = 1; d <= 7; d++)
-        if (isKeyRole(roles[d]!)) d,
-    ];
-    for (final a in keys) {
-      for (final b in keys) {
-        if (a < b && (b - a) < 2) return false;
-      }
-    }
+    bool keyOn(CalendarDay d) => isKeyRole(
+      d.weekStart == to.weekStart
+          ? roles[d.weekday]!
+          : _template(d.weekStart).roles[d.weekday]!,
+    );
+    if (keyOn(to.addDays(-1)) || keyOn(to.addDays(1))) return false;
     // Not within 2 days of a race.
     if (races.any((r) {
       final d = CalendarDay.of(r.startsAt);

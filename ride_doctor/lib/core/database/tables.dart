@@ -190,6 +190,10 @@ class DailyCheckIns extends Table with Audited {
 
   /// WarningSign names, comma-separated; empty for none.
   TextColumn get warningSigns => text().withDefault(const Constant(''))();
+
+  /// When a warning sign or severe pain was last reported (schema 4). It
+  /// orders the report against a clearance given the same day.
+  DateTimeColumn get warningAt => dateTime().nullable()();
 }
 
 /// One row: the rider's Plan setup answers.

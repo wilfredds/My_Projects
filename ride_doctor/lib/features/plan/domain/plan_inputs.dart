@@ -224,6 +224,7 @@ final class DailyCheckIn {
     this.painChangesMovement = false,
     this.illness,
     this.warningSigns = const {},
+    this.warningAt,
   });
 
   final CalendarDay day;
@@ -240,8 +241,48 @@ final class DailyCheckIn {
 
   bool get anyPain => pain != null && pain != PainLevel.none;
 
+  /// When the warning signs or severe pain here were last reported. It
+  /// orders them against a clearance given the same day: a professional's
+  /// check covers what was reported before it, never what comes after.
+  /// Null in records from before this was kept; those count as reported
+  /// first.
+  final DateTime? warningAt;
+
   /// A warning sign, or pain the rider calls severe.
   bool get medicalStop => warningSigns.isNotEmpty || pain == PainLevel.severe;
+
+  /// This check-in ready to be saved over [stored], the day's earlier
+  /// record, at [now].
+  ///
+  /// [warningAt] moves to [now] when this reports something [stored] did
+  /// not - a new warning sign, or pain newly called severe - or when
+  /// [affirmed]: the rider has just said "yes" to the warning-sign question
+  /// or used "Something feels wrong?". Otherwise the earlier time is kept,
+  /// so saving the day again (the "slept badly" tap, a corrected ride) does
+  /// not re-open a stop that has since been cleared.
+  DailyCheckIn stamped({
+    required DateTime now,
+    DailyCheckIn? stored,
+    bool affirmed = false,
+  }) {
+    DailyCheckIn at(DateTime? time) => DailyCheckIn(
+      day: day,
+      sleep: sleep,
+      soreness: soreness,
+      pain: pain,
+      painChangesMovement: painChangesMovement,
+      illness: illness,
+      warningSigns: warningSigns,
+      warningAt: time,
+    );
+    if (!medicalStop) return at(null);
+    final newSign = warningSigns
+        .difference(stored?.warningSigns ?? const {})
+        .isNotEmpty;
+    final newlySevere =
+        pain == PainLevel.severe && stored?.pain != PainLevel.severe;
+    return at(affirmed || newSign || newlySevere ? now : stored?.warningAt);
+  }
 }
 
 /// Something the rider chose for one day (docs/PLAN.md 7.6).
@@ -270,10 +311,14 @@ enum ClearanceKind {
 
 @immutable
 final class Clearance {
-  const new({required this.kind, required this.day});
+  const new({required this.kind, required this.day, this.at});
 
   final ClearanceKind kind;
   final CalendarDay day;
+
+  /// The moment it was given, to order it against a warning sign reported
+  /// the same day ([DailyCheckIn.warningAt]). Null counts as given last.
+  final DateTime? at;
 }
 
 /// Everything the plan is a function of.

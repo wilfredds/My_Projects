@@ -106,6 +106,7 @@ final class DriftPlanRepository implements PlanRepository {
         for (final name in row.warningSigns.split(','))
           ?enumFromName(WarningSign.values, name),
       },
+      warningAt: row.warningAt,
     );
   }
 
@@ -128,6 +129,7 @@ final class DriftPlanRepository implements PlanRepository {
             painChangesMovement: Value(checkIn.painChangesMovement),
             illness: Value(checkIn.illness?.name),
             warningSigns: Value(signs),
+            warningAt: Value(checkIn.warningAt),
           ),
           onConflict: DoUpdate(
             (old) => DailyCheckInsCompanion(
@@ -138,6 +140,7 @@ final class DriftPlanRepository implements PlanRepository {
               painChangesMovement: Value(checkIn.painChangesMovement),
               illness: Value(checkIn.illness?.name),
               warningSigns: Value(signs),
+              warningAt: Value(checkIn.warningAt),
             ),
             target: [_db.dailyCheckIns.day],
           ),
@@ -262,7 +265,7 @@ final class DriftPlanRepository implements PlanRepository {
           for (final row in rows)
             if ((enumFromName(ClearanceKind.values, row.kind), _day(row.day))
                 case (final kind?, final day?))
-              Clearance(kind: kind, day: day),
+              Clearance(kind: kind, day: day, at: row.createdAt),
         ],
       );
 
