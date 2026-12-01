@@ -320,12 +320,15 @@ final class _Builder {
     }
 
     // Stops end the day here: no session, no weather.
+    // A stop day says only why it is a stop: "race week: a few sharp
+    // efforts" or "welcome back after your check-up" has no place beside
+    // "seek medical care" or "get this pain checked".
     if (limit.medicalStop) {
       return PlanDay(
         day: day,
         kind: DayKind.medicalStop,
         routine: Routine.none,
-        reasons: _ordered(reasons),
+        reasons: const [PlanReason.medicalStop],
         provisional: _provisional(day),
       );
     }
@@ -334,7 +337,7 @@ final class _Builder {
         day: day,
         kind: limit.painStop ? DayKind.painStop : DayKind.ill,
         routine: Routine.none,
-        reasons: _ordered(reasons),
+        reasons: [if (limit.painStop) PlanReason.painStop else PlanReason.ill],
         provisional: _provisional(day),
       );
     }
@@ -646,17 +649,36 @@ final class _Builder {
   }
 
   PlanDay _raceDay(CalendarDay day, RaceEvent race) {
-    final advice = <RaceAdvice>[];
-    final reasons = <PlanReason>[PlanReason.raceDay];
     final checkIn = checkIns[day];
     if (_medicalStopOn(day) || (checkIn?.medicalStop ?? false)) {
-      advice.add(RaceAdvice.doNotRaceSeekCare);
+      // Only the stop. No race text and no "race only if..." advice may
+      // stand beside "seek medical care".
+      return PlanDay(
+        day: day,
+        kind: DayKind.medicalStop,
+        routine: Routine.none,
+        reasons: const [PlanReason.medicalStop],
+        raceId: race.id,
+        raceAdvice: const [RaceAdvice.doNotRaceSeekCare],
+        provisional: _provisional(day),
+      );
     }
-    final yesterday = checkIns[day.addDays(-1)];
-    if (_painStopOn(day) || (yesterday?.pain == PainLevel.moderate)) {
+    // The race is the rider's own entry and is never removed (docs/PLAN.md
+    // 6), but a pain stop or an illness still leads the card.
+    final advice = <RaceAdvice>[];
+    final reasons = <PlanReason>[PlanReason.raceDay];
+    final painStop = _painStopOn(day);
+    if (painStop) reasons.add(PlanReason.painStop);
+    if (painStop ||
+        _moderateOrWorse(checkIn?.pain) ||
+        _moderateOrWorse(checkIns[day.addDays(-1)]?.pain)) {
       advice.add(RaceAdvice.adviseNotRacingPain);
     }
-    if (_illOn(day)) advice.add(RaceAdvice.noRacingWithFever);
+    if (_illOn(day)) {
+      reasons.add(PlanReason.ill);
+      advice.add(RaceAdvice.noRacingWithFever);
+    }
+    final advisedAgainst = advice.isNotEmpty;
     final forecastDay = _usableForecastDay(day);
     if (forecastDay != null) {
       final start = race.startsAt;
@@ -669,33 +691,33 @@ final class _Builder {
         if (window.thunderstorm) advice.add(RaceAdvice.thunderFollowOrganiser);
         if (window.heatRisk == HeatRisk.extremeDanger) {
           advice.add(RaceAdvice.adviseNotStartingHeat);
-        } else if (window.heatRisk == HeatRisk.danger) {
+        } else if (window.heatRisk == HeatRisk.danger && !advisedAgainst) {
+          // "Race only if you are used to this heat" reads as a go-ahead:
+          // not next to advice against racing at all.
           advice.add(RaceAdvice.dangerHeatOnlyIfUsedToIt);
         }
       }
     }
     if (advice.isNotEmpty) reasons.add(PlanReason.raceAdvice);
-    final medical = advice.contains(RaceAdvice.doNotRaceSeekCare);
     return PlanDay(
       day: day,
-      kind: medical ? DayKind.medicalStop : DayKind.race,
-      session: medical
-          ? null
-          : buildSession(SessionType.race, _expectedRaceMinutes(race)),
+      kind: DayKind.race,
+      session: buildSession(SessionType.race, _expectedRaceMinutes(race)),
       routine: Routine.none,
-      reasons: medical ? [PlanReason.medicalStop, ...reasons] : reasons,
+      reasons: _ordered(reasons),
       raceId: race.id,
       raceAdvice: advice,
-      notes: medical
-          ? const []
-          : _rankedNotes([
-              SessionNote.heatWarningSigns,
-              SessionNote.drink,
-              if (_expectedRaceMinutes(race) >= 60) SessionNote.fuel,
-            ]),
+      notes: _rankedNotes([
+        SessionNote.heatWarningSigns,
+        SessionNote.drink,
+        if (_expectedRaceMinutes(race) >= 60) SessionNote.fuel,
+      ]),
       provisional: _provisional(day),
     );
   }
+
+  static bool _moderateOrWorse(PainLevel? pain) =>
+      pain == PainLevel.moderate || pain == PainLevel.severe;
 
   // --- Check-in rules (docs/PLAN.md 7.1) ----------------------------------
 
@@ -816,7 +838,9 @@ final class _Builder {
       return;
     }
     if (_recentlyCleared(day)) {
-      limit.lower(SessionClass.easy);
+      limit
+        ..lower(SessionClass.easy)
+        ..noStrides();
       reasons.add(PlanReason.medicalCleared);
     }
     if (_painStopOn(day)) {
@@ -842,12 +866,14 @@ final class _Builder {
       } else if (after == 1) {
         limit
           ..lower(SessionClass.recovery)
-          ..minutes(30);
+          ..minutes(30)
+          ..noStrides();
         reasons.add(PlanReason.returnAfterIllness);
       } else if (after == 2) {
         limit
           ..lower(SessionClass.easy)
-          ..minutes(60);
+          ..minutes(60)
+          ..noStrides();
         reasons.add(PlanReason.returnAfterIllness);
       }
     }
@@ -858,8 +884,9 @@ final class _Builder {
     final own = checkIns[day];
     final yesterday = checkIns[day.addDays(-1)];
     final twoDaysAgo = checkIns[day.addDays(-2)];
-    if (yesterday?.pain == PainLevel.moderate ||
-        own?.pain == PainLevel.moderate) {
+    // Severe pain is a medical stop first; once a professional has cleared
+    // it, it still counts as at least moderate here.
+    if (_moderateOrWorse(yesterday?.pain) || _moderateOrWorse(own?.pain)) {
       limit
         ..lower(SessionClass.recovery)
         ..minutes(30)
@@ -874,8 +901,10 @@ final class _Builder {
         ..noStrides();
       reasons.add(PlanReason.painYesterday);
     }
-    if (twoDaysAgo?.pain == PainLevel.moderate) {
-      limit.lower(SessionClass.easy);
+    if (_moderateOrWorse(twoDaysAgo?.pain)) {
+      limit
+        ..lower(SessionClass.easy)
+        ..noStrides();
       if (!reasons.contains(PlanReason.painYesterday)) {
         reasons.add(PlanReason.painYesterday);
       }
@@ -1053,13 +1082,34 @@ final class _Builder {
     if (windows.isEmpty) {
       // Today: no time left in daylight. Later days: the forecast does not
       // cover the whole of a ride.
-      if (day == today) {
-        reasons.add(PlanReason.noWindowLeft);
-      } else {
+      if (day != today) {
         reasons.add(PlanReason.noForecast);
         if (!indoor && keySession) notes.add(SessionNote.rideBeforeTen);
+        return _Weather(indoor: indoor);
       }
-      return _Weather(indoor: indoor);
+      reasons.add(PlanReason.noWindowLeft);
+      // The whole ride no longer fits, but what is left of the day still
+      // has a heat category, and the rider may go out for part of it. The
+      // coolest 20 minutes left decide: if even those are Extreme Danger
+      // the card must not show a ride as if the heat were unknown.
+      final left = daylightWindows(
+        day: forecastDay,
+        durationMinutes: 20,
+        notBefore: inputs.now,
+        stepMinutes: 30,
+      );
+      if (left.isEmpty) return _Weather(indoor: indoor);
+      return _heatRules(
+        window: null,
+        type: type,
+        indoor: indoor,
+        coolRoom: coolRoom,
+        limit: limit,
+        reasons: reasons,
+        notes: notes,
+        moved: false,
+        fallbackRisk: _coolestCategory(left),
+      );
     }
     final threshold = keySession ? HeatRisk.extremeCaution : HeatRisk.danger;
     final usual = bestWindow(windows: inSlot, preferredStart: preferred);
@@ -1097,6 +1147,7 @@ final class _Builder {
     // cooler window (dawn is often a category cooler for 45 minutes than
     // for 90). Doing this here, not only when a check-in has already
     // shortened the ride, keeps "more data never makes a day harder" true.
+    var pool = windows;
     if (chosen.heatRisk.index >= HeatRisk.danger.index &&
         minutes > shortHotRideMinutes) {
       final shortWindows = daylightWindows(
@@ -1119,14 +1170,34 @@ final class _Builder {
       );
       if (short != null && short.heatRisk.index < chosen.heatRisk.index) {
         chosen = short;
+        pool = shortWindows;
         moved =
             slot != null &&
             !(short.start.hour >= slot.startHour &&
                 short.start.hour < slot.endHour);
         limit
           ..lower(SessionClass.easy)
-          ..minutes(shortHotRideMinutes);
+          ..minutes(shortHotRideMinutes)
+          ..noStrides();
       }
+    }
+    // At Danger or hotter, "best time" means the coolest time, not the one
+    // nearest the usual slot: dawn and mid-afternoon can share a category
+    // and be five degrees of heat index apart.
+    if (!atUsualTime && chosen.heatRisk.index >= HeatRisk.danger.index) {
+      var coolest = chosen;
+      for (final w in pool) {
+        if (!w.thunderstorm &&
+            w.heatRisk == coolest.heatRisk &&
+            w.maxHeatIndexC < coolest.maxHeatIndexC) {
+          coolest = w;
+        }
+      }
+      chosen = coolest;
+      moved =
+          slot != null &&
+          !(coolest.start.hour >= slot.startHour &&
+              coolest.start.hour < slot.endHour);
     }
     if (moved) reasons.add(PlanReason.windowMoved);
     return _heatRules(
@@ -1178,7 +1249,8 @@ final class _Builder {
         } else {
           limit
             ..lower(SessionClass.easy)
-            ..minutes(shortHotRideMinutes);
+            ..minutes(shortHotRideMinutes)
+            ..noStrides();
         }
       case HeatRisk.extremeCaution:
         reasons.add(PlanReason.heatExtremeCaution);
@@ -1206,7 +1278,9 @@ final class _Builder {
       if (window.rain == RainLevel.likely) {
         reasons.add(PlanReason.rainLikely);
         limit.noStrides();
-        if (type == SessionType.skills) limit.lower(SessionClass.easy);
+        // The skills ride is an easy ride already; what must go is its
+        // cornering and braking practice.
+        if (type == SessionType.skills) limit.noDrills();
         if (type.isQuality) {
           if (inputs.settings.hasTrainer) {
             goIndoor = true;
@@ -1290,9 +1364,12 @@ final class _Builder {
   SessionType _clampType(SessionType type, _Limit limit) {
     if (type == SessionType.rest) return type;
     // A long ride capped below its shortest length is just an easy ride.
+    // And a skills ride without its drills is one too.
     final planned =
-        type == SessionType.longRide &&
-            (limit.maxMinutes ?? 300) < typeBounds(SessionType.longRide).min
+        (type == SessionType.longRide &&
+                (limit.maxMinutes ?? 300) <
+                    typeBounds(SessionType.longRide).min) ||
+            (type == SessionType.skills && !limit.drills)
         ? SessionType.easyEndurance
         : type;
     final max = limit.maxClass;
@@ -1531,6 +1608,7 @@ final class _Limit {
   int? maxMinutes;
   int maxEffort = maxPlannedEffort;
   bool strides = true;
+  bool drills = true;
   Routine maxRoutine = Routine.strength;
   bool medicalStop = false;
   bool painStop = false;
@@ -1551,6 +1629,8 @@ final class _Limit {
   }
 
   void noStrides() => strides = false;
+
+  void noDrills() => drills = false;
 
   void sleepTrim() => sleepTrimmed = true;
 

@@ -226,6 +226,95 @@ void main() {
       },
     );
 
+    test('late in the day the heat still counts, though the ride no longer '
+        'fits', () {
+      // Sunday's long ride needs more daylight than is left at 16:10, and
+      // every hour left is Extreme Danger. The card must not show the ride
+      // as if the heat were unknown.
+      final sunday = monday.addDays(6);
+      final scorching = forecastFor([
+        caviteDay(sunday, extraHeat: 12),
+      ], fetchedAt: sunday.at(15));
+      final early = buildPlan(
+        inputsFor(now: sunday.at(15, 10), forecast: scorching),
+      );
+      final late = buildPlan(
+        inputsFor(now: sunday.at(16, 10), forecast: scorching),
+      );
+      expect(early.today.kind, DayKind.rest);
+      expect(late.today.kind, DayKind.rest);
+      expect(late.today.session, isNull);
+      expect(
+        late.today.reasons,
+        containsAll([PlanReason.noWindowLeft, PlanReason.heatExtremeDanger]),
+      );
+    });
+
+    test('in Danger all day, the best time is the coolest, not the usual', () {
+      // Heat index about 46 at dawn and 49 mid-afternoon: one category,
+      // three degrees apart.
+      final thursday = monday.addDays(3);
+      DayWeather dangerAllDay(CalendarDay day) => DayWeather(
+        day: day,
+        sunrise: day.at(6, 5),
+        sunset: day.at(17, 30),
+        hours: [
+          for (var h = 0; h < 24; h++)
+            HourWeather(
+              time: day.at(h),
+              temperatureC: 33 + 1.6 * (1 - (h - 14).abs() / 14),
+              humidityPercent: 70,
+              rainChancePercent: 10,
+              weatherCode: 1,
+              uvIndex: 5,
+              gustKmh: 10,
+            ),
+        ],
+      );
+      PlanDay todayFor(TimeSlot? slot) => buildPlan(
+        inputsFor(
+          now: thursday.at(5),
+          settings: settingsFor(usualSlot: slot),
+          forecast: forecastFor([
+            dangerAllDay(thursday),
+          ], fetchedAt: thursday.at(4)),
+        ),
+      ).today;
+      final noSlot = todayFor(null);
+      final afternoon = todayFor(TimeSlot.afternoon);
+      expect(noSlot.window!.heatRisk, HeatRisk.danger);
+      expect(noSlot.window!.start, thursday.at(6, 30));
+      expect(afternoon.window!.heatRisk, HeatRisk.danger);
+      expect(afternoon.window!.start, thursday.at(6, 30));
+      expect(afternoon.windowMovedFromUsual, isTrue);
+    });
+
+    test('rain likely: the skills ride loses its cornering practice', () {
+      final tuesday = monday.addDays(1);
+      PlanDay todayWith({required double rainChance}) => buildPlan(
+        inputsFor(
+          now: tuesday.at(5),
+          forecast: forecastFor([
+            caviteDay(
+              tuesday,
+              rain: {for (var h = 0; h < 24; h++) h: rainChance},
+            ),
+          ], fetchedAt: tuesday.at(4)),
+        ),
+      ).today;
+      final dry = todayWith(rainChance: 10).session!;
+      expect(dry.type, SessionType.skills);
+      expect(dry.steps.map((s) => s.kind), contains(StepKind.drills));
+      final wet = todayWith(rainChance: 90);
+      expect(wet.reasons, contains(PlanReason.rainLikely));
+      expect(wet.session!.type, SessionType.easyEndurance);
+      expect(
+        wet.session!.steps.map((s) => s.kind),
+        isNot(contains(StepKind.drills)),
+      );
+      expect(wet.session!.minutes, lessThanOrEqualTo(dry.minutes));
+    });
+
     test('extreme danger: no outdoor riding; a cooled trainer room helps', () {
       final hot = buildPlan(inputsFor(forecast: caviteWeek(extraHeat: 8)));
       expect(dayOf(hot, 4).session, isNull);
@@ -565,6 +654,81 @@ void main() {
       expect(none.warningAt, isNull);
     });
 
+    test('a stop day says only why it is a stop', () {
+      // Swelling on Wednesday, cleared this morning - but Wednesday's pain
+      // also changed how the rider moves. The card is the pain stop's:
+      // "welcome back after your check-up" has no place on it.
+      final plan = buildPlan(
+        onThursday(
+          checkIns: [
+            DailyCheckIn(
+              day: wednesday,
+              pain: PainLevel.moderate,
+              painChangesMovement: true,
+              warningSigns: const {WarningSign.swelling},
+            ),
+          ],
+          clearances: [
+            Clearance(kind: ClearanceKind.warningSign, day: thursday),
+          ],
+        ),
+      );
+      expect(plan.today.kind, DayKind.painStop);
+      expect(plan.today.reasons, [PlanReason.painStop]);
+    });
+
+    test('severe pain, once cleared, still counts as at least moderate', () {
+      final plan = buildPlan(
+        onThursday(
+          checkIns: [DailyCheckIn(day: wednesday, pain: PainLevel.severe)],
+          clearances: [
+            Clearance(kind: ClearanceKind.warningSign, day: thursday),
+          ],
+        ),
+      );
+      final today = plan.today;
+      expect(today.kind, DayKind.training);
+      expect(today.session!.sessionClass, SessionClass.recovery);
+      expect(today.session!.minutes, lessThanOrEqualTo(30));
+      expect(today.reasons, contains(PlanReason.painYesterday));
+    });
+
+    test('no strides the days after a check-up or an illness', () {
+      // Tuesday is the skills ride, with strides at effort 6-7.
+      final tuesday = monday.addDays(1);
+      PlanDay tuesdayWith({
+        List<DailyCheckIn> checkIns = const [],
+        List<Clearance> clearances = const [],
+      }) => buildPlan(
+        inputsFor(
+          now: tuesday.at(5),
+          checkIns: checkIns,
+          clearances: clearances,
+        ),
+      ).today;
+      expect(tuesdayWith().session!.peakEffort, greaterThanOrEqualTo(6));
+
+      final cleared = tuesdayWith(
+        checkIns: [
+          DailyCheckIn(
+            day: monday,
+            warningSigns: const {WarningSign.dizziness},
+          ),
+        ],
+        clearances: [Clearance(kind: ClearanceKind.warningSign, day: monday)],
+      );
+      expect(cleared.reasons, contains(PlanReason.medicalCleared));
+      expect(cleared.session!.peakEffort, lessThanOrEqualTo(3));
+
+      final afterPain = tuesdayWith(
+        checkIns: [
+          DailyCheckIn(day: monday.addDays(-1), pain: PainLevel.moderate),
+          DailyCheckIn(day: monday, pain: PainLevel.none),
+        ],
+      );
+      expect(afterPain.session!.peakEffort, lessThanOrEqualTo(3));
+    });
+
     test('severe pain is treated as a warning sign', () {
       final plan = buildPlan(
         onThursday(
@@ -876,6 +1040,90 @@ void main() {
       expect(plan.today.kind, DayKind.medicalStop);
       expect(plan.today.raceAdvice, contains(RaceAdvice.doNotRaceSeekCare));
       expect(plan.today.session, isNull);
+    });
+
+    DayWeather raceDayHeat(double extraHeat) =>
+        caviteDay(raceDay, extraHeat: extraHeat);
+
+    test('nothing stands beside "seek medical care" on race day', () {
+      // Pain the day before, a warning sign this morning, Danger heat at
+      // the start: only the stop is said. No "if you start..." and no
+      // "race only if you are used to this heat".
+      final plan = buildPlan(
+        PlanInputs(
+          now: raceDay.at(5),
+          profile: france,
+          settings: settingsFor(startedOn: monday.addDays(-35)),
+          races: [race],
+          checkIns: [
+            DailyCheckIn(day: raceDay.addDays(-1), pain: PainLevel.moderate),
+            DailyCheckIn(
+              day: raceDay,
+              warningSigns: const {WarningSign.palpitations},
+            ),
+          ],
+          forecast: forecastFor([raceDayHeat(8)], fetchedAt: raceDay.at(4)),
+          forecastFreshness: ForecastFreshness.fresh,
+        ),
+      );
+      expect(plan.today.kind, DayKind.medicalStop);
+      expect(plan.today.raceAdvice, [RaceAdvice.doNotRaceSeekCare]);
+      expect(plan.today.reasons, [PlanReason.medicalStop]);
+      expect(plan.today.notes, isEmpty);
+    });
+
+    test('a fever on race day leads the card; no go-ahead heat advice', () {
+      DailyPlan planWith({required bool ill}) => buildPlan(
+        PlanInputs(
+          now: raceDay.at(5),
+          profile: france,
+          settings: settingsFor(startedOn: monday.addDays(-35)),
+          races: [race],
+          checkIns: [
+            if (ill)
+              DailyCheckIn(
+                day: raceDay.addDays(-1),
+                illness: Illness.wholeBody,
+              ),
+          ],
+          // Danger at the 06:30 start.
+          forecast: forecastFor([raceDayHeat(4.5)], fetchedAt: raceDay.at(4)),
+          forecastFreshness: ForecastFreshness.fresh,
+        ),
+      );
+      final well = planWith(ill: false).today;
+      expect(well.raceAdvice, [RaceAdvice.dangerHeatOnlyIfUsedToIt]);
+      expect(well.reasons.first, PlanReason.raceDay);
+
+      final ill = planWith(ill: true).today;
+      // The race is the rider's own entry and stays on the card...
+      expect(ill.kind, DayKind.race);
+      // ...but the illness is the headline, and nothing reads as "go".
+      expect(ill.reasons.first, PlanReason.ill);
+      expect(ill.raceAdvice, [RaceAdvice.noRacingWithFever]);
+    });
+
+    test('openers lose their hard efforts in Danger heat', () {
+      final saturday = raceDay.addDays(-1);
+      DailyPlan planWith(double extraHeat) => buildPlan(
+        PlanInputs(
+          now: saturday.at(5),
+          profile: france,
+          settings: settingsFor(startedOn: monday.addDays(-35)),
+          rides: loggedWeeks(5),
+          races: [race],
+          forecast: forecastFor([
+            caviteDay(saturday, extraHeat: extraHeat),
+          ], fetchedAt: saturday.at(4)),
+          forecastFreshness: ForecastFreshness.fresh,
+        ),
+      );
+      final mild = planWith(0).today.session!;
+      expect(mild.type, SessionType.openers);
+      expect(mild.peakEffort, greaterThanOrEqualTo(7));
+      final hot = planWith(4.5).today;
+      expect(hot.window!.heatRisk, HeatRisk.danger);
+      expect(hot.session!.peakEffort, lessThanOrEqualTo(3));
     });
 
     test('after the race: a short spin, then easy, then quality again', () {
