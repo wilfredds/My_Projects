@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ride_doctor/app/router/app_router.dart';
 import 'package:ride_doctor/app/widgets/form_fields.dart';
 import 'package:ride_doctor/core/app/environment.dart';
 import 'package:ride_doctor/core/database/database_providers.dart';
@@ -37,7 +38,10 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
   SleepQuality? _sleep;
   Soreness? _soreness;
   PainLevel? _pain;
-  bool _painChangesMovement = false;
+
+  /// "Does it change how you walk or pedal?" Asked, never assumed: a
+  /// default of "no" would let a pain stop slip past unanswered.
+  bool? _painChangesMovement;
   Illness? _illness;
   bool? _anyWarning;
   final _warnings = <WarningSign>{};
@@ -47,6 +51,10 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
 
   /// The warning-sign question started answered, from a stop still in force.
   bool _warningPrefilled = false;
+
+  /// The pain question started answered. Not so for "severe" already
+  /// cleared today: it is asked afresh, like the warning signs.
+  bool _painPrefilled = false;
   String? _existingRideId;
   bool _showErrors = false;
   bool _saving = false;
@@ -64,15 +72,20 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
     if (checkIn != null) {
       _sleep = checkIn.sleep;
       _soreness = checkIn.soreness;
-      _pain = checkIn.pain;
-      _painChangesMovement = checkIn.painChangesMovement;
       _illness = checkIn.illness;
-      // Warning signs reported earlier today are shown as the answer only
-      // while their stop is still in force. Once a professional has cleared
-      // them the question is asked afresh: a "yes" now is a new report, and
-      // must stop the plan again.
+      // Warning signs and severe pain reported earlier today are shown as
+      // the answer only while their stop is still in force. Once a
+      // professional has cleared them the question is asked afresh: the
+      // same answer now is a new report, and must stop the plan again.
       final plan = ref.read(planProvider);
       final stopped = plan == null || plan.today.kind == DayKind.medicalStop;
+      if (checkIn.pain != PainLevel.severe || stopped) {
+        _pain = checkIn.pain;
+        _painPrefilled = checkIn.pain != null;
+        if (checkIn.pain == PainLevel.moderate) {
+          _painChangesMovement = checkIn.painChangesMovement;
+        }
+      }
       if (checkIn.warningSigns.isNotEmpty && stopped) {
         _anyWarning = true;
         _warningPrefilled = true;
@@ -126,6 +139,7 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
       _sleep != null &&
       _soreness != null &&
       _pain != null &&
+      (_pain != PainLevel.moderate || _painChangesMovement != null) &&
       _illness != null &&
       _anyWarning != null &&
       (_anyWarning == false || _warnings.isNotEmpty);
@@ -139,44 +153,53 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
     final l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
     final router = GoRouter.of(context);
-    final repository = await ref.read(planRepositoryProvider.future);
-    final stored = _stored;
-    final reported = _anyWarning ?? false ? {..._warnings} : <WarningSign>{};
-    await repository.saveCheckIn(
-      DailyCheckIn(
-        day: _day,
-        sleep: _sleep,
-        soreness: _soreness,
-        pain: _pain,
-        painChangesMovement:
-            _pain == PainLevel.moderate && _painChangesMovement,
-        illness: _illness,
-        // Signs already cleared today stay on the record; the answer given
-        // now is added to them.
-        warningSigns: _warningPrefilled
-            ? reported
-            : {...?stored?.warningSigns, ...reported},
-      ).stamped(
-        now: ref.read(clockProvider)(),
-        stored: stored,
-        affirmed: reported.isNotEmpty && !_warningPrefilled,
-      ),
-    );
-    if (_rode ?? false) {
-      await repository.saveRide(
-        CompletedRide(
-          id: _existingRideId ?? ref.read(idGeneratorProvider)(),
+    try {
+      final repository = await ref.read(planRepositoryProvider.future);
+      final stored = _stored;
+      final reported = _anyWarning ?? false ? {..._warnings} : <WarningSign>{};
+      final rode = _rode ?? false;
+      await repository.saveCheckIn(
+        DailyCheckIn(
           day: _day,
-          minutes: int.parse(_minutes.text.trim()),
-          effort: _effort!,
-          kind: _kind!,
+          sleep: _sleep,
+          soreness: _soreness,
+          pain: _pain,
+          painChangesMovement:
+              _pain == PainLevel.moderate && (_painChangesMovement ?? false),
+          illness: _illness,
+          warningSigns: reported,
         ),
+        // A question asked afresh after a clearance: the same answer again
+        // is a new report.
+        warningAffirmed:
+            (reported.isNotEmpty && !_warningPrefilled) ||
+            (_pain == PainLevel.severe &&
+                stored?.pain == PainLevel.severe &&
+                !_painPrefilled),
+        ride: rode
+            ? CompletedRide(
+                id: _existingRideId ?? ref.read(idGeneratorProvider)(),
+                day: _day,
+                // The field's own rule accepts "60." and "60,0": read it
+                // the same way, or the save would throw after validating.
+                minutes: NumberRule.parse(_minutes.text)!.round(),
+                effort: _effort!,
+                kind: _kind!,
+              )
+            : null,
+        removeRideId: rode ? null : _existingRideId,
       );
-    } else if (_existingRideId != null) {
-      await repository.deleteRide(_existingRideId!);
+      messenger.showSnackBar(SnackBar(content: Text(l10n.checkInSaved)));
+      // Opened from a reminder there may be nothing underneath to go back
+      // to.
+      if (router.canPop()) {
+        router.pop();
+      } else {
+        router.go(AppRoutes.today);
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
-    messenger.showSnackBar(SnackBar(content: Text(l10n.checkInSaved)));
-    if (router.canPop()) router.pop();
   }
 
   @override
@@ -279,11 +302,15 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
               Visibility(
                 visible: _pain == PainLevel.moderate,
                 maintainState: true,
-                child: SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(l10n.checkInPainMovement),
+                child: ChoiceField<bool>(
+                  label: l10n.checkInPainMovement,
+                  options: const [false, true],
+                  optionLabel: (v) => v ? l10n.checkInYes : l10n.checkInNo,
                   value: _painChangesMovement,
                   onChanged: (v) => setState(() => _painChangesMovement = v),
+                  errorText: _pain == PainLevel.moderate
+                      ? missing(_painChangesMovement)
+                      : null,
                 ),
               ),
               ChoiceField<Illness>(
@@ -321,6 +348,19 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
                 _showErrors && (_anyWarning ?? false) && _warnings.isEmpty
                     ? l10n.checkInAnswerAll
                     : null,
+              ),
+              // Visibility, not `if` (ADR-0022).
+              Visibility(
+                visible: _stored?.medicalStop ?? false,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    l10n.checkInWarningKept,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
               ),
               const SizedBox(height: 16),
               FilledButton(

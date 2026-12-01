@@ -11,12 +11,14 @@ final day = CalendarDay(2026, 11, 30);
 void main() {
   late AppDatabase database;
   late DriftPlanRepository repository;
+  late FakeClock clock;
 
   setUp(() {
     database = newTestDatabase();
+    clock = FakeClock();
     repository = DriftPlanRepository(
       database,
-      clock: FakeClock().call,
+      clock: clock.call,
       newId: sequentialIds(),
     );
   });
@@ -119,6 +121,118 @@ void main() {
       expect(c.illness, Illness.mildAboveNeck);
       expect(c.warningSigns, {WarningSign.chestPain, WarningSign.palpitations});
       expect(c.medicalStop, isTrue);
+    });
+
+    test('a warning sign cannot be saved away, whatever comes later', () async {
+      // Morning: "Something feels wrong?".
+      final reportedAt = clock.now;
+      await repository.reportWarningSigns(day, {WarningSign.chestPain});
+      // Evening: the form, answered "None" to warning signs.
+      clock.advance(const Duration(hours: 12));
+      await repository.saveCheckIn(
+        DailyCheckIn(
+          day: day,
+          sleep: SleepQuality.good,
+          soreness: Soreness.none,
+          pain: PainLevel.none,
+          illness: Illness.none,
+        ),
+      );
+      final stored = (await repository.watchCheckIns().first).single;
+      expect(stored.warningSigns, {WarningSign.chestPain});
+      expect(stored.medicalStop, isTrue);
+      expect(stored.sleep, SleepQuality.good);
+      // Still the morning's report: the evening save added nothing.
+      expect(stored.warningAt!.isAtSameMomentAs(reportedAt), isTrue);
+    });
+
+    test('severe pain is not lowered by a later answer', () async {
+      await repository.saveCheckIn(
+        DailyCheckIn(day: day, pain: PainLevel.severe),
+      );
+      await repository.saveCheckIn(
+        DailyCheckIn(day: day, pain: PainLevel.none),
+      );
+      final stored = (await repository.watchCheckIns().first).single;
+      expect(stored.pain, PainLevel.severe);
+      expect(stored.medicalStop, isTrue);
+    });
+
+    test('reporting a sign or a poor night leaves the other answers', () async {
+      await repository.saveCheckIn(
+        DailyCheckIn(
+          day: day,
+          sleep: SleepQuality.good,
+          soreness: Soreness.aLittle,
+          pain: PainLevel.mild,
+          illness: Illness.none,
+        ),
+      );
+      await repository.reportWarningSigns(day, {WarningSign.dizziness});
+      await repository.markPoorSleep(day);
+      final stored = (await repository.watchCheckIns().first).single;
+      expect(stored.sleep, SleepQuality.poor);
+      expect(stored.soreness, Soreness.aLittle);
+      expect(stored.pain, PainLevel.mild);
+      expect(stored.illness, Illness.none);
+      expect(stored.warningSigns, {WarningSign.dizziness});
+
+      // With nothing stored yet, each makes the day's record.
+      final next = day.addDays(1);
+      await repository.markPoorSleep(next);
+      final made = (await repository.watchCheckIns().first).last;
+      expect(made.day, next);
+      expect(made.sleep, SleepQuality.poor);
+      expect(made.warningAt, isNull);
+    });
+
+    test('a sign reported again after a clearance is a new report', () async {
+      await repository.reportWarningSigns(day, {WarningSign.palpitations});
+      clock.advance(const Duration(hours: 4));
+      await repository.addClearance(
+        Clearance(kind: ClearanceKind.warningSign, day: day),
+      );
+      // The "slept badly" tap does not re-open the stop...
+      clock.advance(const Duration(hours: 1));
+      await repository.markPoorSleep(day);
+      var stored = (await repository.watchCheckIns().first).single;
+      final clearedAt = (await repository.watchClearances().first).single.at!;
+      expect(stored.warningAt!.isBefore(clearedAt), isTrue);
+      // ...the same sign reported again does.
+      clock.advance(const Duration(hours: 1));
+      await repository.reportWarningSigns(day, {WarningSign.palpitations});
+      stored = (await repository.watchCheckIns().first).single;
+      expect(stored.warningAt!.isAfter(clearedAt), isTrue);
+    });
+
+    test('the ride is saved in the same step as the check-in', () async {
+      CompletedRide ride(int minutes) => CompletedRide(
+        id: 'today',
+        day: day,
+        minutes: minutes,
+        effort: 4,
+        kind: RideKind.easy,
+      );
+      await repository.saveCheckIn(DailyCheckIn(day: day), ride: ride(75));
+      expect((await repository.watchRides().first).single.minutes, 75);
+
+      // An impossible ride: nothing of that save is kept, check-in included.
+      await expectLater(
+        repository.saveCheckIn(
+          DailyCheckIn(day: day, sleep: SleepQuality.poor),
+          ride: ride(0),
+        ),
+        throwsArgumentError,
+      );
+      expect((await repository.watchCheckIns().first).single.sleep, isNull);
+      expect((await repository.watchRides().first).single.minutes, 75);
+
+      // "No, I did not ride after all."
+      await repository.saveCheckIn(
+        DailyCheckIn(day: day),
+        removeRideId: 'today',
+      );
+      expect(await repository.watchRides().first, isEmpty);
     });
 
     test('unanswered stays unanswered', () async {

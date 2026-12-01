@@ -334,6 +334,8 @@ final class DailyPlan {
 
   PlanDay get today => days.first;
 
-  WeekPlan weekOf(CalendarDay day) =>
-      weeks.firstWhere((week) => week.weekStart == day.weekStart);
+  /// The week [day] falls in, or null when it is outside this plan (a day
+  /// sheet left open while the week turned over).
+  WeekPlan? weekOf(CalendarDay day) =>
+      weeks.where((week) => week.weekStart == day.weekStart).firstOrNull;
 }

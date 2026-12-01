@@ -5,8 +5,11 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ride_doctor/core/database/app_database.dart';
+import 'package:ride_doctor/core/time/calendar_day.dart';
 import 'package:ride_doctor/features/onboarding/data/drift_onboarding_repositories.dart';
 import 'package:ride_doctor/features/onboarding/domain/consent.dart';
+import 'package:ride_doctor/features/plan/data/drift_plan_repository.dart';
+import 'package:ride_doctor/features/plan/domain/plan_inputs.dart';
 import 'package:ride_doctor/features/plan/presentation/week_screen.dart';
 import 'package:ride_doctor/features/reminders/data/reminder_scheduler.dart';
 import 'package:ride_doctor/features/weather/data/drift_weather_store.dart';
@@ -33,6 +36,13 @@ Future<void> enterText(WidgetTester tester, String label, String text) async {
   await tester.ensureVisible(field);
   await tester.pumpAndSettle();
   await tester.enterText(field, text);
+  await tester.pumpAndSettle();
+}
+
+/// Back to the top of Today: it is a lazy list, and the plan card at the
+/// top is not built while the list is scrolled down to "Check in".
+Future<void> scrollToTop(WidgetTester tester) async {
+  await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
   await tester.pumpAndSettle();
 }
 
@@ -246,6 +256,120 @@ void main() {
     expect(await database.select(database.clearances).get(), hasLength(1));
   });
 
+  testWidgets('the evening check-in cannot take a warning sign back', (
+    tester,
+  ) async {
+    final database = await pumpApp(tester);
+    // Morning: chest pain.
+    await tapButton(tester, 'Something feels wrong?');
+    await tapText(tester, 'Chest pain or pressure');
+    await tapButton(tester, 'Save');
+    expect(find.text('Stop and seek medical care'), findsOneWidget);
+
+    // Evening: the form opens with the sign as its answer. The rider feels
+    // fine now and answers "None".
+    await tapButton(tester, 'Check in');
+    await revealText(tester, 'Any warning signs today?');
+    expect(find.textContaining("stays on today's record"), findsOneWidget);
+    await choose(tester, 'Did you ride today?', 'No');
+    await choose(tester, 'How did you sleep last night?', 'Well');
+    await choose(tester, 'How tired or sore are your muscles?', 'Not at all');
+    await choose(tester, 'Any pain?', 'None');
+    await choose(tester, 'Are you unwell?', 'No');
+    await choose(tester, 'Any warning signs today?', 'None');
+    await tapButton(tester, 'Save');
+
+    // The sign is still on record, and so is the stop: only a medical
+    // professional's check lifts it.
+    final row = await database.select(database.dailyCheckIns).getSingle();
+    expect(row.warningSigns, 'chestPain');
+    expect(row.sleep, 'good');
+    await scrollToTop(tester);
+    expect(find.text('Stop and seek medical care'), findsOneWidget);
+    expect(await database.select(database.clearances).get(), isEmpty);
+  });
+
+  testWidgets('a stop day in the week opens the stop, not a rest day', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tapButton(tester, 'Something feels wrong?');
+    await tapText(tester, 'Fainting or nearly fainting');
+    await tapButton(tester, 'Save');
+
+    await tapButton(tester, 'See the week');
+    await tapText(tester, 'Tomorrow');
+    expect(find.textContaining('Get emergency help now'), findsOneWidget);
+    expect(find.textContaining('Let the training sink in'), findsNothing);
+    expect(find.textContaining('min of riding'), findsNothing);
+  });
+
+  testWidgets('moderate pain asks whether it changes how you move', (
+    tester,
+  ) async {
+    final database = await pumpApp(tester);
+    await tapButton(tester, 'Check in');
+    await choose(tester, 'Did you ride today?', 'No');
+    await choose(tester, 'How did you sleep last night?', 'Well');
+    await choose(tester, 'How tired or sore are your muscles?', 'Not at all');
+    await choose(tester, 'Any pain?', 'Moderate');
+    await choose(tester, 'Are you unwell?', 'No');
+    await choose(tester, 'Any warning signs today?', 'None');
+    // Not answered: nothing is assumed, and nothing is saved.
+    await tapButton(tester, 'Save');
+    expect(await database.select(database.dailyCheckIns).get(), isEmpty);
+
+    await choose(tester, 'Does it change how you walk or pedal?', 'Yes');
+    await tapButton(tester, 'Save');
+    final row = await database.select(database.dailyCheckIns).getSingle();
+    expect(row.pain, 'moderate');
+    expect(row.painChangesMovement, isTrue);
+    await scrollToTop(tester);
+    expect(find.text('No riding until the pain settles'), findsOneWidget);
+  });
+
+  testWidgets('riding time typed as "60." is saved, not a crash', (
+    tester,
+  ) async {
+    final database = await pumpApp(tester);
+    await tapButton(tester, 'Check in');
+    await choose(tester, 'Did you ride today?', 'Yes');
+    await enterText(tester, 'Riding time', '60.');
+    await choose(tester, 'How hard was the whole ride?', '3 moderate');
+    await choose(tester, 'What kind of ride was it?', 'Easy');
+    await choose(tester, 'How did you sleep last night?', 'Well');
+    await choose(tester, 'How tired or sore are your muscles?', 'Not at all');
+    await choose(tester, 'Any pain?', 'None');
+    await choose(tester, 'Are you unwell?', 'No');
+    await choose(tester, 'Any warning signs today?', 'None');
+    await tapButton(tester, 'Save');
+
+    final ride = await database.select(database.completedRides).getSingle();
+    expect(ride.minutes, 60);
+    expect(await database.select(database.dailyCheckIns).get(), hasLength(1));
+  });
+
+  testWidgets('the hard-training clearance asks before it is recorded', (
+    tester,
+  ) async {
+    final database = await pumpApp(tester, readinessYes: true);
+    const label = "I've talked to a doctor and I'm cleared for hard training";
+    await tapButton(tester, label);
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(await database.select(database.clearances).get(), isEmpty);
+
+    await tapButton(tester, label);
+    await tester.tap(
+      find.descendant(of: find.byType(AlertDialog), matching: find.text(label)),
+    );
+    await tester.pumpAndSettle();
+    final row = await database.select(database.clearances).getSingle();
+    expect(row.kind, 'hardTraining');
+    expect(row.day, '2026-11-23');
+  });
+
   testWidgets('choosing a town asks first, then searches and saves', (
     tester,
   ) async {
@@ -319,6 +443,40 @@ void main() {
     // Nothing about health on the lock screen.
     for (final n in reminders.scheduled) {
       expect('${n.title} ${n.body}'.toLowerCase(), isNot(contains('pain')));
+    }
+  });
+
+  testWidgets('a day the plan has stopped is not announced as a ride', (
+    tester,
+  ) async {
+    final reminders = FakeReminderScheduler();
+    await pumpApp(
+      tester,
+      reminders: reminders,
+      // Pain that changes how the rider moves, reported yesterday.
+      prepare: (database) =>
+          DriftPlanRepository(
+            database,
+            clock: () => testNow,
+            newId: () => 'check-in-1',
+          ).saveCheckIn(
+            DailyCheckIn(
+              day: CalendarDay.of(testNow).addDays(-1),
+              pain: PainLevel.moderate,
+              painChangesMovement: true,
+            ),
+          ),
+    );
+    expect(find.text('No riding until the pain settles'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Reminders');
+    await tapText(tester, "Morning: today's session, heat and best time");
+
+    expect(reminders.scheduled, isNotEmpty);
+    for (final n in reminders.scheduled) {
+      expect(n.title, 'Your plan for today is ready.');
+      expect(n.body, 'Open Ride Doctor for the details.');
     }
   });
 

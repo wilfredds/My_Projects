@@ -618,7 +618,7 @@ void main() {
       final morning = DailyCheckIn(
         day: thursday,
         warningSigns: const {WarningSign.chestPain},
-      ).stamped(now: thursday.at(7));
+      ).savedOver(null, now: thursday.at(7));
       expect(morning.warningAt, thursday.at(7));
 
       // The "slept badly" tap, later: nothing new is reported.
@@ -626,32 +626,73 @@ void main() {
         day: thursday,
         sleep: SleepQuality.poor,
         warningSigns: const {WarningSign.chestPain},
-      ).stamped(now: thursday.at(13), stored: morning);
+      ).savedOver(morning, now: thursday.at(13));
       expect(resaved.warningAt, thursday.at(7));
 
       // A new sign, the same sign reported again on purpose, and pain
       // newly called severe are all new reports.
       final another = DailyCheckIn(
         day: thursday,
-        warningSigns: const {WarningSign.chestPain, WarningSign.fainting},
-      ).stamped(now: thursday.at(19), stored: morning);
+        warningSigns: const {WarningSign.fainting},
+      ).savedOver(morning, now: thursday.at(19));
       expect(another.warningAt, thursday.at(19));
+      expect(another.warningSigns, {
+        WarningSign.chestPain,
+        WarningSign.fainting,
+      });
       final again = DailyCheckIn(
         day: thursday,
         warningSigns: const {WarningSign.chestPain},
-      ).stamped(now: thursday.at(19), stored: morning, affirmed: true);
+      ).savedOver(morning, now: thursday.at(19), affirmed: true);
       expect(again.warningAt, thursday.at(19));
-      final severe = DailyCheckIn(day: thursday, pain: PainLevel.severe)
-          .stamped(
-            now: thursday.at(19),
-            stored: DailyCheckIn(day: thursday),
-          );
+      final severe = DailyCheckIn(
+        day: thursday,
+        pain: PainLevel.severe,
+      ).savedOver(DailyCheckIn(day: thursday), now: thursday.at(19));
       expect(severe.warningAt, thursday.at(19));
+    });
 
-      // Nothing to stop for: no time.
-      final none = DailyCheckIn(day: thursday)
-          .stamped(now: thursday.at(19), stored: morning);
-      expect(none.warningAt, isNull);
+    test('a warning sign or severe pain cannot be edited away', () {
+      // 07:00: chest pain, through "Something feels wrong?".
+      final morning = DailyCheckIn(
+        day: thursday,
+        warningSigns: const {WarningSign.chestPain},
+      ).savedOver(null, now: thursday.at(7), affirmed: true);
+      // 19:30: the evening form, answered "None" and no pain.
+      final evening = DailyCheckIn(
+        day: thursday,
+        sleep: SleepQuality.good,
+        soreness: Soreness.none,
+        pain: PainLevel.none,
+        illness: Illness.none,
+      ).savedOver(morning, now: thursday.at(19, 30));
+      expect(evening.warningSigns, {WarningSign.chestPain});
+      expect(evening.warningAt, thursday.at(7));
+      expect(evening.sleep, SleepQuality.good);
+      final plan = buildPlan(
+        inputsFor(now: thursday.addDays(1).at(5), checkIns: [evening]),
+      );
+      expect(plan.today.kind, DayKind.medicalStop);
+
+      // Severe pain the same way: "none" later does not lower it.
+      final hurt = DailyCheckIn(
+        day: thursday,
+        pain: PainLevel.severe,
+      ).savedOver(null, now: thursday.at(8));
+      final later = DailyCheckIn(
+        day: thursday,
+        pain: PainLevel.none,
+      ).savedOver(hurt, now: thursday.at(20));
+      expect(later.pain, PainLevel.severe);
+      expect(later.warningAt, thursday.at(8));
+      expect(later.medicalStop, isTrue);
+
+      // "Severe" again after a clearance, when the form asked afresh.
+      final still = DailyCheckIn(
+        day: thursday,
+        pain: PainLevel.severe,
+      ).savedOver(hurt, now: thursday.at(20), affirmed: true);
+      expect(still.warningAt, thursday.at(20));
     });
 
     test('a stop day says only why it is a stop', () {

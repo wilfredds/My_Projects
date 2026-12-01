@@ -44,8 +44,6 @@ class TodayScreen extends ConsumerWidget {
             .value
             ?.any((c) => c.kind == ClearanceKind.hardTraining) ??
         false;
-    final now = ref.watch(clockProvider)();
-    final today = CalendarDay.of(now);
 
     return Scaffold(
       appBar: AppBar(
@@ -82,9 +80,22 @@ class TodayScreen extends ConsumerWidget {
                 Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: TextButton(
-                    onPressed: () =>
-                        PlanActions(ref)
-                            .clear(ClearanceKind.hardTraining, today),
+                    // Confirmed first: one stray tap would lift the effort
+                    // cap for good, and there is no way to take it back.
+                    onPressed: () async {
+                      final confirmed = await confirmClearance(
+                        context,
+                        message: l10n.readinessClearedConfirm,
+                        confirmLabel: l10n.readinessCleared,
+                      );
+                      if (!confirmed) return;
+                      // The day it is tapped, not the day this screen was
+                      // built: the app may have been open since yesterday.
+                      await PlanActions(ref).clear(
+                        ClearanceKind.hardTraining,
+                        CalendarDay.of(ref.read(clockProvider)()),
+                      );
+                    },
                     child: Text(l10n.readinessCleared),
                   ),
                 ),
@@ -101,7 +112,7 @@ class TodayScreen extends ConsumerWidget {
                   ),
                   OutlinedButton.icon(
                     icon: const Icon(Icons.health_and_safety_outlined),
-                    onPressed: () => showWarningSignSheet(context, ref, today),
+                    onPressed: () => showWarningSignSheet(context),
                     label: Text(l10n.warningNow),
                   ),
                 ],
@@ -185,22 +196,17 @@ class TodayScreen extends ConsumerWidget {
 /// Report a warning sign at any time, not only in the evening check-in:
 /// from the moment it is saved, the plan shows only "stop and seek medical
 /// care" (docs/PLAN.md 7.1).
-Future<void> showWarningSignSheet(
-  BuildContext context,
-  WidgetRef ref,
-  CalendarDay day,
-) => showModalBottomSheet<void>(
-  context: context,
-  isScrollControlled: true,
-  showDragHandle: true,
-  useSafeArea: true,
-  builder: (context) => _WarningSignSheet(day),
-);
+Future<void> showWarningSignSheet(BuildContext context) =>
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (context) => const _WarningSignSheet(),
+    );
 
 class _WarningSignSheet extends ConsumerStatefulWidget {
-  const new(this.day);
-
-  final CalendarDay day;
+  const new();
 
   @override
   ConsumerState<_WarningSignSheet> createState() => _WarningSignSheetState();
@@ -213,27 +219,12 @@ class _WarningSignSheetState extends ConsumerState<_WarningSignSheet> {
     if (_signs.isEmpty) return;
     final navigator = Navigator.of(context);
     final repository = await ref.read(planRepositoryProvider.future);
-    final current = ref
-        .read(checkInsProvider)
-        .value
-        ?.where((c) => c.day == widget.day)
-        .firstOrNull;
-    await repository.saveCheckIn(
-      DailyCheckIn(
-        day: widget.day,
-        sleep: current?.sleep,
-        soreness: current?.soreness,
-        pain: current?.pain,
-        painChangesMovement: current?.painChangesMovement ?? false,
-        illness: current?.illness,
-        warningSigns: {...?current?.warningSigns, ..._signs},
-        // Always a fresh report, even of a sign reported and cleared
-        // earlier today.
-      ).stamped(
-        now: ref.read(clockProvider)(),
-        stored: current,
-        affirmed: true,
-      ),
+    // The day it is saved, read now: the app may have been open since
+    // yesterday. The repository adds the signs to that day's record and
+    // leaves its other answers alone.
+    await repository.reportWarningSigns(
+      CalendarDay.of(ref.read(clockProvider)()),
+      _signs,
     );
     navigator.pop();
   }
@@ -278,6 +269,10 @@ class _RaceCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    // The clock provider hands out a function and so never notifies. The
+    // plan tick does, each time the app comes back to the front: without
+    // it this card would still say "tomorrow" on race morning.
+    ref.watch(planTickProvider);
     final now = ref.watch(clockProvider)();
     final races = ref.watch(racesProvider).value ?? const <RaceEvent>[];
     final debriefs = ref.watch(raceDebriefsProvider).value ?? const {};

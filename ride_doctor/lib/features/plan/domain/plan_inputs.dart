@@ -251,38 +251,64 @@ final class DailyCheckIn {
   /// A warning sign, or pain the rider calls severe.
   bool get medicalStop => warningSigns.isNotEmpty || pain == PainLevel.severe;
 
-  /// This check-in ready to be saved over [stored], the day's earlier
-  /// record, at [now].
+  /// This check-in as it is saved over [stored], the day's earlier record,
+  /// at [now].
+  ///
+  /// **Warning signs and severe pain are add-only within a day.** Whatever
+  /// this check-in says, the ones already on record stay: the stop they
+  /// cause is lifted only by a medical professional's check, never by
+  /// editing the answer (docs/PLAN.md 7.1).
   ///
   /// [warningAt] moves to [now] when this reports something [stored] did
   /// not - a new warning sign, or pain newly called severe - or when
-  /// [affirmed]: the rider has just said "yes" to the warning-sign question
-  /// or used "Something feels wrong?". Otherwise the earlier time is kept,
-  /// so saving the day again (the "slept badly" tap, a corrected ride) does
-  /// not re-open a stop that has since been cleared.
-  DailyCheckIn stamped({
+  /// [affirmed]: the rider has just reported a sign through "Something
+  /// feels wrong?", or answered a question asked afresh after a clearance.
+  /// Otherwise the earlier time is kept, so saving the day again (the
+  /// "slept badly" tap, a corrected ride) does not re-open a stop that has
+  /// since been cleared.
+  DailyCheckIn savedOver(
+    DailyCheckIn? stored, {
     required DateTime now,
-    DailyCheckIn? stored,
     bool affirmed = false,
   }) {
-    DailyCheckIn at(DateTime? time) => DailyCheckIn(
+    final wasSevere = stored?.pain == PainLevel.severe;
+    final merged = DailyCheckIn(
       day: day,
       sleep: sleep,
       soreness: soreness,
-      pain: pain,
-      painChangesMovement: painChangesMovement,
+      pain: wasSevere ? PainLevel.severe : pain,
+      painChangesMovement:
+          painChangesMovement ||
+          (wasSevere && (stored?.painChangesMovement ?? false)),
       illness: illness,
-      warningSigns: warningSigns,
-      warningAt: time,
+      warningSigns: {...?stored?.warningSigns, ...warningSigns},
     );
-    if (!medicalStop) return at(null);
+    if (!merged.medicalStop) return merged;
     final newSign = warningSigns
         .difference(stored?.warningSigns ?? const {})
         .isNotEmpty;
-    final newlySevere =
-        pain == PainLevel.severe && stored?.pain != PainLevel.severe;
-    return at(affirmed || newSign || newlySevere ? now : stored?.warningAt);
+    final newlySevere = pain == PainLevel.severe && !wasSevere;
+    return merged.copyWith(
+      warningAt: affirmed || newSign || newlySevere ? now : stored?.warningAt,
+    );
   }
+
+  /// A copy with some answers replaced. Others, [warningAt] included, are
+  /// kept.
+  DailyCheckIn copyWith({
+    SleepQuality? sleep,
+    Set<WarningSign>? warningSigns,
+    DateTime? warningAt,
+  }) => DailyCheckIn(
+    day: day,
+    sleep: sleep ?? this.sleep,
+    soreness: soreness,
+    pain: pain,
+    painChangesMovement: painChangesMovement,
+    illness: illness,
+    warningSigns: warningSigns ?? this.warningSigns,
+    warningAt: warningAt ?? this.warningAt,
+  );
 }
 
 /// Something the rider chose for one day (docs/PLAN.md 7.6).

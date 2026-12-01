@@ -1448,6 +1448,10 @@
   "@readinessCleared": {
     "description": "Button on the readiness card: records the hard-training clearance."
   },
+  "readinessClearedConfirm": "Only tap this after a doctor has said hard training is safe for you. It lifts the effort limit for good and cannot be undone here.",
+  "@readinessClearedConfirm": {
+    "description": "Confirm dialog before the hard-training clearance is recorded."
+  },
   "painStopTitle": "No riding until the pain settles",
   "@painStopTitle": {
     "description": "Title of the pain-stop card."
@@ -1842,6 +1846,10 @@
   "@checkInWarningYes": {
     "description": "Answer."
   },
+  "checkInWarningKept": "A warning sign or severe pain you reported today stays on today's record, whatever you answer now. Only a check by a medical professional lifts the stop.",
+  "@checkInWarningKept": {
+    "description": "Shown under the check-in questions when a warning sign or severe pain is already on record for the day."
+  },
   "warningChestPain": "Chest pain or pressure",
   "@warningChestPain": {
     "description": "Warning sign."
@@ -2159,6 +2167,10 @@
   "reminderMorningBody": "Open Ride Doctor for the details and the best time to ride.",
   "@reminderMorningBody": {
     "description": "Notification body."
+  },
+  "reminderMorningBodyNeutral": "Open Ride Doctor for the details.",
+  "@reminderMorningBodyNeutral": {
+    "description": "Body of the morning reminder on a day with no ride to time (a rest day, a day the plan has stopped, or when the day is not known). Must not mention riding, pain, illness or health."
   },
   "reminderMorningWindow": "Best time {start} to {end} ({heat}).",
   "@reminderMorningWindow": {

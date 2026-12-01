@@ -6,6 +6,7 @@ import 'package:ride_doctor/app/widgets/confidence_chip.dart';
 import 'package:ride_doctor/app/widgets/form_fields.dart';
 import 'package:ride_doctor/app/widgets/heat_badge.dart';
 import 'package:ride_doctor/app/widgets/why_sheet.dart';
+import 'package:ride_doctor/core/app/environment.dart';
 import 'package:ride_doctor/core/time/calendar_day.dart';
 import 'package:ride_doctor/features/plan/data/plan_providers.dart';
 import 'package:ride_doctor/features/plan/domain/plan_inputs.dart';
@@ -33,30 +34,39 @@ final class PlanActions {
   /// Records a poor night for [day] without touching the other answers.
   Future<void> sleptBadly(CalendarDay day) async {
     final repository = await _ref.read(planRepositoryProvider.future);
-    final current = _ref
-        .read(checkInsProvider)
-        .value
-        ?.where((c) => c.day == day)
-        .firstOrNull;
-    await repository.saveCheckIn(
-      DailyCheckIn(
-        day: day,
-        sleep: SleepQuality.poor,
-        soreness: current?.soreness,
-        pain: current?.pain,
-        painChangesMovement: current?.painChangesMovement ?? false,
-        illness: current?.illness,
-        warningSigns: current?.warningSigns ?? const {},
-        // Not a new report: keep when the signs were reported.
-        warningAt: current?.warningAt,
-      ),
-    );
+    await repository.markPoorSleep(day);
   }
 
   Future<void> clear(ClearanceKind kind, CalendarDay day) async {
     final repository = await _ref.read(planRepositoryProvider.future);
     await repository.addClearance(Clearance(kind: kind, day: day));
   }
+}
+
+/// Asks before a clearance is recorded: it lifts a safety limit, cannot be
+/// taken back, and must never happen by a stray tap. True when confirmed.
+Future<bool> confirmClearance(
+  BuildContext context, {
+  required String message,
+  required String confirmLabel,
+}) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      content: Text(message),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(confirmLabel),
+        ),
+      ],
+    ),
+  );
+  return confirmed ?? false;
 }
 
 /// The session card at the top of Today.
@@ -167,14 +177,16 @@ class TodayPlanCard extends ConsumerWidget {
                     context.push(AppRoutes.raceDetail(today.raceId!)),
                 child: Text(l10n.todayRaceOpen),
               ),
+            // Outside the block below: "make it easier" can turn a
+            // recovery spin into rest, and the way back must still be there.
+            if (todaysChoices.contains(DayChoiceKind.makeEasier))
+              OutlinedButton(
+                onPressed: () =>
+                    actions.undo(today.day, DayChoiceKind.makeEasier),
+                child: Text(l10n.planUndo),
+              ),
             if (session != null && today.kind == DayKind.training) ...[
-              if (todaysChoices.contains(DayChoiceKind.makeEasier))
-                OutlinedButton(
-                  onPressed: () =>
-                      actions.undo(today.day, DayChoiceKind.makeEasier),
-                  child: Text(l10n.planUndo),
-                )
-              else
+              if (!todaysChoices.contains(DayChoiceKind.makeEasier))
                 OutlinedButton(
                   onPressed: () => actions.choose(
                     DayChoice(day: today.day, kind: DayChoiceKind.makeEasier),
@@ -313,27 +325,19 @@ class MedicalStopCard extends ConsumerWidget {
             const SizedBox(height: 16),
             OutlinedButton(
               onPressed: () async {
-                final confirmed = await showDialog<bool>(
-                  context: context,
-                  builder: (context) => AlertDialog(
-                    content: Text(l10n.medicalStopClearedConfirm),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.of(context).pop(false),
-                        child: Text(
-                          MaterialLocalizations.of(context).cancelButtonLabel,
-                        ),
-                      ),
-                      FilledButton(
-                        onPressed: () => Navigator.of(context).pop(true),
-                        child: Text(l10n.medicalStopCleared),
-                      ),
-                    ],
-                  ),
+                final confirmed = await confirmClearance(
+                  context,
+                  message: l10n.medicalStopClearedConfirm,
+                  confirmLabel: l10n.medicalStopCleared,
                 );
-                if (confirmed ?? false) {
-                  await PlanActions(ref)
-                      .clear(ClearanceKind.warningSign, day.day);
+                if (confirmed) {
+                  // Dated the day it is tapped: this card also opens for a
+                  // later day of the week, and a clearance dated ahead
+                  // would do nothing.
+                  await PlanActions(ref).clear(
+                    ClearanceKind.warningSign,
+                    CalendarDay.of(ref.read(clockProvider)()),
+                  );
                 }
               },
               child: Text(l10n.medicalStopCleared),
@@ -405,14 +409,34 @@ extension RoutineText on AppLocalizations {
 
 /// Everything about one day: the session step by step, every reason with
 /// its label, the routine, and the notes (docs/PLAN.md 9).
+///
+/// A stop day opens its own card instead: "Rest completely. Let the
+/// training sink in. This week: 240 min of riding" has no place on a day
+/// that says "seek medical care" (docs/PLAN.md 9.1).
 Future<void> showPlanDaySheet(BuildContext context, PlanDay day) =>
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
       useSafeArea: true,
-      builder: (context) => _PlanDaySheet(day),
+      builder: (context) => switch (day.kind) {
+        DayKind.medicalStop => _StopSheet(MedicalStopCard(day: day)),
+        DayKind.painStop || DayKind.ill => _StopSheet(_StopCard(day: day)),
+        DayKind.training || DayKind.rest || DayKind.race => _PlanDaySheet(day),
+      },
     );
+
+class _StopSheet extends StatelessWidget {
+  const new(this.card);
+
+  final Widget card;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+    child: card,
+  );
+}
 
 class _PlanDaySheet extends ConsumerWidget {
   const new(this.day);
@@ -450,6 +474,17 @@ class _PlanDaySheet extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           Text(l10n.sessionPurpose(session?.type ?? SessionType.rest)),
+          // "Don't race with a fever" belongs wherever the race is shown.
+          for (final advice in day.raceAdvice)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                l10n.raceAdviceText(advice),
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: theme.colorScheme.error,
+                ),
+              ),
+            ),
           if (session != null && session.steps.isNotEmpty) ...[
             heading(l10n.planStepsTitle),
             for (final step in session.steps)

@@ -111,7 +111,58 @@ final class DriftPlanRepository implements PlanRepository {
   }
 
   @override
-  Future<void> saveCheckIn(DailyCheckIn checkIn) {
+  Future<void> saveCheckIn(
+    DailyCheckIn checkIn, {
+    bool warningAffirmed = false,
+    CompletedRide? ride,
+    String? removeRideId,
+  }) async {
+    if (ride != null) _checkRide(ride);
+    // One transaction: read what is stored, merge, write, and the ride
+    // with it. A check-in saved without its ride, or a warning sign lost
+    // between a read and a write, cannot happen.
+    await _db.transaction(() async {
+      final stored = await _storedCheckIn(checkIn.day);
+      await _writeCheckIn(
+        checkIn.savedOver(stored, now: clock(), affirmed: warningAffirmed),
+      );
+      if (ride != null) {
+        await saveRide(ride);
+      } else if (removeRideId != null) {
+        await deleteRide(removeRideId);
+      }
+    });
+  }
+
+  @override
+  Future<void> reportWarningSigns(CalendarDay day, Set<WarningSign> signs) =>
+      _db.transaction(() async {
+        final stored = await _storedCheckIn(day);
+        final report = (stored ?? DailyCheckIn(day: day)).copyWith(
+          warningSigns: signs,
+        );
+        await _writeCheckIn(
+          report.savedOver(stored, now: clock(), affirmed: true),
+        );
+      });
+
+  @override
+  Future<void> markPoorSleep(CalendarDay day) => _db.transaction(() async {
+    final stored = await _storedCheckIn(day);
+    final tired = (stored ?? DailyCheckIn(day: day)).copyWith(
+      sleep: SleepQuality.poor,
+    );
+    await _writeCheckIn(tired.savedOver(stored, now: clock()));
+  });
+
+  Future<DailyCheckIn?> _storedCheckIn(CalendarDay day) async {
+    final row = await (_db.select(
+      _db.dailyCheckIns,
+    )..where((row) => row.day.equals(day.toIso()))).getSingleOrNull();
+    return row == null ? null : _checkIn(row);
+  }
+
+  Future<void> _writeCheckIn(DailyCheckIn checkIn) {
     final now = clock();
     final signs = (checkIn.warningSigns.map((s) => s.name).toList()..sort())
         .join(',');

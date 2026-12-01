@@ -144,9 +144,19 @@ List<PhoneNotification> wordReminders(
           final day = reminder.day == null
               ? null
               : plan?.days.where((d) => d.day == reminder.day).firstOrNull;
-          final session = day?.session;
-          final window = day?.window;
-          final title = day == null
+          // A day the plan has stopped, or a race day that comes with
+          // advice against racing, is not announced as a session: the
+          // reminder cannot say why (no health words on the lock screen),
+          // so it only says there is something to read.
+          final quiet =
+              day == null ||
+              day.kind == DayKind.painStop ||
+              day.kind == DayKind.ill ||
+              day.kind == DayKind.medicalStop ||
+              day.raceAdvice.isNotEmpty;
+          final session = quiet ? null : day.session;
+          final window = quiet ? null : day.window;
+          final title = quiet
               ? l10n.reminderMorningGeneric
               : session == null
               ? l10n.reminderMorningRest
@@ -154,7 +164,10 @@ List<PhoneNotification> wordReminders(
                   '${l10n.sessionName(session.type)}, '
                   '${l10n.sessionMinutes(session.minutes)}',
                 );
-          final body = window == null
+          // "The best time to ride" only when there is a ride.
+          final body = session == null
+              ? l10n.reminderMorningBodyNeutral
+              : window == null
               ? l10n.reminderMorningBody
               : l10n.reminderMorningWindow(
                   time(window.start),
