@@ -17,7 +17,7 @@ wins unless `docs/DECISIONS.md` records a deliberate change.
 | 0 — Foundation | Done. |
 | 1 — Profile, consents, calculation engine | Built, green in CI. Not yet seen on a real phone. |
 | 2 — Race prep | **Built.** Add a race, countdown mode, race-day timeline, checklist, skills library, debrief, history. |
-| 3 — Daily plan, notifications, weather | **Built.** Plan engine (docs/PLAN.md), check-ins, rides, weather with Open-Meteo, Android reminders. Reminders not yet seen on a device. |
+| 3 — Daily plan, notifications, weather | **Built and reviewed.** Plan engine (docs/PLAN.md), check-ins, rides, weather with Open-Meteo, Android reminders. Five independent reviews, 48 findings, fixed (ADR-0030). Walked through in a real browser (web preview). Reminders not yet seen on a device. |
 | 4 — Diagnosis engine | Not started. Next. |
 | 5–7 | Not started. |
 
@@ -117,7 +117,8 @@ lib/
 test/         mirrors lib/
 tool/         check_coverage.dart, setup_remote_flutter.sh,
               fetch_web_sqlite.sh
-web/          the web preview's page shell
+web/          the web preview's page shell; flutter_bootstrap.js keeps
+              fallback fonts from being fetched from Google
 docs/         DECISIONS.md, SCIENCE.md, PRIVACY.md, PLAN.md (the plan's
               rules, each labelled research or coaching convention)
 ```
@@ -194,6 +195,22 @@ docs/         DECISIONS.md, SCIENCE.md, PRIVACY.md, PLAN.md (the plan's
   lower a day; property tests in `test/features/plan/plan_builder_test.dart`
   enforce it. A new rule needs a scenario test there, and its wording a
   label (research, coaching rule or safety rule) in `plan_text.dart`.
+- **Three rules the Phase 3 review left behind (ADR-0030):**
+  1. A week's *layout* (which days ride, how many are hard, the minutes)
+     never depends on what a check-in **says**, only on whether records
+     exist. A rule that reads an answer lowers a day in place. The weather's
+     limits are computed for the ride as planned, before check-ins.
+  2. Warning signs and severe pain are **add-only** within a day and are
+     ordered in time against clearances (`DailyCheckIn.savedOver`,
+     `warningAt`, `Clearance.at`). Never write a check-in row except through
+     `PlanRepository.saveCheckIn`, `reportWarningSigns` or `markPoorSleep`.
+  3. A read and a write that must agree share a transaction in the
+     repository. Screens do not read a row from provider state and write it
+     back.
+- Adding a column to an existing table: the migration step is guarded so it
+  skips phones that get the table from an earlier `createTable` in the same
+  upgrade (`if (from == 3)` for schema 4). Migration tests upgrade every old
+  version to the current one.
 - Widget tests never reach the network or the notification plugin:
   `pumpApp` installs a failing `MockClient` and a `FakeReminderScheduler`.
   Pass `httpClient:`, `reminders:` or `now:` to script them. Today is a long
@@ -220,6 +237,9 @@ From PROMPT.md sections 3 and 10. These are hard rules.
 - Never call the network over plain HTTP, or trust an API response unvalidated.
 - Never claim something works on a device when it was only run in tests.
 - Never put symptom, pain or illness words in a notification (ADR-0027).
+  That, not "private" visibility, is what keeps a lock screen safe.
+- Never let a later answer remove a warning sign or severe pain, and never
+  lift a stop except by the rider's "a medical professional has checked me".
 - Never use Open-Meteo's free API commercially (ADR-0026).
 
 ## Owner context (PROMPT.md section 13, answered 2026-11-20 and 2026-11-23)

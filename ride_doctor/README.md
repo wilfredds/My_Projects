@@ -5,8 +5,9 @@ symptom to its likely cause, one fix to try, and a re-test — across body, bike
 setup, ride data and weather. Built first for riders in the Philippines (hot,
 humid, rainy), designed for riders anywhere.
 
-**Status:** Phases 1, 2 and 3 are built. Phase 3's reminders have not yet
-been seen on a real phone.
+**Status:** Phases 1, 2 and 3 are built. Phase 3 has been through five
+independent reviews (docs/DECISIONS.md, ADR-0030) and a walk-through in a
+real browser. Its reminders have not yet been seen on a real phone.
 
 - **Setup and numbers.** A four-step setup (about you, your riding, readiness
   check, consents), then personal numbers, each with a confidence level and a

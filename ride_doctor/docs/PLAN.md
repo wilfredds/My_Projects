@@ -71,9 +71,13 @@ on its own.
 - A **logged week** has at least one ride or check-in (as in `loadTrend`).
 - A **reduced week** contains a race day or a taper day, or is a recovery
   week (2.4). Reduced weeks never feed the baseline.
+- A **partial week** is one the app has only part of: the week in progress,
+  and the week the plan started in when that was not its Monday (rides from
+  before the app was set up were never logged). Partial weeks never feed the
+  baseline either: counted whole, they would pull it down for no reason.
 - `L4(w)` = the median riding minutes of the most recent (up to) 4 logged,
-  non-reduced weeks among the 6 before week *w*; defined when there are at
-  least 2.
+  whole, non-reduced weeks among the 6 before week *w*; defined when there
+  are at least 2.
 - `B(w)` = `min(L4(w), round5(1.10 × L4(w−1)))` when `L4(w)` is defined
   (with `L4(w−1)` replaced by the profile baseline when it is not);
   otherwise the **profile baseline** `ridesPerWeek × typicalRideMinutes`.
@@ -99,9 +103,16 @@ starter (W < 120 or Y < 0.25), beginner (W < 240 or Y < 1), developing
 | developing | 0 | 1 | 1 | 2 |
 | experienced | 0 | 1 | 2 | 2 |
 
-Then: a second quality day needs at least 4 logged weeks; under 18 → at most
-1; goal caps (section 5); recovery week → starters and beginners 0, others
-Q − 1. "Mostly easy" follows [R: plan structure — competitive athletes do
+Then: a second quality day needs at least 4 logged weeks; a rider who may
+still be under 18 (only the birth year is known, so: turning 18 this year or
+younger) → at most 1; goal caps (section 5); recovery week → starters and
+beginners 0, others Q − 1.
+
+**Q never depends on what a check-in says**, only on whether records exist.
+A rule that reads the answers (the `ridePainFree` gate in section 5, pain,
+illness) lowers the quality day *in place*, as a daily adjustment. If the
+answers changed Q, a worse answer could re-lay out the week and move minutes
+onto another day. "Mostly easy" follows [R: plan structure — competitive athletes do
 about 75–80% of sessions easy; the cap for beginners is C].
 
 ### 2.4 Week kind and step [C]
@@ -125,8 +136,19 @@ found].
 | Kind | M |
 |---|---|
 | settle-in | min(B, cap) |
-| normal | min(cap, 720, round5(1.10 × B)); min(B, cap) while a hold applies |
-| recovery | round5(0.70 × B) |
+| normal | min(cap, 720, max(B + 5, floor5(1.10 × B))); min(B, cap) while a hold applies |
+| recovery | round5(0.70 × min(B, cap)) |
+
+Growth is rounded **down** to 5 minutes, so a week is never more than 10%
+above the baseline — except that 5 minutes is the least step, or a rider on
+30 minutes a week could never grow. The easier weeks take 70% of what the
+hours allow, so they are easier even when `cap` is below B.
+
+**Smallest week [C]:** M is at least one easy 30-minute ride (within `cap`).
+A rider with **nothing to build on** (B = 0: no rides a week in the profile,
+or check-ins but no rides) starts on one easy half-hour on each of up to two
+riding days; without this the plan would stay empty for ever, because B only
+moves with what is ridden.
 
 **Holds (no growth):** B is from the profile; the big-week flag is on; 2+
 rides in the last 7 days rated 2 or more above their kind's expected
@@ -134,8 +156,10 @@ maximum; any pain or illness, or 3+ poor nights, in the last 7 days; a
 clearance under 7 days old; returning (below). `ridePainFree` grows by 1.05.
 
 **Returning [C]:** the rider has logged before but nothing in the last 14
-days → this week M = round5(0.70 × B), no quality, and a "welcome back,
-easing in" note.
+days → this week M = round5(0.70 × min(B, cap)), no quality, and a "welcome
+back, easing in" note. It lasts the **whole week**: it is judged from the
+rider's first record of that week, so a check-in on Monday evening does not
+turn Tuesday into a normal week.
 
 ### 2.6 Long ride cap [C]
 
@@ -149,11 +173,17 @@ injury — SCIENCE.md, plan structure. Not studied in cyclists.]
 
 Cyclic distance between weekdays: `min(|a−b|, 7−|a−b|)`.
 
-1. **Long ride** on the long-ride day if there are 3+ riding days.
-2. **Quality days**: choose Q riding days other than the long day, each at
+1. **Long ride** on the long-ride day if there are 3+ riding days **and an
+   hour is within both `longCap` and M**. Otherwise that day is an easy day:
+   a rider whose longest ride is 20 minutes does not get a 60-minute one.
+2. **Quality days**: choose riding days other than the long day, each at
    least 2 days from the long day and from each other; prefer the largest
    minimum distance, then the largest total distance, then the earliest
-   weekday. If impossible, lower Q.
+   weekday. If impossible, lower Q. Placement is **nested**: the best pair is
+   found first, and a 1-quality week takes the better of those two days — so
+   a 2-quality week ending on a Sunday session is never followed by a
+   1-quality week starting on a Monday one. (The builder also checks Monday
+   against the Sunday before it.)
 3. **Recovery spin** on any remaining day right after a key day, with 5+
    riding days.
 4. **Skills day** (goal finishFirstRace or raceFaster, or any race on the
@@ -165,7 +195,8 @@ Cyclic distance between weekdays: `min(|a−b|, 7−|a−b|)`.
 7. **Minutes**: share M by weight (long 1.5, buildEndurance 2.0; quality,
    skills, easy 1.0; recovery 0.5); fix days outside their type's bounds at
    the bound and re-share; round to 5; close the rounding gap 5 min at a
-   time (easy and skills days first). The total never exceeds M. If M is
+   time (easy and skills days first); if fixed days overshoot, take 5 min
+   back at a time, the long ride first. The total never exceeds M. If M is
    too small for every riding day's minimum, the latest riding days become
    rest until it fits.
 
@@ -190,7 +221,7 @@ licence for commercial use not yet checked]. Talk cues are ours.
 | threshold | hard | Time-trial and breakaway pace | reps at 6, half the rep easy (≥3 min) | 6 |
 | hillRepeats | hard | Climbing power | seated reps uphill at 7, ≥70 rpm, recover down | 7 |
 | raceAccelerations | hard | The jump out of every corner | 15 s at 8 from 15–20 km/h, seated, 45 s easy | 8 |
-| sharpener | hard | Keep the legs sharp as the week shortens | race-type set | 6–8 |
+| sharpener | hard | Keep the legs sharp as the week shortens | race-type set | that of its set (6 for a time trial, 6–8 for a criterium); targets follow its longest effort |
 | openers | easy | Wake the legs for race day | 3 × 30 s at 7, 2 × 10 s at 8 seated | 2–3, efforts 7–8 |
 | race | hard | The race | Phase 2 race-day timeline | — |
 
@@ -240,7 +271,7 @@ the rest; all are in the Why sheet):
 |---|---|---|---|
 | finishFirstRace | rotation; pacing note "finish first, then race" | 1.5 | 1.10 |
 | raceFaster | rotation | 1.5 | 1.10 |
-| ridePainFree | none until 10 check-ins in 14 days with no pain, then 1, tempo | 1.5, cap ×1.10 | 1.05 |
+| ridePainFree | 1, tempo — ridden easy until 10 check-ins in 14 days say "no pain" (unanswered does not count) | 1.5, cap ×1.10 | 1.05 |
 | buildEndurance | at most 1: tempo (developing and up alternate with threshold) | weight 2.0 | 1.10 |
 | generalFitness | at most 1, tempo; aims at 150+ min/week and 2 strength days [R: WHO] | 1.5 | 1.10 |
 
@@ -256,9 +287,14 @@ comes from the notice (`taperDaysFor`, ADR-0028).
   taper week.
 - **Final 7 days** [C]: openers on race−1 if a riding day, else race−2; the
   other of race−1/race−2 is rest with mobility. A sharpener on the latest
-  riding day in race−5…−3 that is 3+ days after any earlier race. Every other
-  riding day easy; the long ride easy, at most 60 min. No strength from
-  race−4.
+  riding day in race−5…−3 that is 3+ days after any earlier race — **not in
+  a week with no quality days** (a starter, an easing-back week, an unearned
+  pain-free week). Every other riding day easy; the long ride easy, at most
+  60 min. No strength from race−4. A **riding day** here is a day the week's
+  template rides on, not every day the rider is free: where M is too small
+  for all of them the template rests some, and a taper week must never be
+  bigger than a normal one. Openers and the sharpener are never longer than
+  the day they replace.
 - **Race day**: the race session only (Phase 2 timeline, checklist, tactics).
 - **After** [C]: race+1 recovery spin of at most 30 min on a riding day,
   otherwise rest, no strength; race+2 easy, at most 60 min; no quality before
@@ -267,11 +303,16 @@ comes from the notice (`taperDaysFor`, ADR-0028).
   TT 30, gravel 20, MTB 12; Rough), else 60 min.
 - Races count as key days and toward Q. Where race rules overlap, the
   stricter wins. Two races under 7 days apart get a note.
-- **Race-day advice** (the race is never removed; the card adds): warning
-  sign → "Do not race. Seek medical care."; pain stop or severe pain → advise
-  not racing; whole-body illness → "Don't race with a fever"; extreme danger
-  at the start → advise not starting; danger → race only if used to this
-  heat; thunder → follow the organiser and get indoors.
+- **Race-day advice** (the race is never removed; the card adds): pain stop
+  or moderate-or-worse pain → advise not racing; whole-body illness → "Don't
+  race with a fever"; extreme danger at the start → advise not starting;
+  danger → race only if used to this heat; thunder → follow the organiser
+  and get indoors. A pain stop or an illness **leads the card** (headline
+  order, 7.7), and "race only if used to this heat" is dropped beside advice
+  against racing: it reads as a go-ahead.
+- **Warning sign on race day**: the medical stop replaces the race card.
+  Only "Do not race. Seek medical care." is said — no other advice, no race
+  text, no notes.
 - Race-type content: criterium — accelerations lead, cornering skills;
   time trial — threshold, position practice; road race — hills and
   threshold, fuelling on long rides; gravel — tempo, threshold, loose
@@ -283,24 +324,38 @@ comes from the notice (`taperDaysFor`, ADR-0028).
 
 | Rule | Trigger | Effect |
 |---|---|---|
-| Medical stop | any warning sign, **severe pain**, or debrief dizziness | from that day (today included) until a warning-sign clearance dated on or after it: no session, no exercise text, only "Stop and seek medical care". After the clearance, 3 days with no quality. [Spec non-negotiable.] |
-| Pain stop | moderate pain that changes how the rider walks or pedals | no riding, no routine, until a later check-in shows no or mild pain and normal movement: "Please get it checked by a doctor or physiotherapist." |
-| Pain yesterday | moderate pain (movement normal) | next day recovery at most, 30 min, "only if pedalling doesn't hurt"; the day after, no quality; mobility only, skip anything that hurts |
-| Pain yesterday | mild pain | next day no quality, at most 60 min, no strides; "stop if it gets worse" |
+| Medical stop | any warning sign, **severe pain**, or debrief dizziness | from that day (today included) until a warning-sign clearance given **after** it: no session, no exercise text, only "Stop and seek medical care". After the clearance, 3 days with no quality and no strides. [Spec non-negotiable.] |
+| Pain stop | moderate pain that changes how the rider walks or pedals (asked, never assumed) | no riding, no routine, until a later check-in shows no or mild pain and normal movement — one that still says "moderate" does not end it: "Please get it checked by a doctor or physiotherapist." |
+| Pain | moderate pain (movement normal), or severe pain once cleared | that day and the next: recovery at most, 30 min, "only if pedalling doesn't hurt"; the day after, no quality, no strides; mobility only, skip anything that hurts |
+| Pain | mild pain | that day and the next: no quality, at most 60 min, no strides; "stop if it gets worse" |
 | Pain recurring | pain on 3 of the last 4 check-ins | no quality until 2 pain-free check-ins in a row |
 | Ill | whole-body illness (fever, body aches, chest cough, vomiting) | rest, no exercise, until a check-in says well |
-| Return | first "well" after illness on day Y | Y+1 recovery at most, 30 min; Y+2 easy at most, 60 min; no quality before Y+3 |
-| Cold | mild, above the neck | next day no quality, at most 60 min |
+| Return | first "well" after illness on day Y | Y itself rest (mobility at most); Y+1 recovery at most, 30 min; Y+2 easy at most, 60 min; no strides; no quality before Y+3 |
+| Cold | mild, above the neck | that day and the next: no quality, at most 60 min |
 | Readiness hold | readiness "yes" without a hard-training clearance | every day: effort at most 4, no strides or sprints; quality becomes tempo |
-| Poor sleep | the night before (morning tap or that day's check-in) | quality becomes easy at 75% (at most 60 min); long ride 80%; no strides |
+| Poor sleep | the night before (morning tap or that day's check-in) | quality becomes easy at 75% (at most 60 min); long ride 80%; no strides. Applied once, to the planned minutes. |
 | Two poor nights | before today and before yesterday | recovery at most, 45 min |
-| Very sore | soreness "a lot" | next day recovery at most, 45 min, mobility instead of strength; the day after, no quality |
+| Very sore | soreness "a lot" | that day and the next: recovery at most, 45 min, mobility instead of strength; the day after, no quality |
 | Harder than planned | a ride rated 2+ above its kind's expected maximum, or 9+ (not a race) | next day no quality |
 | Hard yesterday | a ride yesterday rated 6+, or kind hard or race | no quality today (spacing) |
 | Quality done | quality rides this week already reach Q | no more quality this week (sharpener and race excepted) |
 
 Expected maximum effort by ride kind [C]: recovery 2, easy 3, skills 4, long
 5, tempo 5, hard 7, race / group / other 10.
+
+**What a check-in says applies to its own day too.** Pain, a cold or very
+sore legs reported in the morning lower what is left of that day exactly as
+they lower the next: a rider who has just reported pain must not be shown
+intervals for the afternoon.
+
+**Warning signs and severe pain are add-only within a day.** Whatever a
+later answer says, the ones on record stay (`DailyCheckIn.savedOver`): the
+stop they cause is lifted only by "a medical professional has checked me",
+never by editing the check-in. Each report carries its time, and so does
+each clearance: a clearance covers what was reported **before** it. A sign
+reported in the evening is not covered by the check-up the rider had at
+noon; the same sign or "severe" answered again after a clearance is a new
+report.
 
 ### 7.2 The big week
 
@@ -317,14 +372,34 @@ started, long enough for the session (`daylightWindows`). With a usual slot,
 the best window inside it is taken first; if it has a storm or reaches the
 session's threshold (extreme caution for quality and long rides, danger for
 the rest), all daylight is searched, and a strictly cooler (or storm-free)
-window becomes the suggestion, marked "earlier/later than usual". The rider
-can choose "ride at my usual time"; that window's category then applies.
+window becomes the suggestion, marked "earlier/later than usual". At danger
+or hotter, "best" means **coolest**: among windows of the same category the
+one with the lowest heat index wins, whatever the usual slot (dawn and
+mid-afternoon can share a category and be several degrees apart). The rider
+can choose "ride at my usual time"; that window's category then applies,
+for the short ride below too.
+
+**Too hot for the whole ride** [C]: when the chosen window is danger or
+hotter and the ride is over 45 minutes, a 45-minute window is tried; if it
+is cooler, the ride becomes an easy 45 minutes there, without strides.
+
+**Two passes** [C]: the weather's limits are worked out for the ride **as
+planned**, before any check-in or choice lowered it, and then the window is
+found for the ride that is left. A shorter or easier ride can fit a cooler
+window and would otherwise escape a cap the planned ride gets — a worse
+check-in ending in a longer ride. The window shown always runs exactly as
+long as the ride shown.
+
+**No window left today** [C]: when the whole ride no longer fits in
+daylight, the card says so — and the heat still counts: the coolest 20
+minutes left decide (extreme danger → rest, danger → easy, 45 minutes at
+most), because the rider may still go out for part of it.
 
 | Category | Quality | Long | Easy, skills, recovery |
 |---|---|---|---|
 | not hazardous, caution | as planned | as planned | as planned |
 | extreme caution | one rep fewer (min 2), +60 s rest | at most 120 min | at most 90 min |
-| danger [spec] | not outdoors: indoors in a cooled room, or outdoor easy ≤ 45 min | as quality | at most 45 min |
+| danger [spec] | not outdoors: indoors in a cooled room, or outdoor easy ≤ 45 min, no strides or openers' efforts | as quality | at most 45 min, no strides |
 | extreme danger [spec] | no outdoor riding: indoors in a cooled room, else rest | as quality | as quality |
 
 - An **indoor session in a room that is not cooled follows the outdoor
@@ -341,8 +416,9 @@ can choose "ride at my usual time"; that window's category then applies.
   a trainer, otherwise rest). A storm-free window is preferred whenever one
   exists.
 - **Rain likely** in the chosen window: no strides, drills or accelerations
-  outdoors; quality goes indoors if there is a trainer, otherwise becomes
-  easy; the long ride at most 90 min.
+  outdoors (the skills ride becomes a plain easy ride); quality goes indoors
+  if there is a trainer, otherwise becomes easy; the long ride at most 90
+  min.
 - **Rain possible or likely**: wet-roads note.
 
 ### 7.5 No or old forecast
@@ -355,14 +431,17 @@ can choose "ride at my usual time"; that window's category then applies.
 
 ### 7.6 Rider choices
 
-- **Make today easier**: one step down — quality or long → easy at 75%;
-  easy or skills → recovery (at most 45); recovery → rest.
+- **Make today easier**: one step down **from the session shown**, not the
+  one first planned (on a day sleep or heat already turned easy, the tap
+  still does something) — quality or long → easy at 75%; easy or skills →
+  recovery (at most 45); recovery → rest. Undo stays available.
 - **Skip**: rest. Never made up later.
 - **Ride indoors**: needs a trainer.
 - **Move** (rider-confirmed only): when weather or poor sleep lowered
   today's quality session or long ride, the earliest later day in the same
-  week that is a riding day with an easy session, keeps key days 2 apart,
-  is not within 2 days of a race, and has a forecast window at extreme
+  week that is a riding day with an easy session, keeps key days 2 apart
+  by date (next Monday counts for a move onto Sunday), is not within 2
+  days of a race, and has a forecast window at extreme
   caution or cooler without likely rain, is offered. Accepting swaps the two
   days; every rebuild re-checks it and ignores it, saying why, if it no
   longer holds. At most one move a week. Missed sessions are never
@@ -375,7 +454,14 @@ strides allowed, highest effort, routine). The day is the planned session
 clamped by the most restrictive value of each. Clamping: to easy →
 `easyEndurance` (a long ride stays long, capped); to recovery →
 `recoverySpin` (20–45 min); to rest → rest with what the routine allows;
-medical stop → the medical card only.
+medical stop → the medical card only. A long ride capped under its 60
+minutes, or a skills ride without its drills, is an `easyEndurance` ride.
+
+**A stop day gives only its own reason** (medical stop, pain stop,
+illness), on Today, in the week list and in the day sheet: "race week: a
+few sharp efforts" or "welcome back after your check-up" has no place
+beside "seek medical care". Reminders do not announce a stopped day as a
+session.
 
 **Headline order** (only the first is shown on the card; all are in the Why
 sheet): medical stop, pain stop, illness, pain limits, readiness, race
@@ -416,8 +502,8 @@ illness, medical stop, race day → none.
 6. Two key days on consecutive dates (except two races the rider entered).
 7. More quality sessions than Q in a week.
 8. Raising a session because of check-ins, weather or load.
-9. Volume from hours available; growth over 10% a week; more than 720 min a
-   week of growth.
+9. Volume from hours available; growth over 10% a week (or 5 minutes, where
+   10% is less); more than 720 min a week of growth.
 10. Outdoor riding in an extreme-danger window or a thunderstorm; outdoor
     quality or a long ride in a danger window; indoor riding in an uncooled
     room above what the outdoor category allows.
@@ -426,6 +512,9 @@ illness, medical stop, race day → none.
 13. Symptom, pain or illness words in a notification.
 14. A convention presented as research, or a number without its label and
     confidence.
+15. A warning sign or severe pain removed by a later answer; a stop lifted
+    by anything but the rider's "a medical professional has checked me".
+16. A week's layout that depends on what a check-in says.
 
 ## 10. Deferred
 

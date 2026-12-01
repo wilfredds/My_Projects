@@ -590,8 +590,23 @@ flutter_timezone 5.1.1) was read from its published source.
   again whenever the app opens or the plan changes. Fixed ids (1–2 for the
   repeats, 100–106 and 200–206 for the dated ones) make rescheduling replace
   rather than duplicate. `planReminders` is pure and tested.
-- **Private on the lock screen** (`NotificationVisibility.private`), and no
-  symptom, pain or illness words in any reminder.
+- **`NotificationVisibility.private`, and no symptom, pain or illness words
+  in any reminder.** Corrected 2026-12-01: "private" does not hide the words
+  by itself. It follows the phone's lock-screen setting — the words are
+  hidden only when the rider chose "hide sensitive content" on a phone with
+  a secure lock. So the protection that always holds is the second half:
+  nothing about health is ever in the words. `secret` would hide a reminder
+  from the lock screen entirely, which defeats a morning reminder.
+- The plugin keeps every scheduled notification's title and text in the
+  app's private preferences, outside the encrypted database, so it can
+  reschedule after a reboot. docs/PRIVACY.md says so; `cancelAll` empties
+  it.
+- `replaceAll` calls run **one at a time**. Each is "cancel all, then
+  schedule up to 16"; two interleaved could leave reminders scheduled after
+  the rider switched them off.
+- A tap opens its screen **over Home** (`go('/')` then `push`), and a tap
+  that starts the app waits for the profile to load: `go` alone left the
+  check-in with nothing underneath it.
 - A tap may open only the Today or check-in screen (an allow-list), because a
   notification payload comes back from outside the app.
 - The plugin sits behind `ReminderScheduler`. Tests use a fake: the real
@@ -670,3 +685,70 @@ now handles: a hold on growth must not make any single day longer (a
 smaller week can drop a day and hand its minutes to the others), and in
 danger heat the plan looks for a cooler 45-minute window before giving up
 on the day.
+
+## ADR-0030 — What the Phase 3 review changed, and the three rules it left behind
+
+**Status:** Accepted (2026-12-01).
+
+**Context.** Before calling Phase 3 done, five independent reviewers each
+read the new code through one lens (plan overlays, weekly numbers, rider
+safety, privacy and consent, app state) with no access to my reasoning,
+reproducing what they found with probes of the real engine. They reported
+48 findings; every one was checked against the code before anything was
+changed. One was the specified behaviour, not a defect (a cooled trainer
+room lifts the heat limits only at Danger and hotter; below that "ride
+indoors" is the rider's choice). One part of another was real but left
+alone: the "too many requests" pause is not kept across restarts (one
+extra request per restart; not worth a schema column). The rest were fixed,
+each with a test.
+
+The individual fixes are in the commit messages and docs/PLAN.md. Three of
+them are design rules that future code must keep.
+
+**Decision.**
+
+1. **Monotone by construction, not by inspection.** "More data never makes
+   a day harder" had been defended case by case, and kept failing in new
+   cases: a shorter ride fitting a cooler window and escaping a cap; a
+   growth hold dropping the long ride and spreading minutes over a rest
+   day; a check-in answer changing the number of quality days and so the
+   whole layout. Now:
+   - the weather's limits are computed for the ride **as planned**, before
+     check-ins and choices, so they cannot depend on them; a second pass
+     only finds the window for what is left;
+   - a week's **layout never depends on what a check-in says**, only on
+     whether records exist. Rules that read answers lower a day in place
+     (`WeekPlan.qualityEarned`, the held-week template that rests wherever
+     the free week rests).
+   The property tests now include forecasts, usual time slots, heat
+   answers, same-day reports and the rider's own choices.
+
+2. **A red flag cannot be edited away, and is ordered in time.** Warning
+   signs and severe pain are add-only within a day
+   (`DailyCheckIn.savedOver`, applied in one transaction in the
+   repository), and each report and each clearance carries its moment
+   (schema 4: `daily_check_ins.warning_at`). A clearance covers what was
+   reported before it. The two ways a stop used to slip — answering "None"
+   in the evening form, and a new sign on the day of an earlier check-up —
+   are both closed. The cost: a mis-tapped sign needs the "a medical
+   professional has checked me" tap to lift, which is the wrong words for
+   a mistake. Accepted: the rare mis-tap is cheaper than a lost red flag.
+
+3. **Reads and writes that must agree share a transaction.** Three screens
+   read the day's record from provider state and wrote the whole row back;
+   a stale read lost answers. The repository now owns the merge
+   (`saveCheckIn`, `reportWarningSigns`, `markPoorSleep`), the check-in is
+   saved with its ride, and the forecast cache is written only if its town
+   is still the chosen one, checked in the same transaction.
+
+**Consequences.**
+- Schema 4 adds one nullable column. Because `createTable` builds today's
+  shape, the step that adds a column to a version 3 table is guarded with
+  `from == 3`, and the migration test now upgrades every old version to the
+  **current** one only — which is what phones do.
+- `buildPlan` runs the weather step twice per day and, when "make today
+  easier" is set, the whole day twice. Still well under a millisecond a
+  plan.
+- Known and not done: the health-data consent has no re-ask screen
+  (docs/PRIVACY.md); the "too many requests" pause is kept in memory only;
+  nothing in this ADR has been seen on a device.

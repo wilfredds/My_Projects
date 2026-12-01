@@ -24,17 +24,22 @@ This section is rewritten at the end of every phase to match the shipped code.
 - Your plan choices: riding days, usual time, indoor trainer, the heat
   question, and per-day choices such as "make today easier" or "skip".
   The plan itself is not stored; it is worked out each time from these.
+  (The words of the coming week's reminders are the one exception: see
+  Reminders.)
 - Dated records of "a medical professional has checked me" and "I'm cleared
   for hard training", when you tap them.
 - **Your town**, only while you allow the location consent: its name and its
   position rounded to about 11 km, and the last forecast fetched for it.
-  Withdrawing the consent deletes both.
+  Withdrawing the consent, "Stop using my town" and "Delete everything"
+  delete both. A forecast still on its way when you do is thrown away when
+  it arrives, and is not asked for again.
 - Reminder settings: which reminders are on and at what time.
 - App settings: theme, language, units.
 
 **How it is protected**
 - All of it is in one database encrypted on the device. The key is generated
-  on first launch and kept in Android's secure keystore.
+  on first launch and kept in Android's secure keystore. The only thing kept
+  outside it is the text of reminders waiting to be shown (see Reminders).
 - The app is excluded from Android backup and device-to-device transfer.
 - Nothing is written until you finish setup and agree to health data being
   stored. If you do not agree, nothing is saved.
@@ -51,9 +56,19 @@ This section is rewritten at the end of every phase to match the shipped code.
 
 **Reminders**
 - If you switch one on, Android asks for permission to show notifications.
-  Reminders are scheduled on the phone; nothing is sent anywhere. On a locked
-  phone they show that a reminder arrived but not its words, and they never
-  mention pain, illness or other health details.
+  Reminders are scheduled on the phone; nothing is sent anywhere.
+- To show them later, Android's notification system holds the words of the
+  reminders already planned — up to a week of "Today: <session>, <minutes>"
+  and "Best time <from> to <to> (<heat category>)" — in the app's private
+  storage, **outside the encrypted database**, until each one shows or is
+  cancelled. Switching reminders off, withdrawing the consent or "Delete
+  everything" cancels them. They are not part of Export.
+- They never mention pain, illness or other health details. On a day the
+  plan has stopped, the reminder only says that your plan is ready.
+- What a locked phone shows follows **the phone's own lock-screen setting**:
+  with "hide sensitive content" on, Android shows only that a reminder
+  arrived; otherwise it shows the words. (From Android's documentation; not
+  yet checked on a device.)
 
 **Android permissions the app asks for or declares**
 - Internet (for the weather), notifications (asked only when you switch a
@@ -77,7 +92,18 @@ weather" there, the browser sends the same weather requests to Open-Meteo
 as the phone app would; nothing else is sent anywhere. The page itself is
 loaded from wherever it is hosted, like any website, so the host sees an
 ordinary page request but none of what you enter. Reminders do not work in
-the preview.
+the preview. Characters the built-in font lacks (most emoji, some scripts)
+show as empty boxes there: the alternative is fetching fonts from Google's
+servers, which the preview is set up not to do.
+
+**Known gaps**
+- The health-data consent now names what Phase 3 stores under it (rides and
+  daily check-ins). It was widened before the app had been installed on any
+  device, so nobody agreed to the narrower text. Once the app is released,
+  widening it again needs a new version **and** a screen that asks existing
+  riders again; that screen does not exist yet.
+- Requests are never redirected: the app treats a redirect as an error, so
+  what you allowed to be sent to Open-Meteo is not passed on elsewhere.
 
 **If the encryption key is lost** (for example the phone's secure storage is
 reset), the data cannot be recovered by anyone. The app will say so and offer

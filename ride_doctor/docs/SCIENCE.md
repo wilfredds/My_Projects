@@ -723,7 +723,10 @@ address athletes. ACSM 2011: resistance work 2–3 days a week, flexibility 2
 or more days (about 60 s per exercise) for range of movement — not injury
 prevention (Garber CE, et al. *Med Sci Sports Exerc.* 2011;43(7):1334-1359;
 abstract). No source gives a starting number for a cyclist; ours is the
-rider's own rides × length.
+rider's own rides × length. For a rider with nothing to build on (no rides
+in the profile, none logged) the plan offers one easy 30-minute ride on each
+of up to two days. That number is **our convention**, in the spirit of
+"small amounts": no source gives it.
 
 **"Mostly easy" — Verified, for competitive athletes only.** About 75–80% of
 sessions at low intensity in elite endurance athletes (Seiler KS, Kjerland
@@ -750,7 +753,10 @@ week-to-week change was not (Frandsen JSB, et al. *Br J Sports Med.*
 2025;59(17):1203-1210). No cycling data were found (Visentini PJ, et al.
 *J Sci Med Sport.* 2022;25(5):391-398). So the weekly 10% cap and the
 long-ride cap (no more than 10% beyond the longest ride of 28 days) are
-**conventions extrapolated from running**, said as such.
+**conventions extrapolated from running**, said as such. Growth is rounded
+down to 5 minutes, with 5 minutes as the least step (so a week of 30
+minutes can become 35, which is more than 10%): arithmetic of ours, not a
+finding.
 
 **Strength — Verified, for heavy lifting in trained cyclists.** Heavy
 strength training (≥80% of one-repetition maximum, 1–3 sessions a week)
