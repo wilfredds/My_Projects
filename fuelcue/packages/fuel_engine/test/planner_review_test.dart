@@ -1,0 +1,591 @@
+import 'package:fuel_engine/fuel_engine.dart';
+import 'package:test/test.dart';
+
+import 'support/sim.dart';
+
+const banana = PackedFood(id: 'banana', carbsPerPortionG: 23, quantity: 3);
+
+PlanInput input({
+  int minutes = 180,
+  double km = 60,
+  double climb = 300,
+  Intensity intensity = Intensity.moderate,
+  int bottles = 2,
+  double bottleMl = 600,
+  List<PackedFood> packed = const [],
+  List<HeatPoint> heat = const [],
+  List<SweatTest> sweatTests = const [],
+  bool highCarb = false,
+}) => PlanInput(
+  riderMassKg: 70,
+  distanceKm: km,
+  climbM: climb,
+  plannedDuration: Duration(minutes: minutes),
+  intensity: intensity,
+  bottles: bottles,
+  bottleMl: bottleMl,
+  packed: packed,
+  heat: heat,
+  sweatTests: sweatTests,
+  highCarbEnabled: highCarb,
+);
+
+CueRecord slot(int minute, CueKind kind, CueStatus status, {String? slotId}) =>
+    CueRecord(
+      Cue(
+        id: 'c$minute-${status.name}',
+        slotId: slotId ?? 'c$minute',
+        presentation: 1,
+        kind: kind,
+        priority: kind.hasDrink ? CuePriority.drink : CuePriority.eat,
+        rideClock: Duration(minutes: minute),
+        wall: Duration(minutes: minute),
+      ),
+      status: status,
+    );
+
+RideSummary summary({
+  double carbs = 120,
+  double fluid = 1650,
+  double carbTarget = 120,
+  double fluidTarget = 1650,
+  List<CueRecord> cues = const [],
+  int minutes = 180,
+  Duration? ranDryAt,
+  int symptoms = 0,
+}) => RideSummary(
+  rideClock: Duration(minutes: minutes),
+  wall: Duration(minutes: minutes),
+  distanceKm: 60,
+  workKJ: 1000,
+  carbGramsPerHour: carbTarget > 0 ? 45 : 0,
+  carbTargetG: carbTarget,
+  fluidTargetMl: fluidTarget,
+  carbsG: carbs,
+  fluidMl: fluid,
+  sodiumMg: 0,
+  cues: cues,
+  intake: const [],
+  ranDryAt: ranDryAt,
+  peakBand: HeatBand.caution,
+  symptomReports: symptoms,
+  stalls: 0,
+);
+
+/// Eight eating slots and nothing else, with the given outcomes.
+List<CueRecord> eats(List<CueStatus> statuses) => [
+  for (var i = 0; i < statuses.length; i++)
+    slot(20 * (i + 1), CueKind.eat, statuses[i]),
+];
+
+const done = CueStatus.done;
+const skipped = CueStatus.skipped;
+const missed = CueStatus.missed;
+
+void main() {
+  group('the pre-ride brief', () {
+    test('the blueprint example: 60 km, three hours, two bottles', () {
+      final brief = RidePlanner.plan(input());
+
+      expect(brief.intensity, Intensity.moderate);
+      expect(brief.raisedForClimbing, isFalse);
+      expect(brief.carb.gramsPerHour, 45);
+      expect(brief.fluid.mlPerHour, 600);
+      expect(brief.peakFluidMlPerHour, 600);
+
+      // What the ride will actually ask for: 8 portions and 11 sip checks.
+      expect(brief.totalCarbsG, 120);
+      expect(brief.totalFluidMl, 1650);
+      expect(brief.packedCarbsG, 0);
+      expect(brief.carbShortfallG, 120);
+
+      // 1200 mL carried, 1650 mL needed: one refill, when the bottles are
+      // down to 150 mL after the seventh sip check at 105:00.
+      expect(brief.carriedFluidMl, 1200);
+      expect(brief.refills, hasLength(1));
+      expect(brief.refills.single.at, const Duration(minutes: 110));
+      expect(brief.refills.single.km, closeTo(36.67, 0.05));
+
+      // Sweating 0.75 L/h for 3 h and drinking 1.65 L leaves 0.6 kg: 0.86%.
+      expect(brief.projectedBodyMassLossFraction, closeTo(0.0086, 0.0002));
+      // In the Caution band the electrolyte prompt starts after two hours.
+      expect(brief.electrolyteServings, 1);
+
+      // About 750 kJ on the flat plus 250 kJ of climbing.
+      expect(brief.energy.lowKcal, 750);
+      expect(brief.energy.highKcal, 1250);
+
+      expect(brief.heatKnown, isFalse);
+      expect(brief.peakBand, HeatBand.caution);
+      expect(brief.warnings, {
+        BriefWarning.noForecast,
+        BriefWarning.sweatUntested,
+        BriefWarning.needsRefill,
+        BriefWarning.carbShortfall,
+      });
+      expect(brief.earlierStartBy, isNull);
+    });
+
+    test('the schedule is the ride: the first bite is at minute 20', () {
+      final brief = RidePlanner.plan(input());
+      final lines = [for (final s in brief.schedule) Sim.describe(s.cue)];
+      expect(lines.take(4), [
+        '015:00 drink 150ml x3',
+        '020:00 eat 15g first',
+        '030:00 drink 150ml x3',
+        '040:00 eat 15g',
+      ]);
+      expect(lines, contains('110:00 refill'));
+      expect(brief.schedule.first.at, const Duration(minutes: 15));
+
+      // The live ride, ridden as planned, issues exactly the same cues.
+      final sim = Sim(brief.setup, step: const Duration(minutes: 1));
+      sim.ride(
+        const Duration(hours: 3),
+        answer: (cue) {
+          if (cue.kind == CueKind.refill) {
+            sim.engine.refillBottles();
+            return null;
+          }
+          return CueResponse.done;
+        },
+      );
+      expect(sim.transcript, lines);
+    });
+
+    test('packed food is counted against the plan', () {
+      final brief = RidePlanner.plan(input(packed: [banana]));
+      expect(brief.packedCarbsG, 69);
+      expect(brief.totalCarbsG, closeTo(120, 12));
+      expect(brief.carbShortfallG, closeTo(brief.totalCarbsG - 69, 1e-9));
+      expect(brief.warnings, contains(BriefWarning.carbShortfall));
+
+      // Three bananas are never suggested four times over.
+      var portions = 0.0;
+      for (final s in brief.schedule) {
+        portions += s.cue.food?.portions ?? 0;
+      }
+      expect(portions, lessThanOrEqualTo(3));
+      expect(portions, greaterThan(2));
+
+      final enough = RidePlanner.plan(
+        input(
+          packed: const [
+            PackedFood(id: 'banana', carbsPerPortionG: 23, quantity: 6),
+          ],
+        ),
+      );
+      expect(enough.carbShortfallG, 0);
+      expect(enough.warnings, isNot(contains(BriefWarning.carbShortfall)));
+    });
+
+    test('a short spin needs water and nothing else', () {
+      final brief = RidePlanner.plan(
+        input(minutes: 45, km: 15, climb: 50, bottles: 1),
+      );
+      expect(brief.carb.eats, isFalse);
+      expect(brief.totalCarbsG, 0);
+      expect(brief.schedule.where((s) => s.cue.kind.hasEat), isEmpty);
+      expect(brief.refills, isEmpty);
+      expect(brief.warnings, isNot(contains(BriefWarning.carbShortfall)));
+      expect(brief.warnings, isNot(contains(BriefWarning.needsRefill)));
+    });
+
+    test('a climb-heavy route is planned one step harder', () {
+      final brief = RidePlanner.plan(input(climb: 1200));
+      expect(brief.raisedForClimbing, isTrue);
+      expect(brief.intensity, Intensity.hard);
+      expect(brief.carb.gramsPerHour, 60);
+    });
+
+    test('no bottles: say so, and do not pretend to track them', () {
+      final brief = RidePlanner.plan(input(bottles: 0));
+      expect(brief.warnings, contains(BriefWarning.noBottles));
+      expect(brief.refills, isEmpty);
+      expect(brief.carriedFluidMl, 0);
+    });
+
+    test('a measured sweat rate replaces the guess', () {
+      final brief = RidePlanner.plan(
+        input(
+          sweatTests: const [
+            SweatTest(
+              weightBeforeKg: 70,
+              weightAfterKg: 69.2,
+              fluidDrunkMl: 500,
+              duration: Duration(hours: 1),
+              heatIndexC: 30,
+            ),
+          ],
+        ),
+      );
+      // 1.3 L/h measured: replace 80%, rounded to 50 mL.
+      expect(brief.fluid.sweat.measured, isTrue);
+      expect(brief.fluid.mlPerHour, 1000);
+      expect(brief.warnings, isNot(contains(BriefWarning.sweatUntested)));
+    });
+
+    test('a heavy sweater on a long ride is warned about body-mass loss', () {
+      final brief = RidePlanner.plan(
+        input(
+          minutes: 300,
+          km: 100,
+          sweatTests: const [
+            SweatTest(
+              weightBeforeKg: 70,
+              weightAfterKg: 68,
+              fluidDrunkMl: 0,
+              duration: Duration(hours: 1),
+              heatIndexC: 30,
+            ),
+          ],
+        ),
+      );
+      // Sweating 2 L/h but capped at 1 L/h of drinking: about 5 kg down
+      // over five hours, far past the 2% guard.
+      expect(brief.fluid.mlPerHour, 1000);
+      expect(brief.projectedBodyMassLossFraction, greaterThan(0.02));
+      expect(brief.warnings, contains(BriefWarning.bodyMassLoss));
+      expect(brief.warnings, contains(BriefWarning.plainWaterLongRide));
+    });
+
+    test('Danger at midday: suggest the earlier start that avoids it', () {
+      List<HeatPoint> hourly(Map<int, double> byHour) => [
+        for (final e in byHour.entries)
+          HeatPoint(Duration(hours: e.key), e.value),
+      ];
+      final brief = RidePlanner.plan(
+        input(
+          heat: hourly({
+            -4: 30,
+            -3: 31,
+            -2: 33,
+            -1: 36,
+            0: 38,
+            1: 42,
+            2: 44,
+            3: 45,
+          }),
+        ),
+      );
+
+      expect(brief.heatKnown, isTrue);
+      expect(brief.peakHeatIndexC, 45);
+      expect(brief.peakBand, HeatBand.danger);
+      expect(brief.warnings, contains(BriefWarning.heatDanger));
+      expect(brief.warnings, isNot(contains(BriefWarning.noForecast)));
+
+      // Starting one or two hours earlier still runs into the 42 C hour.
+      // Three hours earlier the whole ride stays in Extreme caution.
+      expect(brief.earlierStartBy, const Duration(hours: 3));
+      expect(brief.earlierStartPeakC, 38);
+
+      // The plan starts at Extreme caution (750 mL/h) and rises to the
+      // Danger target (900 mL/h) when the band does.
+      expect(brief.fluid.mlPerHour, 750);
+      expect(brief.peakFluidMlPerHour, 900);
+      expect(
+        brief.schedule.where((s) => s.cue.kind == CueKind.heatWarning),
+        hasLength(1),
+      );
+    });
+
+    test(
+      'Extreme danger is its own warning, and no earlier start is invented',
+      () {
+        final brief = RidePlanner.plan(
+          input(heat: const [HeatPoint(Duration.zero, 53)]),
+        );
+        expect(brief.peakBand, HeatBand.extremeDanger);
+        expect(brief.warnings, contains(BriefWarning.heatExtremeDanger));
+        expect(brief.warnings, isNot(contains(BriefWarning.heatDanger)));
+        expect(
+          brief.earlierStartBy,
+          isNull,
+          reason: 'the forecast does not reach back before the start',
+        );
+      },
+    );
+
+    test('90 g/h comes with the advice to use a drink mix', () {
+      final brief = RidePlanner.plan(
+        input(minutes: 300, km: 110, intensity: Intensity.hard, highCarb: true),
+      );
+      expect(brief.carb.gramsPerHour, 90);
+      expect(brief.warnings, contains(BriefWarning.highCarbNeedsMix));
+    });
+  });
+
+  group('the post-ride review', () {
+    test('a ride done to plan scores 100', () {
+      final sim = Sim(setupFor(duration: const Duration(hours: 3)));
+      sim.ride(const Duration(hours: 3));
+      sim.apply(sim.engine.finish());
+      final review = Review.of(sim.engine.summary);
+
+      expect(review.carbShare, 1);
+      expect(review.fluidShare, 1);
+      expect(review.cueCompletion, 1);
+      expect(review.slotsTotal, 17, reason: '19 instructions, 2 merged');
+      expect(review.score, 100);
+      expect(review.fullyFueled, isTrue);
+      expect(review.lesson, Lesson.fullyFueled);
+    });
+
+    test('a ride with every cue ignored scores 0', () {
+      final sim = Sim(
+        setupFor(
+          duration: const Duration(hours: 3),
+          confirmation: CueConfirmation.tapRequired,
+        ),
+      );
+      sim.ride(const Duration(hours: 3), answer: (_) => null);
+      sim.apply(sim.engine.finish());
+      final review = Review.of(sim.engine.summary);
+
+      expect(review.score, 0);
+      expect(review.fullyFueled, isFalse);
+      expect(review.lesson, Lesson.skippedFirstBite);
+    });
+
+    test('the score weighs eating, then drinking, then answering', () {
+      // Ate everything, drank 80%, answered everything: 50 + 28 + 15.
+      final review = Review.of(
+        summary(fluid: 1320, cues: eats(List.filled(8, done))),
+      );
+      expect(review.score, 93);
+      expect(review.fullyFueled, isTrue);
+      expect(review.lesson, Lesson.fullyFueled);
+    });
+
+    test('a ride with no eating plan is not marked down for not eating', () {
+      final review = Review.of(
+        summary(carbs: 0, carbTarget: 0, fluid: 450, fluidTarget: 450),
+      );
+      expect(review.carbShare, 1);
+      expect(review.score, 100);
+      expect(review.lesson, Lesson.fullyFueled);
+    });
+
+    test('drinking far past the plan costs points and is the lesson', () {
+      // 25% over is fine: no penalty.
+      expect(
+        Review.of(
+          summary(fluid: 1650 * 1.2, cues: eats(List.filled(8, done))),
+        ).score,
+        100,
+      );
+      // 65% over: fluid points fall to 0.6, so 50 + 21 + 15.
+      final review = Review.of(
+        summary(fluid: 1650 * 1.65, cues: eats(List.filled(8, done))),
+      );
+      expect(review.score, 86);
+      expect(review.lesson, Lesson.drankTooMuch);
+    });
+
+    test('one lesson, safety first', () {
+      final all = eats(List.filled(8, done));
+      expect(
+        Review.of(
+          summary(
+            cues: all,
+            symptoms: 1,
+            ranDryAt: const Duration(minutes: 30),
+          ),
+        ).lesson,
+        Lesson.heatSymptoms,
+      );
+      expect(
+        Review.of(
+          summary(cues: all, ranDryAt: const Duration(minutes: 30)),
+        ).lesson,
+        Lesson.ranDry,
+      );
+      expect(
+        Review.of(
+          summary(cues: all, ranDryAt: const Duration(minutes: 170)),
+        ).lesson,
+        Lesson.fullyFueled,
+        reason: 'running dry ten minutes from home is not a lesson',
+      );
+    });
+
+    test('skipping the first bite is the lesson, unless it was made up', () {
+      final skippedFirst = eats([skipped, ...List.filled(7, done)]);
+      expect(
+        Review.of(summary(carbs: 84, cues: skippedFirst)).lesson,
+        Lesson.skippedFirstBite,
+      );
+      expect(
+        Review.of(summary(carbs: 110, cues: skippedFirst)).lesson,
+        Lesson.fullyFueled,
+      );
+    });
+
+    test('eating or drinking too little', () {
+      final patchy = eats([
+        done,
+        missed,
+        done,
+        missed,
+        done,
+        missed,
+        done,
+        missed,
+      ]);
+      expect(
+        Review.of(summary(carbs: 48, cues: patchy)).lesson,
+        Lesson.ateTooLittle,
+      );
+      expect(
+        Review.of(summary(fluid: 800, cues: eats(List.filled(8, done)))).lesson,
+        Lesson.drankTooLittle,
+      );
+    });
+
+    test('fading in the second half', () {
+      final faded = eats([
+        done,
+        done,
+        done,
+        done,
+        done,
+        missed,
+        missed,
+        missed,
+      ]);
+      // 75% eaten, 70% drunk: neither is the headline. The pattern is.
+      final review = Review.of(summary(carbs: 90, fluid: 1155, cues: faded));
+      expect(review.lesson, Lesson.fadedLate);
+      expect(review.fullyFueled, isFalse);
+    });
+
+    test('decent but not complete', () {
+      final patchy = eats([done, done, missed, done, done, missed, done, done]);
+      // 70% eaten, 80% drunk, 6 of 8 answered: 35 + 28 + 11.25.
+      final review = Review.of(summary(carbs: 84, fluid: 1320, cues: patchy));
+      expect(review.score, 74);
+      expect(review.lesson, Lesson.almostThere);
+      expect(review.fullyFueled, isFalse);
+    });
+
+    test('an instruction shown twice is one instruction', () {
+      final review = Review.of(
+        summary(
+          cues: [
+            slot(20, CueKind.eat, CueStatus.later, slotId: 'a'),
+            slot(25, CueKind.eat, done, slotId: 'a'),
+            slot(40, CueKind.eat, skipped, slotId: 'b'),
+            slot(45, CueKind.eat, skipped, slotId: 'b'),
+          ],
+        ),
+      );
+      expect(review.slotsTotal, 2);
+      expect(review.slotsDone, 1);
+      expect(review.cueCompletion, 0.5);
+    });
+
+    test('lesson names survive storage', () {
+      for (final lesson in Lesson.values) {
+        expect(Lesson.fromWire(lesson.wire), lesson);
+        expect(RegExp(r'^[a-z_]+$').hasMatch(lesson.wire), isTrue);
+      }
+      expect(Lesson.fromWire('nope'), isNull);
+    });
+  });
+
+  group('history', () {
+    PastRide ride({
+      int gPerH = 45,
+      double share = 1,
+      bool fueled = true,
+      bool? stomach,
+    }) => PastRide(
+      carbGramsPerHour: gPerH,
+      carbShare: share,
+      fullyFueled: fueled,
+      stomachTrouble: stomach,
+    );
+
+    test('the streak counts back from the latest ride', () {
+      expect(Review.streak([]), 0);
+      expect(Review.streak([ride(), ride(), ride(fueled: false), ride()]), 2);
+      expect(Review.streak([ride(fueled: false), ride(), ride()]), 0);
+    });
+
+    test('three eating rides in a row under half raises the flag', () {
+      final low = ride(share: 0.4, fueled: false);
+      expect(Review.underFueling([low, low, low]), isTrue);
+      expect(Review.underFueling([low, low]), isFalse);
+      expect(Review.underFueling([low, ride(), low, low]), isFalse);
+      // A water-only spin in between neither counts nor breaks the run.
+      expect(Review.underFueling([low, ride(gPerH: 0), low, low]), isTrue);
+    });
+
+    test('90 g/h unlocks after three clean rides at 60', () {
+      final clean = ride(gPerH: 60, share: 0.95, stomach: false);
+      expect(Review.highCarbEligible([clean, clean, clean]), isTrue);
+      expect(Review.highCarbEligible([clean, clean]), isFalse);
+      // Not asked about their stomach, upset, under-eaten, or at 45 g/h:
+      // none of those count.
+      expect(
+        Review.highCarbEligible([
+          clean,
+          clean,
+          ride(gPerH: 60, share: 0.95),
+          ride(gPerH: 60, share: 0.95, stomach: true),
+          ride(gPerH: 60, share: 0.7, stomach: false),
+          ride(gPerH: 45, share: 1, stomach: false),
+        ]),
+        isFalse,
+      );
+    });
+
+    test('weight is shown as a seven-day average', () {
+      final today = DateTime.utc(2026, 5, 10);
+      WeightEntry on(int daysAgo, double kg) =>
+          WeightEntry(today.subtract(Duration(days: daysAgo)), kg);
+
+      expect(WeightTrend.average([], today), isNull);
+      expect(
+        WeightTrend.average([on(0, 70), on(3, 71), on(6, 72)], today),
+        closeTo(71, 1e-9),
+      );
+      // Day 7 is outside the window; tomorrow has not happened.
+      expect(
+        WeightTrend.average([on(0, 70), on(7, 90), on(-1, 50)], today),
+        70,
+      );
+      expect(WeightTrend.average([on(9, 80)], today), isNull);
+    });
+  });
+
+  group('stored names', () {
+    test('every cue kind and setting round-trips', () {
+      for (final kind in CueKind.values) {
+        expect(CueKind.fromWire(kind.wire), kind);
+        expect(RegExp(r'^[a-z_]{1,32}$').hasMatch(kind.wire), isTrue);
+      }
+      for (final mode in CueConfirmation.values) {
+        expect(CueConfirmation.fromWire(mode.wire), mode);
+      }
+      expect(CueConfirmation.fromWire(null), CueConfirmation.assumeDone);
+      for (final intensity in Intensity.values) {
+        expect(Intensity.fromWire(intensity.wire), intensity);
+      }
+      expect(Intensity.fromWire('sprint'), Intensity.moderate);
+    });
+
+    test('a ride setup survives storage', () {
+      final brief = RidePlanner.plan(
+        input(packed: [banana], heat: const [HeatPoint(Duration.zero, 34)]),
+      );
+      final copy = RideSetup.fromJson(brief.setup.toJson());
+      expect(copy.toJson(), brief.setup.toJson());
+      expect(copy.carb.gramsPerHour, 45);
+      expect(copy.bottleCapacityMl, 1200);
+      expect(copy.pantry.single.quantity, 3);
+      expect(copy.confirmation, CueConfirmation.assumeDone);
+    });
+  });
+}

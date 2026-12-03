@@ -1,0 +1,12 @@
+name: fuel_engine
+description: >-
+  FuelCue's fueling engine. Pure Dart: no Flutter imports, no clock reads, no
+  I/O. Given a ride plan and a stream of ticks it returns cue objects.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.8.0
+dev_dependencies:
+  lints: ^6.1.0
+  test: ^1.33.0
