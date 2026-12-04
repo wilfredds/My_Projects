@@ -1435,7 +1435,7 @@ class L10nTl extends L10n {
 
   @override
   String get settingsRemoveFailed =>
-      'Hindi nabura nang buo ang data sa phone na ito. Pindutin ang Burahin ang data ko para subukan ulit.';
+      'Hindi nabura nang buo ang data sa phone na ito. Pindutin ang Burahin ang data sa phone na ito para subukan ulit.';
 
   @override
   String settingsSyncRefused(String items) {

@@ -386,7 +386,7 @@
   "settingsSignOutRemoveFailed": "Naka-sign out ka na, pero hindi nabura ang data sa phone na ito. Pindutin ang Burahin ang data ko para subukan ulit.",
   "settingsOtherAccountRideOpen": "Tapusin muna ang ride mo. Pagkatapos, puwede mo nang idagdag sa account na ito ang data ng phone na ito.",
   "settingsRideEnds": "May ride kang hindi pa tapos. Ihihinto ito at buburahin, at wala ito sa anumang backup.",
-  "settingsRemoveFailed": "Hindi nabura nang buo ang data sa phone na ito. Pindutin ang Burahin ang data ko para subukan ulit.",
+  "settingsRemoveFailed": "Hindi nabura nang buo ang data sa phone na ito. Pindutin ang Burahin ang data sa phone na ito para subukan ulit.",
   "settingsSyncRefused": "Na-backup na, maliban sa hindi tinanggap ng server. Nasa phone na ito lang iyon: {items}.",
   "settingsSyncHeldBack": "{count, plural, other{May {count} item na nasa phone na ito lang: hindi ito tinanggap ng server.}}",
   "syncItemProfile": "profile",

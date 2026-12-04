@@ -755,6 +755,10 @@ class _AccountCardState extends ConsumerState<_AccountCard> {
       try {
         await removePhoneData(ref);
       } on Object {
+        // The wipe is one transaction, so a failed one leaves this card,
+        // and its Remove button, in place: the retry the message names.
+        // Never point at "Delete my data" here: signed in, that deletes
+        // this account and the backup the rider is bringing down.
         messenger.showSnackBar(
           SnackBar(content: Text(l10n.settingsRemoveFailed)),
         );

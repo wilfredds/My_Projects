@@ -1436,7 +1436,7 @@ class L10nEn extends L10n {
 
   @override
   String get settingsRemoveFailed =>
-      'This phone\'s data could not all be removed. Tap Delete my data to try again.';
+      'This phone\'s data could not all be removed. Tap Remove this phone\'s data to try again.';
 
   @override
   String settingsSyncRefused(String items) {

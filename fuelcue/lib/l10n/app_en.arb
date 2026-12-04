@@ -913,7 +913,7 @@
   "settingsSignOutRemoveFailed": "You are signed out, but this phone's data could not be removed. Tap Delete my data to try again.",
   "settingsOtherAccountRideOpen": "Finish your ride first. Then you can add this phone's data to this account.",
   "settingsRideEnds": "You have a ride in progress. It will be ended and deleted, and it is not in any backup.",
-  "settingsRemoveFailed": "This phone's data could not all be removed. Tap Delete my data to try again.",
+  "settingsRemoveFailed": "This phone's data could not all be removed. Tap Remove this phone's data to try again.",
   "settingsSyncRefused": "Backed up, except what the server would not accept. It stays on this phone: {items}.",
   "@settingsSyncRefused": {
     "placeholders": {

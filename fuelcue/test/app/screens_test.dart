@@ -778,9 +778,21 @@ void main() {
     });
 
     testWidgets('if another account\'s data cannot be removed, the rider is '
-        'told that, not that a backup failed', (tester) async {
+        'told that, and to retry the removal, never to delete the account', (
+      tester,
+    ) async {
       final account = _FakeAccount('rider@example.com');
-      final h = await pumpFuelCue(tester, account: account);
+      // The wipe fails as a disk error would: the whole wipe is one
+      // transaction, so nothing is removed and the other account's data,
+      // and the card offering to remove it, stay.
+      final h = await pumpFuelCue(
+        tester,
+        account: account,
+        seed: (db) => db.customStatement(
+          'CREATE TEMP TRIGGER wipe_fails BEFORE DELETE ON profiles '
+          "BEGIN SELECT RAISE(ABORT, 'disk'); END",
+        ),
+      );
       await tester.runAsync(
         () => h.repo.setSetting(
           SyncService.ownerKey,
@@ -788,7 +800,6 @@ void main() {
         ),
       );
       await settle(tester);
-      h.cacheCleanError = Exception('disk');
       await tester.tapOn(find.text('Settings'));
       await tester.tapOn(find.text('Remove this phone\'s data'));
       await tester.tapOn(find.widgetWithText(FilledButton, 'Remove'));
@@ -796,11 +807,31 @@ void main() {
       expect(find.textContaining('Backup did not finish'), findsNothing);
       expect(
         find.text(
-          'This phone\'s data could not all be removed. Tap Delete my data '
-          'to try again.',
+          'This phone\'s data could not all be removed. Tap Remove this '
+          'phone\'s data to try again.',
         ),
         findsOneWidget,
       );
+      expect(account.store.deleted, 0, reason: 'the account is untouched');
+      expect(
+        find.text('Remove this phone\'s data'),
+        findsOneWidget,
+        reason: 'the action the message names is still there',
+      );
+
+      // Doing what the message says works once the disk does.
+      await tester.runAsync(
+        () => h.db.customStatement('DROP TRIGGER wipe_fails'),
+      );
+      await tester.tapOn(find.text('Remove this phone\'s data'));
+      await tester.tapOn(find.widgetWithText(FilledButton, 'Remove'));
+      await settle(tester);
+      expect(find.byType(OnboardingScreen), findsOneWidget);
+      expect(
+        await tester.runAsync(() => h.repo.setting(SyncService.ownerKey)),
+        account.store.userId,
+      );
+      expect(account.store.deleted, 0);
     });
   });
 

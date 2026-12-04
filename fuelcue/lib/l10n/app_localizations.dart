@@ -2416,7 +2416,7 @@ abstract class L10n {
   /// No description provided for @settingsRemoveFailed.
   ///
   /// In en, this message translates to:
-  /// **'This phone\'s data could not all be removed. Tap Delete my data to try again.'**
+  /// **'This phone\'s data could not all be removed. Tap Remove this phone\'s data to try again.'**
   String get settingsRemoveFailed;
 
   /// No description provided for @settingsSyncRefused.
