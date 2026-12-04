@@ -134,6 +134,17 @@ void main() {
     expect(find.byType(ReviewScreen), findsOneWidget);
     expect(find.text('Fueling score'), findsOneWidget);
     expect(find.text('Now eat a proper meal'), findsNothing);
+
+    // And it shows the answers the rider gave, not the ride as it was
+    // before they answered.
+    final answers = tester
+        .widgetList<SegmentedButton<bool>>(find.byType(SegmentedButton<bool>))
+        .map((b) => b.selected)
+        .toList();
+    expect(answers, [
+      {false},
+      {true},
+    ]);
   });
 
   testWidgets('everything a rider touches while riding is glove-sized', (

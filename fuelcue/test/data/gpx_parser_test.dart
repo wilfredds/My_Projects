@@ -699,4 +699,37 @@ void main() {
       expect(stored.last.last, 15.0);
     });
   });
+
+  group('a crafted file', () {
+    test('a name split into many pieces does not stall the import', () {
+      // 120,000 CDATA sections in one <name>: with text joined piece by
+      // piece this took minutes; it should take well under a second.
+      final name = StringBuffer('<name>Long');
+      for (var i = 0; i < 120000; i++) {
+        name.write('<![CDATA[ abcdef]]>');
+      }
+      name.write('</name>');
+      final file = _northboundTrack(3, name: name.toString());
+      expect(file.length, lessThan(gpxMaxInputLength));
+
+      final watch = Stopwatch()..start();
+      final route = parseGpx(file);
+      watch.stop();
+      expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
+      expect(route.name, startsWith('Long abcdef abcdef'));
+      expect(route.name!.length, lessThanOrEqualTo(80));
+      expect(route.distanceKm, _aboutKm(2 * _kmPerDegreeOfLatitude / 100));
+    }, timeout: const Timeout(Duration(seconds: 30)));
+
+    test('an elevation split into pieces still reads', () {
+      final route = parseGpx(
+        _gpx11('''
+<trk><trkseg>
+  <trkpt lat="14.0" lon="121.0"><ele>1<![CDATA[2]]>0</ele></trkpt>
+  <trkpt lat="14.01" lon="121.0"><ele>1<!-- x -->50</ele></trkpt>
+</trkseg></trk>'''),
+      );
+      expect(route.climbM, closeTo(30, 0.001));
+    });
+  });
 }

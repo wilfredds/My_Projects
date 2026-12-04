@@ -88,9 +88,13 @@ final activeRideProvider = StreamProvider<RideRow?>(
   (ref) => ref.watch(repositoryProvider).watchActiveRide(),
 );
 
-final rideDetailProvider = FutureProvider.family<RideDetail?, String>(
-  (ref, id) => ref.watch(repositoryProvider).rideDetail(id),
-);
+/// One finished ride, as the review shows it. Read afresh each time a
+/// review opens (auto-dispose), so the answers the rider gave last time are
+/// there; the review also refreshes it after each answer.
+final rideDetailProvider = FutureProvider.autoDispose
+    .family<RideDetail?, String>(
+      (ref, id) => ref.watch(repositoryProvider).rideDetail(id),
+    );
 
 /// The language picked on the first screen, before there is a profile to
 /// store it in.

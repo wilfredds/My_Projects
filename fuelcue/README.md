@@ -217,7 +217,16 @@ the phone's own settings list.
   the streak and the 90 g/h unlock come back too.
 - GPS samples stay on the phone unless the rider switches on route backup.
 - The weather lookup sends coordinates rounded to 0.1° (about 11 km) and
-  nothing else.
+  nothing else. The forecast belongs to the start time and ride length it
+  was fetched for: change either and the planner drops it and asks for it
+  again, so a cool morning forecast is never read against a midday ride.
+- Unencrypted copies do not linger. The export's own file goes when the
+  share sheet closes, and the copy share_plus makes for the receiving app
+  (`cache/share_plus`) five minutes later. A GPX file is deleted from the
+  picker's copy folder (`cache/file_picker`) as soon as it has been read,
+  whether or not it was a route; the rider's own file is never touched.
+  Anything an earlier run left behind is cleared at the next start, and
+  "Delete everything" clears both folders (`lib/app/device.dart`).
 - On the server every table has row-level security, enabled and forced, and a
   test proving a second user is refused. See `supabase/README.md`.
 - Settings has "Export my data" and "Delete everything" (server account
@@ -225,6 +234,14 @@ the phone's own settings list.
   fetches is written back after the wipe, and if the answer to an earlier
   delete was lost, the server's "already deleted" (P0002) is taken as done.
   The built-in food list stays on the phone.
+- The built-in food list on the phone always matches the app's bundled
+  `assets/baon/builtin_foods.json`: a newer app corrects a built-in food
+  even after a sync has delivered it, and a food dropped from the list is
+  retired (gone from the library and the planner; plans that used it keep
+  it).
+- Weights are kept by the rider's own calendar day, and the 7-day average
+  ends on that day: a weigh-in at 06:00 in Manila (still the day before in
+  UTC) counts straight away.
 
 ## Running it
 
@@ -321,7 +338,12 @@ Verified by automated tests, here and in CI:
   of SharedPreferences (in the plugins' in-memory test stores), and every
   server CHECK matched by the forms and by what sync sends: the fake server
   in `test/data/sync_service_test.dart` enforces each CHECK it reads from
-  the migration (350 tests). Also: two accounts on one phone (nothing moves
+  the migration. Also: a forecast dropped when the start or length
+  changes, the 7-day weight average on the rider's own calendar day (a
+  fixed clock at 06:00 in Manila), a re-opened review showing the stored
+  answers, built-in foods corrected and retired by a newer app, the
+  export's and the GPX picker's cache copies deleted, and a GPX file
+  crafted to stall the parser (367 tests). Also: two accounts on one phone (nothing moves
   until the rider chooses; removing or adding the phone's data; a sync that
   stops when the account changes under it), refused rows held back while
   the rest syncs, a restore that keeps the backed-up profile and rides'
@@ -373,6 +395,9 @@ On a phone, check at least this before a release:
   real Keystore (flutter_secure_storage on a phone).
 - The live Open-Meteo response (the parser is tested against the documented
   shape only).
+- That share_plus and file_picker leave their copies where their sources
+  say (`cache/share_plus`, `cache/file_picker/<random>/`) on a real phone:
+  the clean-up is tested against those paths in a temporary folder.
 
 ## Decisions still open
 

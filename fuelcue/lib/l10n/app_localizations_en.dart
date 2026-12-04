@@ -356,6 +356,10 @@ class L10nEn extends L10n {
       'FuelCue could not get your location. Enter the heat index yourself, or leave it blank.';
 
   @override
+  String get planHeatStale =>
+      'You changed the start time or the length of the ride, so the forecast no longer fits. Check the forecast again.';
+
+  @override
   String get planHeatManual => 'Heat index (°C), if you know it';
 
   @override

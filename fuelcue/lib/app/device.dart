@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
@@ -59,7 +60,37 @@ final gpxPickerProvider = Provider<Future<GpxRoute?> Function()>(
     }
     final path = picked.isEmpty ? null : picked.first.path;
     if (path == null) return null;
-    final file = File(path);
+    return readPickedGpx(path, await getTemporaryDirectory());
+  },
+);
+
+/// The file name of the data export, in the app's cache.
+const exportFileName = 'fuelcue-export.json';
+
+/// Where share_plus keeps its own copy of a shared file, under the app's
+/// cache (Share.kt, `shareCacheFolder`), for the receiving app to read
+/// through its FileProvider. The plugin empties it only when the next share
+/// starts.
+const shareCopiesFolder = 'share_plus';
+
+/// Where file_picker copies a picked document, under the app's cache
+/// (PickerPaths.kt, `uniqueCachedFile`: `file_picker/<random>/<name>`). The
+/// plugin never empties it by itself.
+const pickedCopiesFolder = 'file_picker';
+
+/// How long a shared export is left for the receiving app to read before
+/// its copy is deleted. The share sheet returns as soon as the rider picks
+/// an app, which may still be reading the file.
+const exportCopyLifetime = Duration(minutes: 5);
+
+/// Reads the GPX file at [path], as the picker handed it over, and parses
+/// it off the UI thread. Whatever happens, the picker's copy is deleted
+/// afterwards: it holds every point of the route, the rider's front door
+/// included, unencrypted. A file outside [cache]'s picker folder is the
+/// rider's own and is never touched.
+Future<GpxRoute> readPickedGpx(String path, Directory cache) async {
+  final file = File(path);
+  try {
     if (await file.length() > gpxMaxInputLength) {
       throw GpxException('This GPX file is too large to import.');
     }
@@ -71,16 +102,88 @@ final gpxPickerProvider = Provider<Future<GpxRoute?> Function()>(
     }
     // Parsing a long ride takes a few hundred milliseconds: off the UI
     // thread, so the screen does not freeze.
-    return Isolate.run(() => parseGpx(text));
-  },
+    return await Isolate.run(() => parseGpx(text));
+  } on FileSystemException {
+    throw GpxException('The file could not be read.');
+  } finally {
+    await _deletePickedCopy(file, cache);
+  }
+}
+
+Future<void> _deletePickedCopy(File file, Directory cache) async {
+  final root = p.normalize(p.join(cache.absolute.path, pickedCopiesFolder));
+  final path = p.normalize(file.absolute.path);
+  if (!p.isWithin(root, path)) return;
+  // The whole folder the picker made for this file, or the file alone if it
+  // sits directly in the picker's folder.
+  final folder = p.dirname(path);
+  try {
+    if (folder != root && p.isWithin(root, folder)) {
+      await Directory(folder).delete(recursive: true);
+    } else {
+      await file.delete();
+    }
+  } on FileSystemException {
+    // Already gone, or the cache is not ours to change: nothing to keep.
+  }
+}
+
+/// Deletes every copy of the data export in [cache]: the app's own and
+/// share_plus's.
+Future<void> clearExportCopies(Directory cache) async {
+  for (final entity in <FileSystemEntity>[
+    File(p.join(cache.path, exportFileName)),
+    Directory(p.join(cache.path, shareCopiesFolder)),
+  ]) {
+    try {
+      await entity.delete(recursive: true);
+    } on FileSystemException {
+      // Not there.
+    }
+  }
+}
+
+/// Deletes every unencrypted copy of the rider's data that the app or its
+/// plugins left in [cache]: the export (the app's and share_plus's copies)
+/// and every GPX file the picker copied. Run at start, and by "Delete
+/// everything".
+Future<void> clearCachedCopies(Directory cache) async {
+  await clearExportCopies(cache);
+  try {
+    await Directory(p.join(cache.path, pickedCopiesFolder))
+        .delete(recursive: true);
+  } on FileSystemException {
+    // Not there.
+  }
+}
+
+/// [clearCachedCopies] for the phone's own cache. Never throws: a copy that
+/// cannot be found cannot be deleted, and nothing else depends on it.
+Future<void> clearPhoneCachedCopies() async {
+  try {
+    await clearCachedCopies(await getTemporaryDirectory());
+  } on Object {
+    // No cache directory on this platform.
+  }
+}
+
+/// Deletes the unencrypted copies of the rider's data in the app's cache.
+/// "Delete everything" calls it after the wipe.
+final cachedCopiesCleanerProvider = Provider<Future<void> Function()>(
+  (ref) => clearPhoneCachedCopies,
 );
+
+/// Counts exports, so a late clean-up never deletes a newer export that a
+/// receiving app may still be reading.
+int _exports = 0;
 
 /// Hands the rider their data as a file through the system share sheet.
 final exportShareProvider =
     Provider<Future<void> Function(Map<String, Object?> data)>(
       (ref) => (data) async {
+        final export = ++_exports;
         final dir = await getTemporaryDirectory();
-        final file = File(p.join(dir.path, 'fuelcue-export.json'));
+        final file = File(p.join(dir.path, exportFileName));
         await file.writeAsString(
           const JsonEncoder.withIndent('  ').convert(data),
           flush: true,
@@ -96,6 +199,17 @@ final exportShareProvider =
           // The copy in the cache is unencrypted. It must not outlive the
           // share sheet.
           if (await file.exists()) await file.delete();
+          // Nor may share_plus's copy, once the receiving app has had time
+          // to read it. Whatever this misses (the app closed first) goes at
+          // the next start, and with "Delete everything".
+          Timer(exportCopyLifetime, () async {
+            if (export != _exports) return;
+            try {
+              await clearExportCopies(dir);
+            } on Object {
+              // Gone already.
+            }
+          });
         }
       },
     );

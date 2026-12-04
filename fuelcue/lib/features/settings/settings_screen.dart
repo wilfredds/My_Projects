@@ -245,14 +245,16 @@ Future<void> stopSync(WidgetRef ref) async {
 }
 
 /// Removes the rider's data from this phone: ends the ride this run is
-/// driving and wipes the database (the built-in foods stay). Call
-/// [stopSync] first.
+/// driving, wipes the database (the built-in foods stay) and deletes the
+/// unencrypted copies left in the app's cache (an export, imported GPX
+/// files). Call [stopSync] first.
 Future<void> removePhoneData(WidgetRef ref) async {
   await stopSync(ref);
   await ref.read(rideSessionProvider)?.detach();
   ref.invalidate(rideSessionProvider);
   await ref.read(repositoryProvider).wipe();
   ref.invalidate(syncServiceProvider);
+  await ref.read(cachedCopiesCleanerProvider)();
 }
 
 /// The kinds of the rows in [refused], in the rider's words, without

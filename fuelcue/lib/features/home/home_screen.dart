@@ -295,7 +295,9 @@ class _WeightCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = L10n.of(context);
     final entries = ref.watch(weightsProvider).value ?? const <WeightEntry>[];
-    final average = WeightTrend.average(entries, DateTime.now().toUtc());
+    // The seven days end on the rider's own calendar day, the same day a
+    // weigh-in is stored under, not on the UTC date.
+    final average = ref.watch(repositoryProvider).weightAverage(entries);
     return SectionCard(
       title: l10n.weightTrendTitle,
       icon: Icons.monitor_weight_outlined,
@@ -359,6 +361,6 @@ Future<void> showWeightDialog(BuildContext context, WidgetRef ref) async {
     ),
   );
   if (kg != null) {
-    await ref.read(repositoryProvider).logWeight(DateTime.now(), kg);
+    await ref.read(repositoryProvider).logWeightToday(kg);
   }
 }

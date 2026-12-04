@@ -679,6 +679,12 @@ abstract class L10n {
   /// **'FuelCue could not get your location. Enter the heat index yourself, or leave it blank.'**
   String get planHeatNoLocation;
 
+  /// No description provided for @planHeatStale.
+  ///
+  /// In en, this message translates to:
+  /// **'You changed the start time or the length of the ride, so the forecast no longer fits. Check the forecast again.'**
+  String get planHeatStale;
+
   /// No description provided for @planHeatManual.
   ///
   /// In en, this message translates to:

@@ -49,6 +49,12 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
   List<HeatPoint> _forecast = const [];
   double? _weatherLat;
   double? _weatherLon;
+
+  /// The start and length [_forecast] was fetched for. Its points are
+  /// offsets from that start and stop an hour after that length, so they
+  /// mean nothing for any other start or length.
+  DateTime? _forecastStart;
+  Duration? _forecastDuration;
   final Map<String, double> _packed = {};
 
   String? _routeNote;
@@ -187,18 +193,24 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
       final duration = _duration.inMinutes >= Limits.durationMinMin
           ? _duration
           : const Duration(hours: 2);
+      // What the forecast is asked for; the fields may change while it
+      // loads.
+      final start = _startTime;
+      final typed = _duration;
       final points = await ref
           .read(weatherClientProvider)
           .heatForecast(
             latitude: place.latitude,
             longitude: place.longitude,
-            start: _startTime,
+            start: start,
             duration: duration,
           );
       if (!mounted) return;
       final peak = Heat.peakBetween(points, Duration.zero, duration);
       setState(() {
         _forecast = points;
+        _forecastStart = start;
+        _forecastDuration = typed;
         _weatherLat = WeatherClient.roundCoordinate(place.latitude);
         _weatherLon = WeatherClient.roundCoordinate(place.longitude);
         _heatFailed = peak == null;
@@ -206,10 +218,12 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
             ? l10n.planHeatFailed
             : l10n.planHeatLoaded(peak.round().toString());
       });
+      // Changed while it loaded: it is already for another ride.
+      _checkForecast();
     } on WeatherException {
       if (mounted) {
         setState(() {
-          _forecast = const [];
+          _dropForecast();
           _heatFailed = true;
           _heatNote = l10n.planHeatFailed;
         });
@@ -219,12 +233,47 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
     }
   }
 
+  void _dropForecast() {
+    _forecast = const [];
+    _forecastStart = null;
+    _forecastDuration = null;
+    _weatherLat = null;
+    _weatherLon = null;
+  }
+
+  /// Whether the forecast still belongs to the ride as it now stands: the
+  /// same start, and the same length.
+  bool get _forecastFits =>
+      _forecastStart == _startTime && _forecastDuration == _duration;
+
+  /// Called whenever the start or the length may have changed. A forecast
+  /// fetched for another start or length is dropped, and the rider is told
+  /// to check again: read against the new start, a cool morning forecast
+  /// would hide a hot midday ride.
+  void _checkForecast() {
+    if (_forecastStart == null || _forecastFits) return;
+    final l10n = L10n.of(context);
+    setState(() {
+      _dropForecast();
+      _heatFailed = true;
+      _heatNote = l10n.planHeatStale;
+    });
+  }
+
   void _seeBrief(List<FoodRow> foods) {
     final minutes = _duration.inMinutes;
     final durationOk =
         minutes >= Limits.durationMinMin && minutes <= Limits.durationMinMax;
     setState(() => _durationBad = !durationOk);
     if (!_form.currentState!.validate() || !durationOk) return;
+
+    // The start moves to tomorrow on its own once today's time has gone
+    // by, so check again here: the rider sees why, and can fetch again or
+    // carry on without it.
+    if (_forecastStart != null && !_forecastFits) {
+      _checkForecast();
+      return;
+    }
 
     final l10n = L10n.of(context);
     final manualHeat = Fmt.parse(_heatManual.text);
@@ -354,7 +403,10 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
                         label: l10n.planHours,
                         min: 0,
                         max: 12,
-                        onChanged: (_) => setState(() => _durationBad = false),
+                        onChanged: (_) {
+                          setState(() => _durationBad = false);
+                          _checkForecast();
+                        },
                       ),
                     ),
                     const SizedBox(width: Gap.s),
@@ -364,7 +416,10 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
                         label: l10n.planMinutes,
                         min: 0,
                         max: 59,
-                        onChanged: (_) => setState(() => _durationBad = false),
+                        onChanged: (_) {
+                          setState(() => _durationBad = false);
+                          _checkForecast();
+                        },
                       ),
                     ),
                   ],
@@ -391,7 +446,9 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
                       context: context,
                       initialTime: _start,
                     );
-                    if (picked != null) setState(() => _start = picked);
+                    if (picked == null || !mounted) return;
+                    setState(() => _start = picked);
+                    _checkForecast();
                   },
                 ),
                 const SizedBox(height: Gap.s),

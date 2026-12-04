@@ -356,6 +356,10 @@ class L10nTl extends L10n {
       'Hindi makuha ng FuelCue ang lokasyon mo. Ilagay mo na lang ang heat index, o iwanang blangko.';
 
   @override
+  String get planHeatStale =>
+      'Binago mo ang oras ng simula o ang haba ng ride, kaya hindi na tugma ang forecast. I-check ulit ang forecast.';
+
+  @override
   String get planHeatManual => 'Heat index (°C), kung alam mo';
 
   @override

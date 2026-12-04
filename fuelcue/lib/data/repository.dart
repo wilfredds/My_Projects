@@ -13,6 +13,12 @@ typedef Now = DateTime Function();
 
 DateTime utcNow() => DateTime.now().toUtc();
 
+/// How far the rider's clock is ahead of UTC at the moment [utc].
+typedef UtcOffset = Duration Function(DateTime utc);
+
+/// The phone's own time zone, daylight saving included.
+Duration phoneUtcOffset(DateTime utc) => utc.toLocal().timeZoneOffset;
+
 /// The limits the app validates against before anything is saved.
 ///
 /// Each one is either the same number as the server's CHECK constraint for
@@ -128,10 +134,16 @@ final class RideDetail {
 /// All reads and writes of the rider's data. Screens and controllers go
 /// through here; nothing else touches the database.
 final class Repository {
-  Repository(this.db, {this._now = utcNow, this._uuid = const Uuid()});
+  Repository(
+    this.db, {
+    this._now = utcNow,
+    this._utcOffset = phoneUtcOffset,
+    this._uuid = const Uuid(),
+  });
 
   final AppDatabase db;
   final Now _now;
+  final UtcOffset _utcOffset;
   final Uuid _uuid;
 
   String newId() => _uuid.v4();
@@ -227,11 +239,30 @@ final class Repository {
   // Weight
   // ---------------------------------------------------------------------------
 
-  static String dayKey(DateTime day) {
-    final local = day.toLocal();
+  /// The rider's calendar day at [moment] (now when null), written as
+  /// midnight UTC on that date: the form [WeightEntry.day] uses, and the
+  /// `asOf` [WeightTrend.average] expects. A weigh-in belongs to the day on
+  /// the rider's clock, so at 06:00 in Manila (22:00 UTC the day before)
+  /// this is already the new day.
+  DateTime localDay([DateTime? moment]) {
+    final utc = (moment ?? _now()).toUtc();
+    final local = utc.add(_utcOffset(utc));
+    return DateTime.utc(local.year, local.month, local.day);
+  }
+
+  /// The stored key of the rider's calendar day at [day].
+  String dayKey(DateTime day) {
+    final local = localDay(day);
     String two(int n) => n.toString().padLeft(2, '0');
     return '${local.year}-${two(local.month)}-${two(local.day)}';
   }
+
+  /// Today's weigh-in. On the rider's clock, like every weight.
+  Future<void> logWeightToday(double kg) => logWeight(_now(), kg);
+
+  /// The seven-day average weight, as of the rider's today.
+  double? weightAverage(Iterable<WeightEntry> entries) =>
+      WeightTrend.average(entries, localDay());
 
   Future<void> logWeight(DateTime day, double kg) async {
     final now = _now();

@@ -97,6 +97,7 @@
   "planHeatPrivacy": "Ipinapadala ang lokasyon mo na ni-round sa mga 11 km, isang beses, para hingin ang forecast. Wala nang iba.",
   "planHeatFailed": "Walang forecast ngayon. Ipagpapalagay ng plano na karaniwang mainit na araw.",
   "planHeatNoLocation": "Hindi makuha ng FuelCue ang lokasyon mo. Ilagay mo na lang ang heat index, o iwanang blangko.",
+  "planHeatStale": "Binago mo ang oras ng simula o ang haba ng ride, kaya hindi na tugma ang forecast. I-check ulit ang forecast.",
   "planHeatManual": "Heat index (°C), kung alam mo",
   "planHeatLoaded": "May forecast na: hanggang {c}°C",
   "planPack": "Ano ang baon mo?",

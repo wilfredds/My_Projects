@@ -190,6 +190,7 @@
   "planHeatPrivacy": "Sends your location rounded to about 11 km, once, to ask for the forecast. Nothing else is sent.",
   "planHeatFailed": "No forecast right now. The plan will assume a normal warm day.",
   "planHeatNoLocation": "FuelCue could not get your location. Enter the heat index yourself, or leave it blank.",
+  "planHeatStale": "You changed the start time or the length of the ride, so the forecast no longer fits. Check the forecast again.",
   "planHeatManual": "Heat index (°C), if you know it",
   "planHeatLoaded": "Forecast loaded: up to {c}°C",
   "@planHeatLoaded": {

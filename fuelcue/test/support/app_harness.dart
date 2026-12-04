@@ -36,6 +36,10 @@ final class Harness {
   /// What the "export my data" button handed to the share sheet.
   Map<String, Object?>? exported;
 
+  /// How many times the app deleted the copies of the rider's data in its
+  /// cache.
+  int cacheCopiesCleared = 0;
+
   /// What the next GPX import returns. Null means the rider cancelled.
   GpxRoute? gpx;
   Object? gpxError;
@@ -67,6 +71,7 @@ Future<Harness> pumpFuelCue(
   Account? account,
   Size size = const Size(412, 915),
   List<Override> overrides = const [],
+  Future<void> Function(AppDatabase db)? seed,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -80,6 +85,9 @@ Future<Harness> pumpFuelCue(
     await seedBuiltInFoods(db, assets);
     final repo = Repository(db);
     if (withProfile) await addProfile(repo, language: language);
+    // Rows a test needs before the app starts. Written here, outside the
+    // test clock: a write once the app is watching would never finish.
+    await seed?.call(db);
     return (db, repo);
   }))!;
 
@@ -102,6 +110,9 @@ Future<Harness> pumpFuelCue(
         if (error != null) throw error;
         return harness.gpx;
       }),
+      cachedCopiesCleanerProvider.overrideWithValue(
+        () async => harness.cacheCopiesCleared++,
+      ),
       exportShareProvider.overrideWithValue(
         (data) async => harness.exported = data,
       ),

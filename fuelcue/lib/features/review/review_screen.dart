@@ -59,6 +59,8 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
           ranOutOfEnergy: ranOut,
           stomachTrouble: stomach,
         );
+    // The stored ride has changed: anything that shows it reads it again.
+    if (mounted) ref.invalidate(rideDetailProvider(widget.rideId));
   }
 
   @override

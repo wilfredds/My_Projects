@@ -204,6 +204,16 @@ void main() {
       await settle(tester);
       expect(await tester.runAsync(h.repo.profile), isNull);
       expect(find.byType(OnboardingScreen), findsOneWidget);
+      expect(
+        h.cacheCopiesCleared,
+        1,
+        reason: 'an export or a GPX copy in the cache goes too',
+      );
+      expect(
+        (await tester.runAsync(h.repo.foods))!.where((f) => f.builtIn),
+        isNotEmpty,
+        reason: 'the built-in Baon stays',
+      );
     });
 
     testWidgets('cancelling the delete removes nothing', (tester) async {
@@ -213,6 +223,7 @@ void main() {
       await tester.tapOn(find.text('Cancel'));
       await settle(tester);
       expect(await tester.runAsync(h.repo.profile), isNotNull);
+      expect(h.cacheCopiesCleared, 0);
     });
 
     testWidgets('a signed-out rider can ask for a code and sign in with it', (

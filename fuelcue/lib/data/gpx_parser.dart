@@ -11,6 +11,10 @@ import 'package:xml/xml_events.dart';
 const int gpxMaxInputLength = 20 * 1024 * 1024;
 
 const int _maxNameLength = 80;
+
+/// The most text kept from one captured element (a name, a height or a
+/// time). Generous, so indentation around a name never pushes it out.
+const int _maxCaptured = 4096;
 const int _maxProfilePoints = 600;
 const double _earthRadiusKm = 6371.0088;
 const double _minElevationM = -500;
@@ -168,7 +172,13 @@ final class _GpxReader {
 
   _Text? _capturing;
   int _captureDepth = 0;
-  String _captured = '';
+
+  /// The text of the element being captured. A buffer, not a string joined
+  /// piece by piece: a crafted file can split one name into hundreds of
+  /// thousands of CDATA sections, and joining them one at a time takes
+  /// quadratic time. Capped at [_maxCaptured], far more than a name, a
+  /// height or a time needs.
+  final _captured = StringBuffer();
 
   void read(XmlEvent event) {
     switch (event) {
@@ -177,10 +187,17 @@ final class _GpxReader {
       case XmlEndElementEvent():
         _end();
       case XmlTextEvent():
-        if (_capturing != null) _captured += event.value;
+        _capture(event.value);
       case XmlCDATAEvent():
-        if (_capturing != null) _captured += event.value;
+        _capture(event.value);
     }
+  }
+
+  void _capture(String text) {
+    if (_capturing == null) return;
+    final room = _maxCaptured - _captured.length;
+    if (room <= 0) return;
+    _captured.write(text.length <= room ? text : text.substring(0, room));
   }
 
   void _start(XmlStartElementEvent element) {
@@ -233,7 +250,7 @@ final class _GpxReader {
     if (wanted != null) {
       _capturing = wanted;
       _captureDepth = _open.length;
-      _captured = '';
+      _captured.clear();
     }
   }
 
@@ -241,19 +258,21 @@ final class _GpxReader {
     final capturing = _capturing;
     if (capturing != null && _open.length == _captureDepth) {
       _capturing = null;
+      final text = _captured.toString();
+      _captured.clear();
       switch (capturing) {
         case _Text.elevation:
-          _elevation = _captured;
+          _elevation = text;
         case _Text.time:
-          _time = _captured;
+          _time = text;
         case _Text.trackName:
-          trackName = _cleanName(_captured);
+          trackName = _cleanName(text);
         case _Text.routeName:
-          routeName = _cleanName(_captured);
+          routeName = _cleanName(text);
         case _Text.metadataName:
-          metadataName = _cleanName(_captured);
+          metadataName = _cleanName(text);
         case _Text.fileName:
-          fileName = _cleanName(_captured);
+          fileName = _cleanName(text);
       }
     }
 
