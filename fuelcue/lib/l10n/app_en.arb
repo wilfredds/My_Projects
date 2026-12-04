@@ -1,0 +1,711 @@
+{
+  "@@locale": "en",
+  "appName": "FuelCue",
+  "tagline": "Your phone tells you when to eat and drink, so you finish the long ride strong.",
+  "actionContinue": "Continue",
+  "actionSave": "Save",
+  "actionCancel": "Cancel",
+  "actionDelete": "Delete",
+  "actionAdd": "Add",
+  "actionClose": "Close",
+  "actionRetry": "Try again",
+  "actionYes": "Yes",
+  "actionNo": "No",
+  "actionDone": "Done",
+  "actionLater": "Later",
+  "actionSkip": "Skip",
+  "fieldRequired": "Required",
+  "fieldNumber": "Enter a number",
+  "fieldRange": "Enter a value from {min} to {max}",
+  "@fieldRange": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "unitMinutes": "{n} min",
+  "@unitMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "unitHoursMinutes": "{h} h {m} min",
+  "@unitHoursMinutes": {
+    "placeholders": {
+      "h": {
+        "type": "String"
+      },
+      "m": {
+        "type": "String"
+      }
+    }
+  },
+  "unitKm": "{n} km",
+  "@unitKm": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "unitMl": "{n} mL",
+  "@unitMl": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "unitGrams": "{n} g",
+  "@unitGrams": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "consentTitle": "Before you ride",
+  "disclaimerTitle": "Not medical advice",
+  "disclaimerBody": "FuelCue gives general sports nutrition guidance, not medical advice. If you have diabetes, a kidney or heart condition, or are pregnant, set your plan with your doctor.",
+  "privacyTitle": "What FuelCue keeps, and why",
+  "privacyPoint1": "Your weight, sweat tests, ride plans and what you ate and drank. That is what the coaching is built from.",
+  "privacyPoint2": "It is stored encrypted on this phone, and the whole app works with no signal.",
+  "privacyPoint3": "Your GPS track stays on this phone unless you turn on route backup.",
+  "privacyPoint4": "If you sign in, your data is copied to your account so you can get it back. You can export or delete all of it in Settings at any time.",
+  "consentAdult": "I am 18 or older",
+  "consentAgree": "I understand, and I agree to FuelCue keeping this data",
+  "setupTitle": "About you",
+  "setupIntro": "Two numbers are enough to start.",
+  "weightLabel": "Body weight (kg)",
+  "weightHelp": "Used to estimate your energy use and to check your sweat test.",
+  "birthYearLabel": "Birth year",
+  "experienceLabel": "Long rides",
+  "experienceBeginner": "New to long rides",
+  "experienceIntermediate": "I ride long regularly",
+  "languageLabel": "Language",
+  "languageEnglish": "English",
+  "languageTagalog": "Tagalog",
+  "setupFinish": "Start using FuelCue",
+  "navHome": "Home",
+  "navBaon": "Baon",
+  "navRides": "Rides",
+  "navProfile": "Profile",
+  "navSettings": "Settings",
+  "homePlanRide": "Plan a ride",
+  "homePlanRideHint": "Tell FuelCue the ride. It works out what to eat and drink, and when.",
+  "homeSavedPlans": "Saved plans",
+  "homeResumeTitle": "You have a ride in progress",
+  "homeResumeBody": "Started {when}.",
+  "@homeResumeBody": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "homeResume": "Resume",
+  "homeEndRide": "End it",
+  "homeStreak": "{count, plural, =1{1 fully fueled ride in a row} other{{count} fully fueled rides in a row}}",
+  "@homeStreak": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeNoRides": "No rides yet. Plan your first one.",
+  "homeLastRides": "Recent rides",
+  "homeSweatPrompt": "Your drinking target is an estimate. A sweat test makes it yours.",
+  "homeSweatPromptAction": "Run a sweat test",
+  "homeUnderFueling": "On your last three rides you ate under half your carb target. Eating enough is what gets you home strong.",
+  "homeHighCarbOffer": "You have handled 60 g per hour well three times. You can allow up to 90 g per hour for long, hard rides in Profile.",
+  "weightTrendTitle": "Weight, 7-day average",
+  "weightTrendEmpty": "Log your morning weight to see a trend. Single readings swing with water.",
+  "weightLogToday": "Log today's weight",
+  "weightValue": "{kg} kg",
+  "@weightValue": {
+    "placeholders": {
+      "kg": {
+        "type": "String"
+      }
+    }
+  },
+  "planTitle": "Plan a ride",
+  "planName": "Ride name",
+  "planNameDefault": "My ride",
+  "planDistance": "Distance (km)",
+  "planClimb": "Climbing (m)",
+  "planDuration": "Planned riding time",
+  "planHours": "Hours",
+  "planMinutes": "Minutes",
+  "planDurationError": "Plan a ride between 15 minutes and 12 hours.",
+  "planStart": "Start time",
+  "planIntensity": "How hard will it feel?",
+  "intensityEasy": "Easy",
+  "intensityModerate": "Steady",
+  "intensityHard": "Hard",
+  "planBottles": "Bottles",
+  "planBottleSize": "Bottle size (mL)",
+  "planRoute": "Route",
+  "planImportGpx": "Import a GPX file",
+  "planGpxLoaded": "{km} km with {climb} m of climbing",
+  "@planGpxLoaded": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      },
+      "climb": {
+        "type": "String"
+      }
+    }
+  },
+  "planGpxFailed": "FuelCue could not read that GPX file.",
+  "planGpxPrivacy": "Only distance and elevation are kept from the file. The coordinates are not.",
+  "planHeat": "Heat",
+  "planHeatFetch": "Check the forecast",
+  "planHeatPrivacy": "Sends your location rounded to about 11 km, once, to ask for the forecast. Nothing else is sent.",
+  "planHeatFailed": "No forecast right now. The plan will assume a normal warm day.",
+  "planHeatNoLocation": "FuelCue could not get your location. Enter the heat index yourself, or leave it blank.",
+  "planHeatManual": "Heat index (°C), if you know it",
+  "planHeatLoaded": "Forecast loaded: up to {c}°C",
+  "@planHeatLoaded": {
+    "placeholders": {
+      "c": {
+        "type": "String"
+      }
+    }
+  },
+  "planPack": "What are you bringing?",
+  "planPackHint": "Optional. If you tell FuelCue, the cues name your food.",
+  "planSeeBrief": "See my plan",
+  "bandNone": "Not hot",
+  "bandCaution": "Caution",
+  "bandExtremeCaution": "Extreme caution",
+  "bandDanger": "Danger",
+  "bandExtremeDanger": "Extreme danger",
+  "briefTitle": "Pre-ride brief",
+  "briefHeatUpTo": "Heat index up to {c}°C",
+  "@briefHeatUpTo": {
+    "placeholders": {
+      "c": {
+        "type": "String"
+      }
+    }
+  },
+  "briefHeatAssumed": "No forecast. Planned as a normal warm day, about 30°C.",
+  "briefEatTitle": "Eat",
+  "briefEatPerHour": "{g} g of carbs per hour",
+  "@briefEatPerHour": {
+    "placeholders": {
+      "g": {
+        "type": "String"
+      }
+    }
+  },
+  "briefEatRhythm": "{g} g every {min} minutes. First bite at minute {min}.",
+  "@briefEatRhythm": {
+    "placeholders": {
+      "g": {
+        "type": "String"
+      },
+      "min": {
+        "type": "String"
+      }
+    }
+  },
+  "briefNoEat": "Under an hour: water is enough.",
+  "briefRaisedForClimbing": "Planned one step harder because of the climbing.",
+  "briefDrinkTitle": "Drink",
+  "briefDrinkPerHour": "About {ml} mL per hour",
+  "@briefDrinkPerHour": {
+    "placeholders": {
+      "ml": {
+        "type": "String"
+      }
+    }
+  },
+  "briefDrinkRhythm": "A sip check every {min} minutes.",
+  "@briefDrinkRhythm": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      }
+    }
+  },
+  "briefDrinkRises": "Rises to {ml} mL per hour as it gets hotter.",
+  "@briefDrinkRises": {
+    "placeholders": {
+      "ml": {
+        "type": "String"
+      }
+    }
+  },
+  "briefSweatEstimate": "Estimate. A sweat test makes it yours.",
+  "briefSweatMeasured": "From your sweat test.",
+  "briefPackTitle": "Pack",
+  "briefPackBottles": "{count, plural, =0{No bottles} =1{1 bottle} other{{count} bottles}} ({ml} mL in total)",
+  "@briefPackBottles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "ml": {
+        "type": "String"
+      }
+    }
+  },
+  "briefPackFluidTotal": "You will drink about {ml} mL.",
+  "@briefPackFluidTotal": {
+    "placeholders": {
+      "ml": {
+        "type": "String"
+      }
+    }
+  },
+  "briefPackCarbs": "{g} g of carbs to eat in total",
+  "@briefPackCarbs": {
+    "placeholders": {
+      "g": {
+        "type": "String"
+      }
+    }
+  },
+  "briefPackShort": "You packed {packed} g. Bring {missing} g more.",
+  "@briefPackShort": {
+    "placeholders": {
+      "packed": {
+        "type": "String"
+      },
+      "missing": {
+        "type": "String"
+      }
+    }
+  },
+  "briefPackEnough": "You packed {packed} g. That covers it.",
+  "@briefPackEnough": {
+    "placeholders": {
+      "packed": {
+        "type": "String"
+      }
+    }
+  },
+  "briefPackElectrolytes": "{count, plural, =1{1 electrolyte serving} other{{count} electrolyte servings}}",
+  "@briefPackElectrolytes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "briefRefill": "Refill around {time}, near km {km}",
+  "@briefRefill": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "briefEnergy": "About {low} to {high} kcal",
+  "@briefEnergy": {
+    "placeholders": {
+      "low": {
+        "type": "String"
+      },
+      "high": {
+        "type": "String"
+      }
+    }
+  },
+  "briefEnergyNote": "A range, because wind and drafting cannot be seen.",
+  "briefScheduleTitle": "What the ride will tell you",
+  "briefWarnDanger": "It will be dangerously hot. Start earlier if you can, ride easier, and plan your shade stops.",
+  "briefWarnExtremeDanger": "Extreme danger heat. FuelCue advises against riding at this time.",
+  "briefWarnEarlierStart": "{count, plural, =1{Starting 1 hour earlier} other{Starting {count} hours earlier}} keeps the ride at {c}°C or below.",
+  "@briefWarnEarlierStart": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "c": {
+        "type": "String"
+      }
+    }
+  },
+  "briefWarnBodyMass": "Even drinking to plan, you may sweat out more than 2% of your body weight. Ride easier or shorter if you can.",
+  "briefWarnPlainWater": "Over 4 hours: do not drink only plain water. Add electrolytes or eat something salty.",
+  "briefWarnHighCarb": "90 g per hour is a lot for the stomach. Mix your sources: a carb drink plus food.",
+  "briefWarnNoBottles": "No bottles entered, so FuelCue cannot warn you when water runs low.",
+  "briefStart": "Start ride",
+  "briefSave": "Save for later",
+  "briefSaved": "Plan saved.",
+  "rideTime": "Ride time",
+  "rideDistance": "Distance",
+  "rideFuel": "Fuel",
+  "rideWater": "Water",
+  "ridePaused": "Stopped",
+  "rideHold": "Going downhill. Cues wait until it is safe.",
+  "rideNoGps": "No GPS. Running as a timer.",
+  "rideWaiting": "Nothing to do right now. Keep riding.",
+  "rideNextEat": "Next bite",
+  "rideNextDrink": "Next sips",
+  "rideEaten": "Eaten {eaten} of {plan} g",
+  "@rideEaten": {
+    "placeholders": {
+      "eaten": {
+        "type": "String"
+      },
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "rideDrunk": "Drunk {drunk} of {plan} mL",
+  "@rideDrunk": {
+    "placeholders": {
+      "drunk": {
+        "type": "String"
+      },
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "rideIAte": "I ate",
+  "rideIDrank": "I drank",
+  "rideRefilled": "Refilled",
+  "rideSymptom": "Cramps or dizzy",
+  "rideEnd": "End ride",
+  "rideEndTitle": "End this ride?",
+  "rideEndSave": "End and review",
+  "rideEndDiscard": "Discard this ride",
+  "rideKeepGoing": "Keep riding",
+  "rideExtremeBanner": "Extreme danger heat. Stop riding and get to shade.",
+  "rideLogFoodTitle": "What did you eat?",
+  "rideLogCarbs": "Carbs (g)",
+  "rideLogDrinkTitle": "How much did you drink?",
+  "rideNotificationTitle": "FuelCue is coaching your ride",
+  "rideNotificationBody": "Cues will come by voice and vibration.",
+  "ridePermissionLocation": "Without location, FuelCue runs as a timer: no distance, no descent hold, no auto-pause.",
+  "catchUpTitle": "While you are stopped",
+  "catchUpRefill": "Refill your bottles",
+  "catchUpDrink": "Drink {ml} mL, about {sips} big sips",
+  "@catchUpDrink": {
+    "placeholders": {
+      "ml": {
+        "type": "String"
+      },
+      "sips": {
+        "type": "String"
+      }
+    }
+  },
+  "catchUpEat": "Eat {what}",
+  "@catchUpEat": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "catchUpElectrolytes": "Add electrolytes to your bottle",
+  "catchUpCoolDown": "Cool down in the shade",
+  "cueTitleDrink": "Drink",
+  "cueTitleEat": "Eat",
+  "cueTitleDrinkEat": "Drink and eat",
+  "cueTitleHeat": "Heat warning",
+  "cueTitleCoolDown": "Stop and cool down",
+  "cueTitleShade": "Shade stop",
+  "cueTitleRefill": "Refill",
+  "cueTitleInfo": "Heads up",
+  "cueDrink": "Sip check. {sips} big sips.",
+  "@cueDrink": {
+    "placeholders": {
+      "sips": {
+        "type": "String"
+      }
+    }
+  },
+  "cueElectrolytes": "Add electrolytes to your next bottle.",
+  "cueEat": "Eat now: {what}.",
+  "@cueEat": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "cueFirstBite": "First bite. {what} now, so you are not empty at hour two.",
+  "@cueFirstBite": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "cueClimbAhead": "Climb ahead. Eat now while it is still flat: {what}.",
+  "@cueClimbAhead": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "cueTankLow": "You are running low. Eat now: {what}.",
+  "@cueTankLow": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "cueDrinkAndEat": "Drink and eat. {sips} big sips, then {what}.",
+  "@cueDrinkAndEat": {
+    "placeholders": {
+      "sips": {
+        "type": "String"
+      },
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "cueReminder": "Reminder. {text}",
+  "@cueReminder": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "cueRefill": "You are nearly out of water. Refill at the next store.",
+  "cueRefillKm": "You are nearly out of water with {km} km to go. Refill at the next store.",
+  "@cueRefillKm": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "cueRefillEmpty": "Your bottles are empty. Stop and refill before you ride on.",
+  "cueHeatDanger": "It is very hot. Slow down, find shade in the next 10 minutes.",
+  "cueHeatExtreme": "Extreme danger heat. Stop riding and get to shade now.",
+  "cueCoolDown": "Stop and cool down. Get into shade, drink, and pour water on your head and neck. If you do not feel better in a few minutes, get help.",
+  "cueShade": "Shade stop. Find shade and cool down for a few minutes.",
+  "cueMissedMeals": "You have missed two. Eat at the next safe spot or the last hour will hurt.",
+  "cuePlainWater": "Four hours in. Do not drink only plain water: add electrolytes or eat something salty.",
+  "cueWatchdog": "FuelCue was paused by your phone and is back. Check where you are on your plan.",
+  "cueWhatGrams": "about {g} g of carbs",
+  "@cueWhatGrams": {
+    "placeholders": {
+      "g": {
+        "type": "String"
+      }
+    }
+  },
+  "portionHalf": "half a {food}",
+  "@portionHalf": {
+    "placeholders": {
+      "food": {
+        "type": "String"
+      }
+    }
+  },
+  "portionOne": "one {food}",
+  "@portionOne": {
+    "placeholders": {
+      "food": {
+        "type": "String"
+      }
+    }
+  },
+  "portionOneAndHalf": "one and a half {food}",
+  "@portionOneAndHalf": {
+    "placeholders": {
+      "food": {
+        "type": "String"
+      }
+    }
+  },
+  "portionMany": "{n} {food}",
+  "@portionMany": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "food": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewTitle": "Ride review",
+  "reviewScore": "Fueling score",
+  "reviewFullyFueled": "Fully fueled",
+  "reviewCarbs": "Carbs",
+  "reviewFluid": "Fluid",
+  "reviewCues": "Cues done",
+  "reviewOf": "{actual} of {plan}",
+  "@reviewOf": {
+    "placeholders": {
+      "actual": {
+        "type": "String"
+      },
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewEnergy": "Energy used",
+  "reviewLessonTitle": "One thing to take from this ride",
+  "lessonHeatSymptoms": "You reported cramps or dizziness. Next time start earlier, ride easier in the heat, and drink from the first cue.",
+  "lessonRanDry": "Your bottles ran dry with riding still to do. Carry more, or plan a refill stop.",
+  "lessonSkippedFirstBite": "You skipped the first bite. Eating early is what keeps the last hour strong.",
+  "lessonAteTooLittle": "You ate less than half your target. Pack food you like, and eat at every cue.",
+  "lessonDrankTooLittle": "You drank well under your plan. Take the sips even before you feel thirsty.",
+  "lessonDrankTooMuch": "You drank far more than planned. More is not better: drink to the cues.",
+  "lessonFadedLate": "You fueled well early, then stopped. The second half is when it matters most.",
+  "lessonFullyFueled": "Fully fueled. That is how you finish strong.",
+  "lessonAlmostThere": "Close. A few more cues done and this ride is fully fueled.",
+  "reviewAskEnergy": "Did you run out of energy?",
+  "reviewAskStomach": "Any stomach trouble?",
+  "reviewFinish": "Done",
+  "reviewTimeline": "What happened",
+  "statusDone": "Done",
+  "statusAssumed": "Counted as done",
+  "statusLater": "Later",
+  "statusSkipped": "Skipped",
+  "statusMissed": "Missed",
+  "statusPending": "Open",
+  "baonTitle": "Baon library",
+  "baonApproximate": "These values are approximate. Check the label of what you actually buy.",
+  "baonMine": "Your own",
+  "baonBuiltIn": "Common ride food",
+  "baonAdd": "Add your own",
+  "baonEdit": "Edit food",
+  "baonName": "Name",
+  "baonPortion": "One portion is (for example: 1 piece)",
+  "baonCarbs": "Carbs in one portion (g)",
+  "baonSodium": "Sodium in one portion (mg)",
+  "baonFluid": "Fluid in one portion (mL)",
+  "baonIsDrink": "This is a drink",
+  "baonCarbsLine": "{g} g carbs per {portion}",
+  "@baonCarbsLine": {
+    "placeholders": {
+      "g": {
+        "type": "String"
+      },
+      "portion": {
+        "type": "String"
+      }
+    }
+  },
+  "profileTitle": "Profile",
+  "profileMaxHr": "Max heart rate (optional)",
+  "profileHighCarb": "Allow up to 90 g per hour",
+  "profileHighCarbLocked": "Unlocks after three rides at 60 g per hour with no stomach trouble.",
+  "profileHighCarbNote": "Only used on hard rides over three hours.",
+  "sweatTitle": "Sweat tests",
+  "sweatNone": "No sweat test yet. FuelCue is guessing from the heat.",
+  "sweatRun": "Run a sweat test",
+  "sweatStep1": "Weigh yourself right before the ride, wearing as little as you can.",
+  "sweatStep2": "Ride for about an hour. Keep track of how much you drink.",
+  "sweatStep3": "Dry off and weigh yourself again, wearing the same.",
+  "sweatBefore": "Weight before (kg)",
+  "sweatAfter": "Weight after (kg)",
+  "sweatDrunk": "Fluid drunk (mL)",
+  "sweatUrine": "Urine passed (mL), if any",
+  "sweatDuration": "Riding time (minutes)",
+  "sweatHeat": "Heat index during the ride (°C), if you know it",
+  "sweatResult": "Your sweat rate: {rate} L per hour",
+  "@sweatResult": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "sweatLoss": "You finished {pct}% lighter than you started.",
+  "@sweatLoss": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "sweatImplausible": "{rate} L per hour does not look right. Check the numbers and try again.",
+  "@sweatImplausible": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "sweatTooShort": "Ride at least 30 minutes for a useful test.",
+  "sweatRateLine": "{rate} L/h",
+  "@sweatRateLine": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "historyTitle": "Rides",
+  "historyEmpty": "Finished rides appear here.",
+  "historyScore": "Score {score}",
+  "@historyScore": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsTitle": "Settings",
+  "settingsCues": "Cues",
+  "settingsConfirm": "When I do not tap a cue",
+  "settingsConfirmAssume": "Count it as done after 3 minutes",
+  "settingsConfirmTap": "Only count it if I tap Done",
+  "settingsVoice": "Voice",
+  "settingsVibration": "Vibration",
+  "settingsKeepScreenOn": "Keep the screen on during a ride",
+  "settingsKeepScreenOnNote": "Off saves battery. Voice and vibration still work with the screen off.",
+  "settingsPrivacy": "Your data",
+  "settingsRouteBackup": "Back up my GPS routes to my account",
+  "settingsRouteBackupNote": "Off: your routes never leave this phone.",
+  "settingsExport": "Export my data",
+  "settingsDelete": "Delete my data",
+  "settingsDeleteTitle": "Delete everything?",
+  "settingsDeleteBody": "This permanently deletes everything FuelCue holds about you on this phone and, if you are signed in, in your account. It cannot be undone.",
+  "settingsDeleteConfirm": "Delete everything",
+  "settingsDeleted": "Your data has been deleted.",
+  "settingsDeleteFailed": "The account could not be deleted right now, so nothing was removed. Check your connection and try again.",
+  "settingsAccount": "Account",
+  "settingsAccountOff": "Backup is not set up in this build. Everything still works on this phone.",
+  "settingsSignInIntro": "Sign in to back up your data and get it back on a new phone. FuelCue works fully without it.",
+  "settingsEmail": "Email",
+  "settingsSendCode": "Email me a code",
+  "settingsCode": "Code from the email",
+  "settingsVerify": "Sign in",
+  "settingsSignedIn": "Signed in as {email}",
+  "@settingsSignedIn": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSyncNow": "Back up now",
+  "settingsSyncOk": "Backed up.",
+  "settingsSyncFailed": "Backup did not finish. Your data is safe on this phone and will be sent next time.",
+  "settingsSignOut": "Sign out",
+  "settingsAuthFailed": "That did not work. Check the email or the code and try again.",
+  "settingsAbout": "About FuelCue",
+  "settingsSources": "Targets follow published sports nutrition guidance (Jeukendrup 2014; NATA 2017) and PAGASA heat index bands. They are conservative starting points, not a prescription."
+}

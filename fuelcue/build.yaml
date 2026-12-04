@@ -1,0 +1,9 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          # Timestamps are stored as ISO 8601 text, always in UTC. That is
+          # the form Supabase sends and receives, so a synced row needs no
+          # conversion and two timestamps compare the same on both sides.
+          store_date_time_values_as_text: true

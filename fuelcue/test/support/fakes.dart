@@ -1,0 +1,138 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:fuel_engine/fuel_engine.dart';
+import 'package:fuelcue/data/db/database.dart';
+import 'package:fuelcue/data/repository.dart';
+import 'package:fuelcue/data/seed.dart';
+import 'package:fuelcue/ride/ride_io.dart';
+
+/// A clock the test moves by hand.
+final class TestClock {
+  TestClock([DateTime? start]) : now = start ?? DateTime.utc(2026, 5, 10, 22);
+  DateTime now;
+  DateTime call() => now;
+  void advance(Duration by) => now = now.add(by);
+}
+
+/// The bundled food list, read from disk. Tests do not go through Flutter's
+/// asset bundle: its cache hands a second test a future that never
+/// completes under the test clock.
+String builtInFoodsJson() =>
+    File('assets/baon/builtin_foods.json').readAsStringSync();
+
+/// A real database in memory, with the built-in foods loaded.
+Future<(AppDatabase, Repository)> openTestRepository({
+  TestClock? clock,
+  bool seed = true,
+}) async {
+  final db = AppDatabase(NativeDatabase.memory());
+  addTearDown(db.close);
+  if (seed) {
+    await seedBuiltInFoods(db, builtInFoodsJson());
+  }
+  return (db, Repository(db, now: clock?.call ?? utcNow));
+}
+
+/// A setup planned by the real planner: a 3-hour steady ride on a warm day
+/// with two bottles and enough bananas packed.
+RideSetup testSetup({
+  Duration duration = const Duration(hours: 3),
+  List<PackedFood> packed = const [],
+  CueConfirmation confirmation = CueConfirmation.assumeDone,
+  int bottles = 2,
+}) => RidePlanner.plan(
+  PlanInput(
+    riderMassKg: 68,
+    distanceKm: 60,
+    climbM: 300,
+    plannedDuration: duration,
+    intensity: Intensity.moderate,
+    bottles: bottles,
+    bottleMl: 750,
+    packed: packed,
+    heat: const [HeatPoint(Duration.zero, 31)],
+    confirmation: confirmation,
+  ),
+).setup;
+
+final class FakeSensors implements RideSensors {
+  FakeSensors({this.available = true});
+
+  bool available;
+  bool started = false;
+  bool stopped = false;
+  Motion next = Motion.none;
+  double climbed = 0;
+
+  @override
+  Future<bool> start({
+    required String notificationTitle,
+    required String notificationBody,
+  }) async {
+    started = true;
+    return available;
+  }
+
+  @override
+  Motion take() => next;
+
+  @override
+  double get climbM => climbed;
+
+  @override
+  Future<void> stop() async => stopped = true;
+}
+
+final class Presented {
+  Presented(this.cue, this.title, this.sentence, this.voice, this.vibration);
+  final Cue cue;
+  final String title;
+  final String sentence;
+  final bool voice;
+  final bool vibration;
+}
+
+final class FakeOutput implements CueOutput {
+  FakeOutput({this.broken = false});
+
+  /// Every call throws, like a phone with no speech engine.
+  final bool broken;
+
+  final List<Presented> presented = [];
+  final StreamController<CueAnswer> answers = StreamController.broadcast();
+  int cleared = 0;
+  String? language;
+
+  @override
+  Future<void> prepare({required String languageCode}) async {
+    language = languageCode;
+  }
+
+  @override
+  Future<void> present(
+    Cue cue, {
+    required String title,
+    required String sentence,
+    required bool voice,
+    required bool vibration,
+    required List<String> actionLabels,
+  }) async {
+    if (broken) throw StateError('no speech engine');
+    presented.add(Presented(cue, title, sentence, voice, vibration));
+  }
+
+  @override
+  Future<void> clear() async {
+    if (broken) throw StateError('no speech engine');
+    cleared++;
+  }
+
+  @override
+  Stream<CueAnswer> get responses => answers.stream;
+
+  @override
+  Future<void> dispose() => answers.close();
+}

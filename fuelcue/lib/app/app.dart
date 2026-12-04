@@ -1,0 +1,109 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../features/baon/baon_screen.dart';
+import '../features/home/home_screen.dart';
+import '../features/onboarding/onboarding_screen.dart';
+import '../features/profile/profile_screen.dart';
+import '../features/review/history_screen.dart';
+import '../features/settings/settings_screen.dart';
+import '../l10n/app_localizations.dart';
+import '../ui/widgets.dart';
+import 'providers.dart';
+import 'theme.dart';
+
+class FuelCueApp extends ConsumerWidget {
+  const FuelCueApp({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return MaterialApp(
+      onGenerateTitle: (context) => L10n.of(context).appName,
+      debugShowCheckedModeBanner: false,
+      theme: FuelTheme.light(),
+      darkTheme: FuelTheme.dark(),
+      locale: ref.watch(localeProvider),
+      supportedLocales: L10n.supportedLocales,
+      localizationsDelegates: const [
+        L10n.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
+      home: const RootGate(),
+    );
+  }
+}
+
+/// Decides what a rider sees when the app opens: onboarding the first time,
+/// the home tabs after that.
+class RootGate extends ConsumerWidget {
+  const RootGate({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(profileProvider);
+    if (profile.isLoading && !profile.hasValue) {
+      return const Scaffold(body: Loading());
+    }
+    return profile.value == null ? const OnboardingScreen() : const HomeShell();
+  }
+}
+
+/// The five places in the app, on a bottom bar a thumb can reach.
+class HomeShell extends StatefulWidget {
+  const HomeShell({super.key});
+
+  @override
+  State<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends State<HomeShell> {
+  int _index = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    return Scaffold(
+      body: IndexedStack(
+        index: _index,
+        children: [
+          HomeScreen(onOpenProfile: () => setState(() => _index = 3)),
+          const BaonScreen(),
+          const HistoryScreen(),
+          const ProfileScreen(),
+          const SettingsScreen(),
+        ],
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _index,
+        onDestinationSelected: (i) => setState(() => _index = i),
+        destinations: [
+          NavigationDestination(
+            icon: const Icon(Icons.home_outlined),
+            selectedIcon: const Icon(Icons.home),
+            label: l10n.navHome,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.lunch_dining_outlined),
+            selectedIcon: const Icon(Icons.lunch_dining),
+            label: l10n.navBaon,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.directions_bike_outlined),
+            selectedIcon: const Icon(Icons.directions_bike),
+            label: l10n.navRides,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.person_outline),
+            selectedIcon: const Icon(Icons.person),
+            label: l10n.navProfile,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.settings_outlined),
+            selectedIcon: const Icon(Icons.settings),
+            label: l10n.navSettings,
+          ),
+        ],
+      ),
+    );
+  }
+}
