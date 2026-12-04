@@ -111,6 +111,107 @@ final class PhoneKeepAlive implements RideKeepAlive {
   }
 }
 
+/// The pre-ride check's questions, put to the phone: geolocator for
+/// location, flutter_local_notifications for notifications, and the app's
+/// own channel (`MainActivity.kt`) for battery optimisation and charge.
+///
+/// Android only, and never run on a phone here: there is no Android SDK in
+/// this environment. See README, "What is and is not verified".
+final class PhoneChecks implements PhoneReadiness {
+  static bool get _android => defaultTargetPlatform == TargetPlatform.android;
+
+  AndroidFlutterLocalNotificationsPlugin? get _notifications =>
+      FlutterLocalNotificationsPlugin()
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+
+  @override
+  Future<LocationAccess> location() => PhoneSensors.locationAccess();
+
+  @override
+  Future<LocationAccess> askLocation() async {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        return LocationAccess.off;
+      }
+      // Asks for precise and approximate together. With approximate
+      // already allowed, Android 12+ offers the switch to precise.
+      return await PhoneSensors.accessOf(await Geolocator.requestPermission());
+    } on Object {
+      return location();
+    }
+  }
+
+  @override
+  Future<bool> notificationsAllowed() async {
+    try {
+      return await _notifications?.areNotificationsEnabled() ?? true;
+    } on Object {
+      return true;
+    }
+  }
+
+  @override
+  Future<bool> askNotifications() async {
+    try {
+      return await _notifications?.requestNotificationsPermission() ??
+          await notificationsAllowed();
+    } on Object {
+      return notificationsAllowed();
+    }
+  }
+
+  @override
+  Future<bool> batteryUnrestricted() async {
+    if (!_android) return true;
+    try {
+      return await AppHost.channel.invokeMethod<bool>('batteryUnrestricted') ??
+          true;
+    } on Object {
+      return true;
+    }
+  }
+
+  @override
+  Future<int?> batteryLevel() async {
+    if (!_android) return null;
+    try {
+      final level = await AppHost.channel.invokeMethod<int>('batteryLevel');
+      return level != null && level >= 0 && level <= 100 ? level : null;
+    } on Object {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> openAppSettings() => _quietly(Geolocator.openAppSettings);
+
+  @override
+  Future<void> openLocationSettings() =>
+      _quietly(Geolocator.openLocationSettings);
+
+  @override
+  Future<void> openNotificationSettings() =>
+      _quietly(() async => _notifications?.openAppNotificationSettings());
+
+  @override
+  Future<void> openBatterySettings() => _quietly(
+    () => AppHost.channel.invokeMethod<bool>('openBatterySettings'),
+  );
+
+  static Future<void> _quietly(Future<Object?> Function() action) async {
+    try {
+      await action();
+    } on Object catch (error) {
+      assert(() {
+        debugPrint('FuelCue checks: $error');
+        return true;
+      }());
+    }
+  }
+}
+
 /// The phone's GPS.
 ///
 /// It runs inside the app, not in a service of geolocator's own: the
@@ -136,29 +237,77 @@ final class PhoneSensors implements RideSensors {
   /// wall clock and the satellites' can disagree by any amount.
   final Stopwatch _clock = Stopwatch()..start();
 
+  /// How often the phone is asked for a fix. [BLUEPRINT] "lower GPS
+  /// sampling" for battery: a fix every 3 s instead of every second. That
+  /// is still four fixes in every [FixTracker.staleAfter] window, so one
+  /// lost fix never reads as "GPS lost", and at 25 km/h it is a fix every
+  /// 21 m, well inside the 150 m the slope is measured over. There is no
+  /// distance filter on purpose: a rider stopped at a light would get no
+  /// fixes at all, GPS would read as lost, and auto-pause would never see
+  /// the stop.
+  static const gpsInterval = Duration(seconds: 3);
+
+  LocationAccess _access = LocationAccess.unavailable;
+  bool _switchedOff = false;
+
+  @override
+  LocationAccess get access => _switchedOff ? LocationAccess.off : _access;
+
   @override
   Future<bool> start() async {
     try {
-      if (!await Geolocator.isLocationServiceEnabled()) return false;
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-      if (permission != LocationPermission.whileInUse &&
-          permission != LocationPermission.always) {
-        return false;
-      }
+      // Only looks: asking, with an explanation, is the pre-ride check's
+      // job. A prompt popping up at the start of a ride, or when a killed
+      // ride is resumed in a pocket, would be the wrong moment.
+      _access = await locationAccess();
+      if (!_access.allowed) return false;
 
       await _listen();
       // geolocator stops its location updates when the app's window is
       // destroyed (StreamHandlerImpl.setActivity(null)), even though the
       // app and the ride carry on: ask for them again.
       _gone ??= _activityGone.listen((_) => _listenAgain());
+      // With "approximate" only, every fix is too vague to use and GPS
+      // stays off; [access] says why. The service is still a location one,
+      // so precise fixes come through if the rider allows them mid-ride.
       return true;
     } on Object {
-      // No location plugin, no play services, a refused prompt: in every
-      // case the ride still works as a timer.
+      // No location plugin, no play services: the ride works as a timer.
       return false;
+    }
+  }
+
+  /// Location as the phone has it now, without asking.
+  static Future<LocationAccess> locationAccess() async {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        return LocationAccess.off;
+      }
+      return await accessOf(await Geolocator.checkPermission());
+    } on Object {
+      return LocationAccess.unavailable;
+    }
+  }
+
+  /// [permission] in the app's terms, with the precision looked up when
+  /// location is allowed.
+  static Future<LocationAccess> accessOf(LocationPermission permission) async {
+    switch (permission) {
+      case LocationPermission.denied:
+        return LocationAccess.notAsked;
+      case LocationPermission.deniedForever:
+        return LocationAccess.blocked;
+      case LocationPermission.unableToDetermine:
+        return LocationAccess.unavailable;
+      case LocationPermission.whileInUse || LocationPermission.always:
+        try {
+          return await Geolocator.getLocationAccuracy() ==
+                  LocationAccuracyStatus.reduced
+              ? LocationAccess.approximate
+              : LocationAccess.ready;
+        } on Object {
+          return LocationAccess.ready;
+        }
     }
   }
 
@@ -167,14 +316,15 @@ final class PhoneSensors implements RideSensors {
       ? AndroidSettings(
           accuracy: LocationAccuracy.high,
           distanceFilter: 0,
-          intervalDuration: const Duration(seconds: 1),
+          intervalDuration: gpsInterval,
         )
       : const LocationSettings(accuracy: LocationAccuracy.high);
 
   Future<void> _listen() async {
     await _positions?.cancel();
-    _positions = Geolocator.getPositionStream(locationSettings: _settings)
-        .listen(_onPosition, onError: (Object _) {});
+    _positions = Geolocator.getPositionStream(
+      locationSettings: _settings,
+    ).listen(_onPosition, onError: onGpsError);
   }
 
   Future<void> _listenAgain() async {
@@ -186,8 +336,25 @@ final class PhoneSensors implements RideSensors {
     }
   }
 
-  void _onPosition(Position position) =>
-      _track.add(fixOf(position), receivedAt: _clock.elapsed);
+  /// The location stream's errors: the rider switched location off
+  /// mid-ride, or took the permission away. GPS then reads as lost once
+  /// the last fix is stale ([FixTracker.staleAfter]); this only says why.
+  /// The stream itself stays open, and fixes come back by themselves when
+  /// location is switched on again.
+  @visibleForTesting
+  void onGpsError(Object error) {
+    if (error is LocationServiceDisabledException) {
+      _switchedOff = true;
+    } else if (error is PermissionDeniedException) {
+      _access = LocationAccess.blocked;
+    }
+  }
+
+  void _onPosition(Position position) {
+    // A position, even a vague one, means location is on again.
+    _switchedOff = false;
+    _track.add(fixOf(position), receivedAt: _clock.elapsed);
+  }
 
   /// The plugin fills a value the phone did not measure with 0.0 and says
   /// so only in its `has...` flags. Those become nulls here.
@@ -323,11 +490,10 @@ final class PhoneOutput implements CueOutput {
       onDidReceiveNotificationResponse: onNotificationOpened,
       onDidReceiveBackgroundNotificationResponse: fuelCueNotificationTapped,
     );
-    await _notifications
-        .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin
-        >()
-        ?.requestNotificationsPermission();
+    // No permission prompt here: the pre-ride check asks, with a reason,
+    // before the ride ([PhoneChecks.askNotifications]). A prompt as the
+    // ride starts, or when a killed ride resumes, would come at the wrong
+    // moment, and one refused there was never explained.
   }
 
   /// A Done, Later or Skip tap, passed on by [fuelCueNotificationTapped].

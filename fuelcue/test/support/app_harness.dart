@@ -27,6 +27,10 @@ final class Harness {
   final FakeSensors sensors = FakeSensors();
   final FakeOutput output = FakeOutput();
   final FakeKeepAlive keepAlive = FakeKeepAlive();
+  final FakeReadiness readiness = FakeReadiness();
+
+  /// Every keep-the-screen-on call the app made, in order.
+  final List<bool> screenKeptOn = [];
 
   /// What the "export my data" button handed to the share sheet.
   Map<String, Object?>? exported;
@@ -86,7 +90,10 @@ Future<Harness> pumpFuelCue(
       sensorsFactoryProvider.overrideWithValue(() => harness.sensors),
       cueOutputProvider.overrideWith((ref) => harness.output),
       rideKeepAliveProvider.overrideWith((ref) => harness.keepAlive),
-      keepAwakeProvider.overrideWithValue((_) async {}),
+      phoneReadinessProvider.overrideWith((ref) => harness.readiness),
+      keepAwakeProvider.overrideWithValue(
+        (on) async => harness.screenKeptOn.add(on),
+      ),
       placeLookupProvider.overrideWithValue(() async => harness.place),
       gpxPickerProvider.overrideWithValue(() async {
         final error = harness.gpxError;

@@ -93,6 +93,55 @@ engine's watchdog cue fires instead of the schedule silently slipping.
 Cue speech asks for transient audio focus that lets other sound duck, so
 music drops under a cue and comes back after it.
 
+### Before a ride: location, notifications, battery
+
+Start on the brief first runs a pre-ride check
+(`lib/features/planner/ride_check_screen.dart`, through `PhoneReadiness`
+in `lib/ride/ride_io.dart`). It opens only when something is missing, says
+in plain words what each thing is for, and offers the fix. Nothing in it is
+required: the ride always starts, as a timer when there is no location.
+
+- **Location.** Explained first, then asked for with the phone's prompt.
+  Switched off: a button to the location switch. Refused for good: a button
+  to FuelCue's page in Settings. "Approximate" only (Android 12+): the
+  "precise" prompt once, then Settings, because approximate fixes are too
+  rough to measure a ride and are all dropped.
+- **Notifications** (Android 13+): asked for, then the app's notification
+  settings once the prompt will no longer show.
+- **Battery optimisation**, once, before the first ride, and skippable:
+  why some phones stop FuelCue mid-ride, and a button to the phone's
+  battery-optimisation list (`ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS`).
+  Not shown when `PowerManager.isIgnoringBatteryOptimizations` is already
+  true. Settings has the same entry for later. FuelCue does **not** declare
+  `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`: Play allows that one-tap prompt
+  only for a few kinds of app, and the list needs no permission.
+
+The check comes back to life when the rider returns from the phone's
+Settings. The ride itself never shows a permission prompt: `PhoneSensors`
+and `PhoneOutput` only look, so a ride resumed in a pocket stays quiet.
+
+During the ride, GPS counts as working only while usable fixes arrive (one
+in the last 12 s); otherwise the ride screen says it is running as a timer,
+and why when the phone has said (location switched off mid-ride, approximate
+only, not allowed).
+
+### Battery
+
+[BLUEPRINT] "Screen-off voice mode, lower GPS sampling, battery estimate in
+the pre-ride brief."
+
+- **Screen off by default.** "Keep the screen on during a ride" is off
+  until the rider turns it on; voice and vibration carry every cue.
+- **GPS every 3 s** (`PhoneSensors.gpsInterval`), high accuracy, no
+  distance filter (a filter would starve a stopped rider of fixes and break
+  auto-pause). Distance, slope and climbing at that rate are tested against
+  a fix every second (`test/ride/fix_tracker_test.dart`).
+- **An estimate in the brief**: a rough range for the planned time, with a
+  warning when the phone's charge may not last with 20% to spare. The
+  figures are typical ones for ride-recording apps, not measured with
+  FuelCue; they live in one place, `lib/ride/battery_estimate.dart`, to be
+  corrected after the first real rides.
+
 #### Play Console: foreground service declaration
 
 Before the first Play upload, fill in **App content → Foreground service
@@ -109,6 +158,9 @@ Google asks for a short video of each: start a ride, lock the phone, and
 show the cue arriving (once with location allowed, once with it refused).
 The manifest also declares `HIGH_SAMPLING_RATE_SENSORS`, an install-time
 permission that Android 14+ requires before a `health` service may start.
+FuelCue does not declare `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, so there is
+no battery-optimisation exemption to justify: the pre-ride check only opens
+the phone's own settings list.
 
 ### Data and privacy
 
@@ -152,6 +204,22 @@ uploads them as the `fuelcue-apk` artifact (Actions → the run → Artifacts).
 The release APK is signed with the debug key: fine for sideloading onto your
 own phone, not for the Play Store.
 
+### Release builds
+
+Release builds are obfuscated, as the blueprint asks:
+
+```bash
+flutter build apk --release --obfuscate --split-debug-info=build/symbols
+```
+
+R8 shrinks and renames the Java/Kotlin side (`android/app/build.gradle.kts`,
+keep rules in `android/app/proguard-rules.pro`), and `--obfuscate` renames
+the Dart side. Keep `build/symbols` with the build and out of the
+repository: `flutter symbolize -i trace.txt -d build/symbols/app.android-arm64.symbols`
+turns a release crash back into a readable stack trace. CI does this for
+its release APK, checks that no Dart class name is readable in it, and
+uploads the symbols as the `fuelcue-symbols` artifact.
+
 ## Checks
 
 ```bash
@@ -192,15 +260,28 @@ Verified by automated tests, here and in CI:
   detach, Back never closing the app while a ride runs, a forged
   "notification opened" intent answering nothing, cue speech asking for
   audio focus, the notification channels named in the rider's language,
-  and a ride clock that counts minutes the phone slept through (227 tests).
+  a ride clock that counts minutes the phone slept through, the pre-ride
+  check (location explained before it is asked for; switched off, refused
+  for good and approximate each leading to the right Settings page;
+  notifications; the battery explanation shown once), the ride saying why
+  GPS is off, GPS asked for every 3 s with distance and slope still right,
+  the battery estimate and its warning, and the screen kept on only when
+  the rider chose it (263 tests).
 - The Postgres schema and its row-level security (481 assertions).
 
 Not verified — needs a person with a phone, or a real project:
 
 - Everything in `MainActivity.kt` and `RideService.kt`: the cached engine,
   the foreground service, its wake lock, Back sending the app to the
-  background, and GPS carrying on after the window is gone. The Dart side of
-  each is tested against fakes; the Kotlin has only been compiled by CI.
+  background, GPS carrying on after the window is gone, the battery
+  optimisation check and settings screen, and the battery level. The Dart
+  side of each is tested against fakes; the Kotlin has only been compiled
+  by CI.
+- The real permission prompts, the Settings pages they lead to, and what
+  geolocator reports for approximate location or location switched off
+  mid-ride (the channel messages are tested, the phone's side is not).
+- The battery estimate's figures, and the release build with R8 and
+  obfuscation on a phone.
 - Voice (text-to-speech) and music ducking under it, vibration, the
   notification's Done / Later / Skip buttons, and the catch-up card's own
   notification with its "All done" button.
@@ -218,6 +299,14 @@ On a phone, check at least this before a release:
    `adb shell dumpsys power | grep -i wake` shows no FuelCue or Geolocator
    wake lock.
 5. With music playing in an earbud, a cue ducks the music.
+6. Before the first ride, with location refused twice and notifications
+   off: the check explains both, Open Settings lands on FuelCue's page, and
+   coming back shows the change. On a phone with battery optimisation on,
+   the battery button opens the optimisation list.
+7. Mid-ride, switch location off in quick settings: within about 12 s the
+   ride screen says location is off; switch it back on and GPS returns.
+8. Note the battery level before and after a 2 to 3 hour ride with the
+   screen off, and correct `lib/ride/battery_estimate.dart`.
 - Battery use over a long ride, and behaviour on phones that kill background
   apps aggressively.
 - Sign-in and sync against a live Supabase project.

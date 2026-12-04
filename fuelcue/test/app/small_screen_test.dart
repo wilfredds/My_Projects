@@ -3,9 +3,11 @@ import 'package:fuelcue/app/providers.dart';
 import 'package:fuelcue/features/baon/baon_screen.dart';
 import 'package:fuelcue/features/onboarding/onboarding_screen.dart';
 import 'package:fuelcue/features/planner/brief_screen.dart';
+import 'package:fuelcue/features/planner/ride_check_screen.dart';
 import 'package:fuelcue/features/review/review_screen.dart';
 import 'package:fuelcue/features/ride/ride_screen.dart';
 import 'package:fuelcue/l10n/app_localizations.dart';
+import 'package:fuelcue/ride/ride_io.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/app_harness.dart';
@@ -68,10 +70,33 @@ void main() {
       await tester.type(fieldLabelled(l10n.planClimb), '1500');
       await tester.type(fieldLabelled(l10n.planHours), '6');
       await tester.type(fieldLabelled(l10n.planMinutes), '30');
+      // Low battery, and nothing ready on the phone: the brief's battery
+      // warning and every card of the pre-ride check are laid out.
+      h.readiness
+        ..level = 30
+        ..locationNow = LocationAccess.blocked
+        ..notifications = false
+        ..battery = false;
       await tester.tapOn(find.widgetWithText(FilledButton, l10n.planSeeBrief));
       expect(find.byType(BriefScreen), findsOneWidget);
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -4000));
+      await tester.pumpAndSettle();
 
       await tester.tapOn(find.widgetWithText(FilledButton, l10n.briefStart));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 150)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(RideCheckScreen), findsOneWidget);
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
+      await tester.pumpAndSettle();
+      await tester.tapOn(
+        find.widgetWithText(FilledButton, l10n.checkStartTimer),
+      );
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 150)),
+      );
+      await tester.pumpAndSettle();
       expect(find.byType(RideScreen), findsOneWidget);
 
       // Long enough for the clock to pass an hour and several cues to show,

@@ -925,6 +925,42 @@ abstract class L10n {
   /// **'Plan saved.'**
   String get briefSaved;
 
+  /// No description provided for @briefBatteryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery'**
+  String get briefBatteryTitle;
+
+  /// No description provided for @briefBatteryUse.
+  ///
+  /// In en, this message translates to:
+  /// **'This ride may use about {low}–{high}% of a full charge.'**
+  String briefBatteryUse(String low, String high);
+
+  /// No description provided for @briefBatteryUseFull.
+  ///
+  /// In en, this message translates to:
+  /// **'This ride may need more than a full charge.'**
+  String get briefBatteryUseFull;
+
+  /// No description provided for @briefBatteryScreenOn.
+  ///
+  /// In en, this message translates to:
+  /// **'The screen stays on for the whole ride, which uses the most battery. You can turn that off in Settings: voice and vibration still work.'**
+  String get briefBatteryScreenOn;
+
+  /// No description provided for @briefBatteryLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone is at {level}%. That may not last the ride: charge it first, or bring a power bank.'**
+  String briefBatteryLow(String level);
+
+  /// No description provided for @briefBatteryNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A rough guess, not a measurement. Older phones and a bright screen use more.'**
+  String get briefBatteryNote;
+
   /// No description provided for @rideTime.
   ///
   /// In en, this message translates to:
@@ -966,6 +1002,24 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'No GPS. Running as a timer.'**
   String get rideNoGps;
+
+  /// No description provided for @rideGpsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Location is off. Running as a timer.'**
+  String get rideGpsOff;
+
+  /// No description provided for @rideGpsApproximate.
+  ///
+  /// In en, this message translates to:
+  /// **'Only approximate location. Running as a timer.'**
+  String get rideGpsApproximate;
+
+  /// No description provided for @rideGpsRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Location not allowed. Running as a timer.'**
+  String get rideGpsRefused;
 
   /// No description provided for @rideWaiting.
   ///
@@ -1116,6 +1170,156 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Without location, FuelCue runs as a timer: no distance, no descent hold, no auto-pause.'**
   String get ridePermissionLocation;
+
+  /// No description provided for @checkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Before you ride'**
+  String get checkTitle;
+
+  /// No description provided for @checkIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'A few things on your phone help FuelCue coach you. You can still ride without them.'**
+  String get checkIntro;
+
+  /// No description provided for @checkLocationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get checkLocationTitle;
+
+  /// No description provided for @checkLocationReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Location is on. FuelCue measures distance and climbing, and pauses when you stop.'**
+  String get checkLocationReady;
+
+  /// No description provided for @checkLocationNotAsked.
+  ///
+  /// In en, this message translates to:
+  /// **'FuelCue uses your location only during a ride, and it stays on this phone.'**
+  String get checkLocationNotAsked;
+
+  /// No description provided for @checkLocationAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow location'**
+  String get checkLocationAllow;
+
+  /// No description provided for @checkLocationOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Location is switched off on this phone.'**
+  String get checkLocationOff;
+
+  /// No description provided for @checkLocationTurnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on location'**
+  String get checkLocationTurnOn;
+
+  /// No description provided for @checkLocationBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Location is blocked for FuelCue. In Settings, open Permissions, then Location, and choose \"Allow only while using the app\".'**
+  String get checkLocationBlocked;
+
+  /// No description provided for @checkLocationApproximate.
+  ///
+  /// In en, this message translates to:
+  /// **'FuelCue only has your approximate location, which is too rough to measure a ride. Turn on \"Use precise location\".'**
+  String get checkLocationApproximate;
+
+  /// No description provided for @checkLocationPrecise.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow precise location'**
+  String get checkLocationPrecise;
+
+  /// No description provided for @checkLocationUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone cannot give FuelCue a location.'**
+  String get checkLocationUnavailable;
+
+  /// No description provided for @checkOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get checkOpenSettings;
+
+  /// No description provided for @checkNotificationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get checkNotificationsTitle;
+
+  /// No description provided for @checkNotificationsReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Cues also show on the lock screen, with buttons to answer them.'**
+  String get checkNotificationsReady;
+
+  /// No description provided for @checkNotificationsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are off. Cues will not show on the lock screen, and you cannot answer them there. Voice and vibration still work.'**
+  String get checkNotificationsOff;
+
+  /// No description provided for @checkNotificationsAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow notifications'**
+  String get checkNotificationsAllow;
+
+  /// No description provided for @checkBatteryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery'**
+  String get checkBatteryTitle;
+
+  /// No description provided for @checkBatteryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Some phones stop apps in the background to save battery, even in the middle of a ride. Then the cues stop. To keep them coming with the screen off, let FuelCue run without battery limits.'**
+  String get checkBatteryBody;
+
+  /// No description provided for @checkBatterySteps.
+  ///
+  /// In en, this message translates to:
+  /// **'On the next screen, find FuelCue and choose \"Don\'t optimise\" or \"Unrestricted\". Some phones call it \"No restrictions\".'**
+  String get checkBatterySteps;
+
+  /// No description provided for @checkBatteryOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open battery settings'**
+  String get checkBatteryOpen;
+
+  /// No description provided for @checkBatteryOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'You only see this once. It is also in Settings.'**
+  String get checkBatteryOnce;
+
+  /// No description provided for @checkBatteryReady.
+  ///
+  /// In en, this message translates to:
+  /// **'FuelCue may run in the background.'**
+  String get checkBatteryReady;
+
+  /// No description provided for @checkStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start ride'**
+  String get checkStart;
+
+  /// No description provided for @checkStartTimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Start as a timer'**
+  String get checkStartTimer;
 
   /// No description provided for @catchUpTitle.
   ///
@@ -1812,6 +2016,24 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Off saves battery. Voice and vibration still work with the screen off.'**
   String get settingsKeepScreenOnNote;
+
+  /// No description provided for @settingsBattery.
+  ///
+  /// In en, this message translates to:
+  /// **'Run in the background during a ride'**
+  String get settingsBattery;
+
+  /// No description provided for @settingsBatteryOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed. Your phone should not stop FuelCue mid-ride.'**
+  String get settingsBatteryOk;
+
+  /// No description provided for @settingsBatteryLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone may stop FuelCue in the background during a ride. Tap to change it.'**
+  String get settingsBatteryLimited;
 
   /// No description provided for @settingsPrivacy.
   ///

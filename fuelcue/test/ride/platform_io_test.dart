@@ -7,6 +7,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:fuel_engine/fuel_engine.dart';
 import 'package:fuelcue/ride/platform_io.dart';
 import 'package:fuelcue/ride/ride_io.dart';
+import 'package:geolocator/geolocator.dart';
 
 /// The real plugins, with their Android side replaced by recorders. What
 /// Android then does with the calls (ducking, the foreground service, the
@@ -168,21 +169,121 @@ void main() {
 
   group('PhoneSensors', () {
     late List<MethodCall> stream;
+    late List<String> asked;
+    late bool serviceOn;
+    late int permission;
+    late int accuracy;
 
     setUp(() {
       stream = [];
-      mock(
-        'flutter.baseflow.com/geolocator',
-        (call) async => switch (call.method) {
-          'isLocationServiceEnabled' => true,
-          'checkPermission' => 2, // whileInUse
+      asked = [];
+      serviceOn = true;
+      permission = 2; // LocationPermission.whileInUse
+      accuracy = 1; // LocationAccuracyStatus.precise
+      mock('flutter.baseflow.com/geolocator', (call) async {
+        asked.add(call.method);
+        return switch (call.method) {
+          'isLocationServiceEnabled' => serviceOn,
+          'checkPermission' || 'requestPermission' => permission,
+          'getLocationAccuracy' => accuracy,
           _ => null,
-        },
-      );
+        };
+      });
       mock('flutter.baseflow.com/geolocator_updates', (call) async {
         stream.add(call);
         return null;
       });
+    });
+
+    test('GPS asks for a fix every 3 s, precise, with no distance filter', () async {
+      final sensors = PhoneSensors(activityGone: const Stream.empty());
+      await sensors.start();
+      await pumpEventQueue();
+      final settings = (stream.single.arguments as Map).cast<String, Object?>();
+      // [BLUEPRINT] "lower GPS sampling": a third of the fixes it used to
+      // ask for, still four in every 12 s staleness window.
+      expect(settings['timeInterval'], 3000);
+      expect(PhoneSensors.gpsInterval, const Duration(seconds: 3));
+      // Precise fixes: anything vaguer than 40 m is dropped anyway.
+      expect(settings['accuracy'], LocationAccuracy.high.index);
+      // A distance filter would starve a stopped rider of fixes, and
+      // auto-pause would never see the stop.
+      expect(settings['distanceFilter'], 0);
+      await sensors.stop();
+    });
+
+    test('starting a ride never pops up the location prompt', () async {
+      permission = 0; // denied, and the phone would still ask
+      final sensors = PhoneSensors(activityGone: const Stream.empty());
+      expect(await sensors.start(), isFalse);
+      expect(asked, isNot(contains('requestPermission')));
+      expect(sensors.access, LocationAccess.notAsked);
+      expect(stream, isEmpty);
+
+      permission = 1; // deniedForever
+      final blocked = PhoneSensors(activityGone: const Stream.empty());
+      expect(await blocked.start(), isFalse);
+      expect(blocked.access, LocationAccess.blocked);
+      expect(asked, isNot(contains('requestPermission')));
+    });
+
+    test('with location switched off there is no GPS, and it says why', () async {
+      serviceOn = false;
+      final sensors = PhoneSensors(activityGone: const Stream.empty());
+      expect(await sensors.start(), isFalse);
+      expect(sensors.access, LocationAccess.off);
+      expect(stream, isEmpty);
+    });
+
+    test('approximate location only: it listens, and says why GPS is off', () async {
+      accuracy = 0; // LocationAccuracyStatus.reduced
+      final sensors = PhoneSensors(activityGone: const Stream.empty());
+      expect(await sensors.start(), isTrue);
+      expect(sensors.access, LocationAccess.approximate);
+      await pumpEventQueue();
+      expect(stream.map((c) => c.method), ['listen']);
+      await sensors.stop();
+    });
+
+    test('location switched off mid-ride is noticed, and so is its return', () async {
+      final sensors = PhoneSensors(activityGone: const Stream.empty());
+      await sensors.start();
+      await pumpEventQueue();
+      expect(sensors.access, LocationAccess.ready);
+
+      Future<void> send(ByteData message) => messenger.handlePlatformMessage(
+        'flutter.baseflow.com/geolocator_updates',
+        message,
+        (_) {},
+      );
+      const codec = StandardMethodCodec();
+      // What geolocator's Android side sends when the rider switches
+      // location off in the quick settings.
+      await send(
+        codec.encodeErrorEnvelope(
+          code: 'LOCATION_SERVICES_DISABLED',
+          message: 'Location services are disabled.',
+        ),
+      );
+      await pumpEventQueue();
+      expect(sensors.access, LocationAccess.off);
+      expect(sensors.take().hasFix, isFalse);
+
+      // Switched on again: the same stream carries on.
+      await send(
+        codec.encodeSuccessEnvelope({
+          'latitude': 14.1,
+          'longitude': 121.0,
+          'timestamp': DateTime.utc(2026, 5, 10, 22).millisecondsSinceEpoch,
+          'accuracy': 5.0,
+          'speed': 7.0,
+          'altitude': 600.0,
+        }),
+      );
+      await pumpEventQueue();
+      expect(sensors.access, LocationAccess.ready);
+      expect(sensors.take().hasFix, isTrue);
+      await sensors.stop();
     });
 
     test('GPS runs without geolocator\'s own foreground service', () async {
@@ -238,5 +339,100 @@ void main() {
       await pumpEventQueue();
       expect(heard, hasLength(1));
     });
+  });
+
+  group('PhoneChecks', () {
+    test('battery optimisation and charge come from the app\'s own channel', () async {
+      final calls = <String>[];
+      mock('app.fuelcue/ride', (call) async {
+        calls.add(call.method);
+        return switch (call.method) {
+          'batteryUnrestricted' => false,
+          'batteryLevel' => 42,
+          'openBatterySettings' => true,
+          _ => null,
+        };
+      });
+      final checks = PhoneChecks();
+      expect(await checks.batteryUnrestricted(), isFalse);
+      expect(await checks.batteryLevel(), 42);
+      await checks.openBatterySettings();
+      expect(calls, [
+        'batteryUnrestricted',
+        'batteryLevel',
+        'openBatterySettings',
+      ]);
+    });
+
+    test('a phone that cannot say is never nagged about battery', () async {
+      final checks = PhoneChecks();
+      expect(await checks.batteryUnrestricted(), isTrue);
+      expect(await checks.batteryLevel(), isNull);
+      await checks.openBatterySettings();
+    });
+
+    test('asking for location shows the prompt and reads the answer', () async {
+      final asked = <String>[];
+      mock('flutter.baseflow.com/geolocator', (call) async {
+        asked.add(call.method);
+        return switch (call.method) {
+          'isLocationServiceEnabled' => true,
+          'checkPermission' => 0,
+          'requestPermission' => 2,
+          'getLocationAccuracy' => 1,
+          _ => true,
+        };
+      });
+      final checks = PhoneChecks();
+      expect(await checks.location(), LocationAccess.notAsked);
+      expect(asked, isNot(contains('requestPermission')));
+      expect(await checks.askLocation(), LocationAccess.ready);
+      expect(asked, contains('requestPermission'));
+      await checks.openAppSettings();
+      await checks.openLocationSettings();
+      expect(asked, containsAll(['openAppSettings', 'openLocationSettings']));
+    });
+
+    test('notifications are checked, asked for and opened through the plugin', () async {
+      AndroidFlutterLocalNotificationsPlugin.registerWith();
+      final calls = <String>[];
+      mock('dexterous.com/flutter/local_notifications', (call) async {
+        calls.add(call.method);
+        return switch (call.method) {
+          'areNotificationsEnabled' => false,
+          'requestNotificationsPermission' => true,
+          _ => true,
+        };
+      });
+      final checks = PhoneChecks();
+      expect(await checks.notificationsAllowed(), isFalse);
+      expect(await checks.askNotifications(), isTrue);
+      await checks.openNotificationSettings();
+      expect(calls, [
+        'areNotificationsEnabled',
+        'requestNotificationsPermission',
+        'openAppNotificationSettings',
+      ]);
+    });
+  });
+
+  test('getting ready for a ride never pops up the notification prompt', () async {
+    AndroidFlutterLocalNotificationsPlugin.registerWith();
+    final calls = <String>[];
+    mock('dexterous.com/flutter/local_notifications', (call) async {
+      calls.add(call.method);
+      return true;
+    });
+    mock('flutter_tts', (call) async => 1);
+    final output = PhoneOutput(tts: _RecordingTts());
+    await output.prepare(
+      languageCode: 'en',
+      channelName: 'Ride cues',
+      channelDescription: 'When to eat, drink and cool down.',
+    );
+    // The pre-ride check asks, with a reason, before the ride.
+    expect(calls, isNot(contains('requestNotificationsPermission')));
+    expect(calls, contains('createNotificationChannel'));
+    await output.dispose();
   });
 }

@@ -36,6 +36,19 @@ android {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
+            // [BLUEPRINT] "Release builds are obfuscated." R8 shrinks and
+            // renames the Java/Kotlin side here (the Flutter Gradle plugin
+            // would switch it on too; this says so where people look).
+            // The Dart side is obfuscated by the build command:
+            //   flutter build apk --release --obfuscate --split-debug-info=build/symbols
+            // (README, "Release builds"). Keep rules: proguard-rules.pro;
+            // the plugins bring their own consumer rules.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 }

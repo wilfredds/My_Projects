@@ -50,14 +50,23 @@ final class RideOptions {
 /// What the ride screen draws: one frame of the ride.
 @immutable
 final class RideUi {
-  const RideUi({required this.view, required this.gps});
+  const RideUi({
+    required this.view,
+    required this.gps,
+    this.location = LocationAccess.ready,
+  });
 
   final RideView view;
 
-  /// True while GPS is feeding the engine. False means it runs as a timer:
-  /// before the first fix, with no location at all, or after the fixes
-  /// have stopped coming.
+  /// True while GPS is feeding the engine: a usable fix in the last 12 s
+  /// (`FixTracker.staleAfter`). False means it runs as a timer: before the
+  /// first fix, with no location at all, or after the fixes have stopped
+  /// coming.
   final bool gps;
+
+  /// What the phone last said about location, so the screen can say why
+  /// [gps] is false (location switched off, approximate only, refused).
+  final LocationAccess location;
 }
 
 /// The ride's own clock: time since the session began.
@@ -635,7 +644,11 @@ final class RideSession {
     }
   }
 
-  void _publish() => state.value = RideUi(view: _engine.view, gps: _gps);
+  void _publish() => state.value = RideUi(
+    view: _engine.view,
+    gps: _gps,
+    location: sensors.access,
+  );
 
   void _save(List<EngineEvent> events) {
     _savedAt = _wall;

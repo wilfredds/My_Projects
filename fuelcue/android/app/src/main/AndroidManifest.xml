@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Location: distance, speed, the descent hold and auto-pause. Asked for
-         when a ride starts; refused, the ride runs as a timer. -->
+    <!-- Location: distance, speed, the descent hold and auto-pause. Asked for,
+         after an explanation, by the pre-ride check; refused, the ride runs
+         as a timer. FINE is what the ride needs: with COARSE alone
+         ("approximate") every fix is too vague and the check says so. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- Keeps the ride running with the screen off and the window closed:
@@ -17,7 +19,11 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH" />
     <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <!-- Cues: a notification with Done / Later / Skip, and vibration. -->
+    <!-- Cues: a notification with Done / Later / Skip, and vibration.
+         POST_NOTIFICATIONS (Android 13+) is asked for by the pre-ride check.
+         No REQUEST_IGNORE_BATTERY_OPTIMIZATIONS on purpose: the check opens
+         the phone's battery-optimisation list, which needs no permission
+         (MainActivity.openBatterySettings). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- The weather forecast and optional account backup. Nothing during a

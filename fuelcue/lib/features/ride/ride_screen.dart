@@ -8,6 +8,7 @@ import '../../app/theme.dart';
 import '../../data/db/database.dart';
 import '../../data/repository.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ride/ride_io.dart';
 import '../../ride/ride_session.dart';
 import '../../ui/format.dart';
 import '../../ui/widgets.dart';
@@ -43,7 +44,9 @@ class _RideScreenState extends ConsumerState<RideScreen> {
     ref
         .read(repositoryProvider)
         .setting(Repository.settingKeepScreenOn)
-        .then((value) => _keepAwake(value != 'off'));
+        // Off unless the rider chose it: cues come by voice and vibration,
+        // and the screen is the biggest drain on a long ride.
+        .then((value) => _keepAwake(value == 'on'));
   }
 
   @override
@@ -237,7 +240,14 @@ class _RideScreenState extends ConsumerState<RideScreen> {
     final catchUp = view.catchUp;
 
     final String? status = !ui.gps
-        ? l10n.rideNoGps
+        ? switch (ui.location) {
+            LocationAccess.off => l10n.rideGpsOff,
+            LocationAccess.approximate => l10n.rideGpsApproximate,
+            LocationAccess.notAsked ||
+            LocationAccess.blocked => l10n.rideGpsRefused,
+            LocationAccess.ready ||
+            LocationAccess.unavailable => l10n.rideNoGps,
+          }
         : view.descentHold
         ? l10n.rideHold
         : !view.moving

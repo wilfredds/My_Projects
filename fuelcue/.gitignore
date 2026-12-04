@@ -33,8 +33,13 @@ migrate_working_dir/
 /build/
 /coverage/
 
-# Symbolication related
+# Symbolication related. Dart debug symbols from --split-debug-info are
+# what turns an obfuscated release crash back into a readable stack trace:
+# keep them with the build (CI uploads them as the fuelcue-symbols
+# artifact), never in the repository.
 app.*.symbols
+*.symbols
+/symbols/
 
 # Obfuscation related
 app.*.map.json

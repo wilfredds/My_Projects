@@ -122,7 +122,15 @@ final class Repository {
 
   static const settingVoice = 'cue.voice';
   static const settingVibration = 'cue.vibration';
+
+  /// Off unless the rider turns it on: voice and vibration are how cues
+  /// arrive, and a screen held on is the biggest drain on the battery.
   static const settingKeepScreenOn = 'ride.keep_screen_on';
+
+  /// 'on' once the pre-ride check has shown its battery-optimisation
+  /// explanation. It is shown once; Settings keeps a way back to it.
+  static const settingBatteryPromptSeen = 'ride.battery_prompt_seen';
+
   static const settingLastSync = 'sync.last_ok';
 
   Future<String?> setting(String key) async {

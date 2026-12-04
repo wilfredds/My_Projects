@@ -37,6 +37,12 @@ final rideKeepAliveProvider = Provider<RideKeepAlive>(
   (ref) => PhoneKeepAlive(),
 );
 
+/// What the pre-ride check asks of the phone: location, notifications,
+/// battery. Tests override this with a fake.
+final phoneReadinessProvider = Provider<PhoneReadiness>(
+  (ref) => PhoneChecks(),
+);
+
 /// Voice, vibration and notifications. One for the life of the app.
 final cueOutputProvider = Provider<CueOutput>((ref) {
   final output = PhoneOutput();

@@ -347,6 +347,29 @@
   "briefStart": "Start ride",
   "briefSave": "Save for later",
   "briefSaved": "Plan saved.",
+  "briefBatteryTitle": "Battery",
+  "briefBatteryUse": "This ride may use about {low}–{high}% of a full charge.",
+  "@briefBatteryUse": {
+    "placeholders": {
+      "low": {
+        "type": "String"
+      },
+      "high": {
+        "type": "String"
+      }
+    }
+  },
+  "briefBatteryUseFull": "This ride may need more than a full charge.",
+  "briefBatteryScreenOn": "The screen stays on for the whole ride, which uses the most battery. You can turn that off in Settings: voice and vibration still work.",
+  "briefBatteryLow": "Your phone is at {level}%. That may not last the ride: charge it first, or bring a power bank.",
+  "@briefBatteryLow": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "briefBatteryNote": "A rough guess, not a measurement. Older phones and a bright screen use more.",
   "rideTime": "Ride time",
   "rideDistance": "Distance",
   "rideFuel": "Fuel",
@@ -354,6 +377,9 @@
   "ridePaused": "Stopped",
   "rideHold": "Going downhill. Cues wait until it is safe.",
   "rideNoGps": "No GPS. Running as a timer.",
+  "rideGpsOff": "Location is off. Running as a timer.",
+  "rideGpsApproximate": "Only approximate location. Running as a timer.",
+  "rideGpsRefused": "Location not allowed. Running as a timer.",
   "rideWaiting": "Nothing to do right now. Keep riding.",
   "rideNextEat": "Next bite",
   "rideNextDrink": "Next sips",
@@ -399,6 +425,31 @@
   "cueChannelName": "Ride cues",
   "cueChannelDescription": "When to eat, drink and cool down.",
   "ridePermissionLocation": "Without location, FuelCue runs as a timer: no distance, no descent hold, no auto-pause.",
+  "checkTitle": "Before you ride",
+  "checkIntro": "A few things on your phone help FuelCue coach you. You can still ride without them.",
+  "checkLocationTitle": "Location",
+  "checkLocationReady": "Location is on. FuelCue measures distance and climbing, and pauses when you stop.",
+  "checkLocationNotAsked": "FuelCue uses your location only during a ride, and it stays on this phone.",
+  "checkLocationAllow": "Allow location",
+  "checkLocationOff": "Location is switched off on this phone.",
+  "checkLocationTurnOn": "Turn on location",
+  "checkLocationBlocked": "Location is blocked for FuelCue. In Settings, open Permissions, then Location, and choose \"Allow only while using the app\".",
+  "checkLocationApproximate": "FuelCue only has your approximate location, which is too rough to measure a ride. Turn on \"Use precise location\".",
+  "checkLocationPrecise": "Allow precise location",
+  "checkLocationUnavailable": "This phone cannot give FuelCue a location.",
+  "checkOpenSettings": "Open Settings",
+  "checkNotificationsTitle": "Notifications",
+  "checkNotificationsReady": "Cues also show on the lock screen, with buttons to answer them.",
+  "checkNotificationsOff": "Notifications are off. Cues will not show on the lock screen, and you cannot answer them there. Voice and vibration still work.",
+  "checkNotificationsAllow": "Allow notifications",
+  "checkBatteryTitle": "Battery",
+  "checkBatteryBody": "Some phones stop apps in the background to save battery, even in the middle of a ride. Then the cues stop. To keep them coming with the screen off, let FuelCue run without battery limits.",
+  "checkBatterySteps": "On the next screen, find FuelCue and choose \"Don't optimise\" or \"Unrestricted\". Some phones call it \"No restrictions\".",
+  "checkBatteryOpen": "Open battery settings",
+  "checkBatteryOnce": "You only see this once. It is also in Settings.",
+  "checkBatteryReady": "FuelCue may run in the background.",
+  "checkStart": "Start ride",
+  "checkStartTimer": "Start as a timer",
   "catchUpTitle": "While you are stopped",
   "catchUpRefill": "Refill your bottles",
   "catchUpDrink": "Drink {ml} mL, about {sips} big sips",
@@ -692,6 +743,9 @@
   "settingsVibration": "Vibration",
   "settingsKeepScreenOn": "Keep the screen on during a ride",
   "settingsKeepScreenOnNote": "Off saves battery. Voice and vibration still work with the screen off.",
+  "settingsBattery": "Run in the background during a ride",
+  "settingsBatteryOk": "Allowed. Your phone should not stop FuelCue mid-ride.",
+  "settingsBatteryLimited": "Your phone may stop FuelCue in the background during a ride. Tap to change it.",
   "settingsPrivacy": "Your data",
   "settingsRouteBackup": "Back up my GPS routes to my account",
   "settingsRouteBackupNote": "Off: your routes never leave this phone.",

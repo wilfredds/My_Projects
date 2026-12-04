@@ -151,6 +151,71 @@ void main() {
     });
   });
 
+  group('at the ride\'s GPS rate (PhoneSensors.gpsInterval)', () {
+    /// Rides [seconds] at 7 m/s up a steady [grade], with a fix every
+    /// [every] and the engine asking once a second, as the ride does.
+    /// Returns the distance, the last slope, the climb, and whether every
+    /// one-second tick had a fix.
+    ({double metres, double? grade, double climb, bool alwaysFix}) climb(
+      Duration every, {
+      int seconds = 600,
+      double grade = 0.05,
+      double speed = 7,
+    }) {
+      final t = FixTracker();
+      var metres = 0.0;
+      double? lastGrade;
+      var alwaysFix = true;
+      for (var s = 0; s <= seconds; s++) {
+        final at = Duration(seconds: s);
+        if (s % every.inSeconds == 0) {
+          final along = speed * s;
+          t.add(
+            fix(along, at, speedMps: speed, altitudeM: 600 + grade * along),
+            receivedAt: at,
+          );
+        }
+        final motion = t.take(now: at);
+        if (!motion.hasFix) alwaysFix = false;
+        metres += motion.distanceDeltaM ?? 0;
+        lastGrade = motion.grade ?? lastGrade;
+      }
+      return (
+        metres: metres,
+        grade: lastGrade,
+        climb: t.climbM,
+        alwaysFix: alwaysFix,
+      );
+    }
+
+    test('distance, slope and climbing match a fix every second', () {
+      final everySecond = climb(const Duration(seconds: 1));
+      final sampled = climb(PhoneSensors.gpsInterval);
+      // Ten minutes at 7 m/s up 5%: 4200 m, 210 m of climbing.
+      expect(everySecond.metres, closeTo(4200, 5));
+      expect(sampled.metres, closeTo(everySecond.metres, 4200 * 0.01));
+      expect(sampled.grade, closeTo(0.05, 0.005));
+      expect(sampled.grade, closeTo(everySecond.grade!, 0.005));
+      expect(sampled.climb, closeTo(everySecond.climb, 210 * 0.05));
+      expect(sampled.alwaysFix, isTrue, reason: 'GPS never reads as lost');
+    });
+
+    test('a rider stopped at a light still has a fix, so auto-pause works', () {
+      final stopped = climb(PhoneSensors.gpsInterval, seconds: 60, speed: 0);
+      expect(stopped.alwaysFix, isTrue);
+      expect(stopped.metres, 0);
+    });
+
+    test('the interval leaves room for a lost fix before GPS reads as lost', () {
+      final tracker = FixTracker();
+      expect(
+        PhoneSensors.gpsInterval * 3,
+        lessThan(tracker.staleAfter),
+        reason: 'two fixes in a row can go missing',
+      );
+    });
+  });
+
   group('PhoneSensors.fixOf', () {
     test('values the phone did not measure become null, not 0', () {
       final position = Position.fromMap({

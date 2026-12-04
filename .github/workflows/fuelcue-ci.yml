@@ -11,9 +11,10 @@ name: FuelCue CI
 #   database  supabase/: every migration applied to a throwaway Postgres, then
 #             the 481 row-level-security assertions. No Supabase project is
 #             involved; supabase/local/00-supabase-shim.sql stands in for it.
-#   android   builds the APKs and uploads them as an artifact. This is the
-#             only place the Android build is exercised: the development
-#             environment has no Android SDK.
+#   android   builds the APKs (the release one obfuscated, and checked to
+#             be) and uploads them, and the Dart symbols, as artifacts. This
+#             is the only place the Android build is exercised: the
+#             development environment has no Android SDK.
 #
 # What this does NOT prove: anything that needs a real phone (GPS, the
 # foreground service, text-to-speech, notification buttons) or a real
@@ -146,9 +147,23 @@ jobs:
         run: flutter build apk --debug
 
       # Signed with the debug key (see android/app/build.gradle.kts), so it
-      # installs for testing but is not a store build.
-      - name: Build release APK (arm64)
-        run: flutter build apk --release --target-platform android-arm64
+      # installs for testing but is not a store build. Obfuscated, as the
+      # blueprint asks: R8 for the Java/Kotlin side (build.gradle.kts), and
+      # --obfuscate for the Dart side, whose symbols go to build/symbols
+      # (never committed) and are uploaded separately below.
+      - name: Build release APK (arm64, obfuscated)
+        run: >-
+          flutter build apk --release --target-platform android-arm64
+          --obfuscate --split-debug-info=build/symbols
+
+      # The Dart class names must not be readable in the release build.
+      - name: Release build is obfuscated
+        run: |
+          unzip -p build/app/outputs/flutter-apk/app-release.apk lib/arm64-v8a/libapp.so > libapp.so
+          found=$(strings libapp.so | grep -c -E 'RideEngine|RideSession|SyncService' || true)
+          rm libapp.so
+          echo "Readable Dart class names: $found"
+          test "$found" -eq 0
 
       - uses: actions/upload-artifact@v4
         with:
@@ -158,3 +173,12 @@ jobs:
             fuelcue/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
+
+      # Needed to read a stack trace from the obfuscated release build:
+      #   flutter symbolize -i trace.txt -d app.android-arm64.symbols
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fuelcue-symbols
+          path: fuelcue/build/symbols
+          if-no-files-found: error
+          retention-days: 90

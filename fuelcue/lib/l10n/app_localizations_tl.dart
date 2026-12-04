@@ -530,6 +530,31 @@ class L10nTl extends L10n {
   String get briefSaved => 'Na-save ang plano.';
 
   @override
+  String get briefBatteryTitle => 'Baterya';
+
+  @override
+  String briefBatteryUse(String low, String high) {
+    return 'Mga $low–$high% ng full charge ang posibleng magamit sa ride na ito.';
+  }
+
+  @override
+  String get briefBatteryUseFull =>
+      'Posibleng kulangin ang isang full charge para sa ride na ito.';
+
+  @override
+  String get briefBatteryScreenOn =>
+      'Bukas ang screen buong ride, at iyon ang pinakamalakas kumain ng baterya. Puwede mo itong i-off sa Settings: gagana pa rin ang boses at vibration.';
+
+  @override
+  String briefBatteryLow(String level) {
+    return '$level% na lang ang baterya mo. Baka hindi umabot hanggang matapos ang ride: i-charge muna, o magdala ng power bank.';
+  }
+
+  @override
+  String get briefBatteryNote =>
+      'Tantiya lang ito, hindi sukat. Mas malakas kumain ng baterya ang lumang phone at maliwanag na screen.';
+
+  @override
   String get rideTime => 'Oras ng padyak';
 
   @override
@@ -550,6 +575,15 @@ class L10nTl extends L10n {
 
   @override
   String get rideNoGps => 'Walang GPS. Timer muna.';
+
+  @override
+  String get rideGpsOff => 'Naka-off ang lokasyon. Timer muna.';
+
+  @override
+  String get rideGpsApproximate => 'Tantiyang lokasyon lang. Timer muna.';
+
+  @override
+  String get rideGpsRefused => 'Hindi pinayagan ang lokasyon. Timer muna.';
 
   @override
   String get rideWaiting => 'Wala munang gagawin. Padyak lang.';
@@ -634,6 +668,92 @@ class L10nTl extends L10n {
   @override
   String get ridePermissionLocation =>
       'Kung walang lokasyon, timer lang ang FuelCue: walang layo, walang hintay sa pababa, walang auto-pause.';
+
+  @override
+  String get checkTitle => 'Bago ka mag-ride';
+
+  @override
+  String get checkIntro =>
+      'May ilang setting sa phone mo na tumutulong sa FuelCue. Puwede ka pa ring mag-ride kahit wala ang mga ito.';
+
+  @override
+  String get checkLocationTitle => 'Lokasyon';
+
+  @override
+  String get checkLocationReady =>
+      'Bukas ang lokasyon. Masusukat ng FuelCue ang layo at akyat, at magpa-pause ito kapag huminto ka.';
+
+  @override
+  String get checkLocationNotAsked =>
+      'Habang nagra-ride ka lang ginagamit ng FuelCue ang lokasyon mo, at sa phone na ito lang ito nakatago.';
+
+  @override
+  String get checkLocationAllow => 'Payagan ang lokasyon';
+
+  @override
+  String get checkLocationOff => 'Naka-off ang lokasyon sa phone na ito.';
+
+  @override
+  String get checkLocationTurnOn => 'Buksan ang lokasyon';
+
+  @override
+  String get checkLocationBlocked =>
+      'Naka-block ang lokasyon para sa FuelCue. Sa Settings, buksan ang Permissions, tapos Location, at piliin ang \"Allow only while using the app\".';
+
+  @override
+  String get checkLocationApproximate =>
+      'Tantiyang lokasyon lang ang nakukuha ng FuelCue, kaya hindi masusukat nang tama ang ride. I-on ang \"Use precise location\".';
+
+  @override
+  String get checkLocationPrecise => 'Payagan ang eksaktong lokasyon';
+
+  @override
+  String get checkLocationUnavailable =>
+      'Hindi makapagbigay ng lokasyon sa FuelCue ang phone na ito.';
+
+  @override
+  String get checkOpenSettings => 'Buksan ang Settings';
+
+  @override
+  String get checkNotificationsTitle => 'Mga notification';
+
+  @override
+  String get checkNotificationsReady =>
+      'Lalabas din ang mga paalala sa lock screen, may mga button para sagutin.';
+
+  @override
+  String get checkNotificationsOff =>
+      'Naka-off ang notifications. Hindi lalabas ang mga paalala sa lock screen, at hindi mo masasagot doon. Gagana pa rin ang boses at vibration.';
+
+  @override
+  String get checkNotificationsAllow => 'Payagan ang notifications';
+
+  @override
+  String get checkBatteryTitle => 'Baterya';
+
+  @override
+  String get checkBatteryBody =>
+      'May mga phone na pinapatay ang app sa background para makatipid sa baterya, kahit nasa gitna ka ng ride. Doon titigil ang mga paalala. Para tuloy-tuloy ang paalala kahit patay ang screen, hayaang tumakbo ang FuelCue nang walang limit sa baterya.';
+
+  @override
+  String get checkBatterySteps =>
+      'Sa susunod na screen, hanapin ang FuelCue at piliin ang \"Don\'t optimise\" o \"Unrestricted\". Sa ibang phone, \"No restrictions\" ang tawag dito.';
+
+  @override
+  String get checkBatteryOpen => 'Buksan ang battery settings';
+
+  @override
+  String get checkBatteryOnce =>
+      'Isang beses lang ito lalabas. Nasa Settings din ito.';
+
+  @override
+  String get checkBatteryReady => 'Puwedeng tumakbo ang FuelCue sa background.';
+
+  @override
+  String get checkStart => 'Simulan ang ride';
+
+  @override
+  String get checkStartTimer => 'Simulan bilang timer';
 
   @override
   String get catchUpTitle => 'Habang nakahinto ka';
@@ -1057,6 +1177,17 @@ class L10nTl extends L10n {
   @override
   String get settingsKeepScreenOnNote =>
       'Tipid sa baterya kapag naka-off. Gagana pa rin ang boses at vibration kahit patay ang screen.';
+
+  @override
+  String get settingsBattery => 'Tumakbo sa background habang nagra-ride';
+
+  @override
+  String get settingsBatteryOk =>
+      'Pinayagan na. Hindi dapat patayin ng phone mo ang FuelCue sa gitna ng ride.';
+
+  @override
+  String get settingsBatteryLimited =>
+      'Baka patayin ng phone mo ang FuelCue sa background habang nagra-ride. I-tap para baguhin.';
 
   @override
   String get settingsPrivacy => 'Ang data mo';

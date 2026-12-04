@@ -100,12 +100,14 @@ class SettingsScreen extends ConsumerWidget {
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                value: on(Repository.settingKeepScreenOn),
+                // Off until the rider turns it on (see the setting's note).
+                value: settings[Repository.settingKeepScreenOn] == 'on',
                 onChanged: (v) => set(Repository.settingKeepScreenOn, v),
                 title: Text(l10n.settingsKeepScreenOn),
                 subtitle: Text(l10n.settingsKeepScreenOnNote),
                 secondary: const Icon(Icons.light_mode_outlined),
               ),
+              const _BatteryTile(),
             ],
           ),
           const _AccountCard(),
@@ -208,6 +210,60 @@ class SettingsScreen extends ConsumerWidget {
     await ref.read(repositoryProvider).wipe();
     messenger.showSnackBar(SnackBar(content: Text(l10n.settingsDeleted)));
     // With the profile gone, the app returns to onboarding by itself.
+  }
+}
+
+/// The way back to the pre-ride check's battery explanation, which is
+/// only shown once: whether Android may stop FuelCue in the background,
+/// and a tap to the phone's battery-optimisation list. Looks again when the
+/// rider comes back from there.
+class _BatteryTile extends ConsumerStatefulWidget {
+  const _BatteryTile();
+
+  @override
+  ConsumerState<_BatteryTile> createState() => _BatteryTileState();
+}
+
+class _BatteryTileState extends ConsumerState<_BatteryTile> {
+  late final AppLifecycleListener _lifecycle;
+  bool? _unrestricted;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _check);
+    _check();
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  Future<void> _check() async {
+    final unrestricted = await ref
+        .read(phoneReadinessProvider)
+        .batteryUnrestricted();
+    if (mounted) setState(() => _unrestricted = unrestricted);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    final unrestricted = _unrestricted ?? true;
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(
+        unrestricted ? Icons.battery_full : Icons.battery_alert_outlined,
+      ),
+      title: Text(l10n.settingsBattery),
+      subtitle: Text(
+        unrestricted ? l10n.settingsBatteryOk : l10n.settingsBatteryLimited,
+      ),
+      trailing: const Icon(Icons.open_in_new),
+      onTap: ref.read(phoneReadinessProvider).openBatterySettings,
+    );
   }
 }
 

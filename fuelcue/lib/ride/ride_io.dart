@@ -24,13 +24,47 @@ final class Motion {
   bool get hasFix => speedMps != null;
 }
 
+/// Whether the phone will give a ride its location, and if not, why not.
+/// The pre-ride check explains each case; during a ride the screen names
+/// it when GPS is not feeding the engine.
+enum LocationAccess {
+  /// Allowed, precise, and switched on.
+  ready,
+
+  /// Allowed, but only "approximate" (Android 12+): fixes a few kilometres
+  /// wide, far too rough to measure a ride, so every one is dropped.
+  approximate,
+
+  /// Location is switched off for the whole phone.
+  off,
+
+  /// Not allowed yet, and the phone will still show its prompt.
+  notAsked,
+
+  /// Refused for good ("Don't ask again", or refused twice on Android 11+):
+  /// only the app's page in the phone's Settings can change it.
+  blocked,
+
+  /// The phone cannot say (no location service at all).
+  unavailable;
+
+  /// Whether location is allowed at all, precise or not.
+  bool get allowed => this == ready || this == approximate;
+}
+
 /// Where the ride's movement comes from. The real one wraps the phone's GPS;
 /// tests use a scripted one. What keeps it running with the screen off is
 /// [RideKeepAlive], not the sensors.
 abstract interface class RideSensors {
-  /// Asks for permission and starts listening. Returns false when location
-  /// is unavailable or refused; the ride then runs as a timer.
+  /// Starts listening, if location is allowed and switched on. Never asks
+  /// for permission: the pre-ride check ([PhoneReadiness]) does that, with
+  /// an explanation, before the ride. Returns false when there will be no
+  /// fixes; the ride then runs as a timer.
   Future<bool> start();
+
+  /// What the phone last said about location: why GPS is not feeding the
+  /// ride when it is not (switched off mid-ride, approximate only, refused).
+  LocationAccess get access;
 
   /// The movement since the previous call.
   Motion take();
@@ -39,6 +73,49 @@ abstract interface class RideSensors {
   double get climbM;
 
   Future<void> stop();
+}
+
+/// What the pre-ride check asks of the phone: location, notifications and
+/// battery. Each answer is a fresh look, so a rider coming back from the
+/// phone's Settings sees what they changed. Never throws.
+abstract interface class PhoneReadiness {
+  /// Location as it stands, without asking.
+  Future<LocationAccess> location();
+
+  /// Shows the phone's location prompt where it still can (also the
+  /// "precise" upgrade prompt on Android 12+), and returns the result.
+  Future<LocationAccess> askLocation();
+
+  /// Whether FuelCue may show notifications (the cue with its Done, Later
+  /// and Skip buttons, and the "coaching your ride" notice).
+  Future<bool> notificationsAllowed();
+
+  /// Shows the phone's notification prompt (Android 13+) where it still
+  /// can, and returns the result.
+  Future<bool> askNotifications();
+
+  /// Whether Android leaves FuelCue out of battery optimisation, so it is
+  /// not stopped in the background. True where the phone has no such
+  /// thing or cannot say: then there is nothing to ask for.
+  Future<bool> batteryUnrestricted();
+
+  /// The battery's charge in percent, or null when the phone cannot say.
+  Future<int?> batteryLevel();
+
+  /// FuelCue's page in the phone's Settings (permissions live there).
+  Future<void> openAppSettings();
+
+  /// The phone's own location switch.
+  Future<void> openLocationSettings();
+
+  /// FuelCue's notification settings.
+  Future<void> openNotificationSettings();
+
+  /// The phone's battery-optimisation list, where the rider can let FuelCue
+  /// run unrestricted. Opens the list, never the one-tap "allow" prompt:
+  /// that needs a restricted permission Play only grants to a few kinds of
+  /// app.
+  Future<void> openBatterySettings();
 }
 
 /// What keeps a ride running while the phone is in a pocket: on Android, a
@@ -182,6 +259,9 @@ final class NoSensors implements RideSensors {
 
   @override
   Future<bool> start() async => false;
+
+  @override
+  LocationAccess get access => LocationAccess.unavailable;
 
   @override
   Motion take() => Motion.none;

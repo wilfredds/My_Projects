@@ -3,6 +3,7 @@ import 'package:fuel_engine/fuel_engine.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
+import '../../ride/battery_estimate.dart';
 import '../../app/theme.dart';
 import '../../data/repository.dart';
 import '../../l10n/app_localizations.dart';
@@ -10,6 +11,7 @@ import '../../ride/cue_text.dart';
 import '../../ui/format.dart';
 import '../../ui/widgets.dart';
 import '../ride/ride_screen.dart';
+import 'ride_check_screen.dart';
 
 /// The pre-ride brief: targets, a packing list, and what the ride will say.
 ///
@@ -26,6 +28,9 @@ class BriefScreen extends ConsumerStatefulWidget {
 
 class _BriefScreenState extends ConsumerState<BriefScreen> {
   late final Future<RideBrief> _brief = _plan();
+  late final Future<int?> _batteryLevel = ref
+      .read(phoneReadinessProvider)
+      .batteryLevel();
   String? _savedId;
   bool _busy = false;
 
@@ -72,6 +77,10 @@ class _BriefScreenState extends ConsumerState<BriefScreen> {
   Future<void> _start(RideBrief brief) async {
     final navigator = Navigator.of(context);
     setState(() => _busy = true);
+    if (!await _ready()) {
+      if (mounted) setState(() => _busy = false);
+      return;
+    }
     final planId = await _save(brief);
     final session = await ref
         .read(rideSessionProvider.notifier)
@@ -81,6 +90,27 @@ class _BriefScreenState extends ConsumerState<BriefScreen> {
     await navigator.push(
       MaterialPageRoute<void>(builder: (_) => RideScreen(session: session)),
     );
+  }
+
+  /// The pre-ride check: location, notifications and, once, battery
+  /// optimisation. Shown only when something is missing. Returns false
+  /// when the rider went back instead of starting.
+  Future<bool> _ready() async {
+    final navigator = Navigator.of(context);
+    final repo = ref.read(repositoryProvider);
+    final readiness = await readinessOf(ref.read(phoneReadinessProvider));
+    final batterySeen =
+        await repo.setting(Repository.settingBatteryPromptSeen) == 'on';
+    if (!needsCheck(readiness, batterySeen: batterySeen)) return true;
+    final start = await navigator.push<bool>(
+      MaterialPageRoute(
+        builder: (_) => RideCheckScreen(
+          initial: readiness,
+          showBattery: !readiness.battery && !batterySeen,
+        ),
+      ),
+    );
+    return start ?? false;
   }
 
   @override
@@ -286,6 +316,7 @@ class _BriefScreenState extends ConsumerState<BriefScreen> {
             ),
         ],
       ),
+      _battery(context),
       SectionCard(
         title: l10n.reviewEnergy,
         icon: Icons.bolt_outlined,
@@ -331,6 +362,54 @@ class _BriefScreenState extends ConsumerState<BriefScreen> {
         ),
       ),
     ];
+  }
+
+  /// [BLUEPRINT] "battery estimate in the pre-ride brief": a rough range
+  /// for the planned time, with GPS on (the costliest case) and the screen
+  /// as Settings has it.
+  Widget _battery(BuildContext context) {
+    final l10n = L10n.of(context);
+    final theme = Theme.of(context);
+    final screenOn =
+        ref.watch(settingsProvider).value?[Repository.settingKeepScreenOn] ==
+        'on';
+    return FutureBuilder<int?>(
+      future: _batteryLevel,
+      builder: (context, snapshot) {
+        final level = snapshot.data;
+        final guess = estimateBattery(
+          duration: widget.draft.duration,
+          gps: true,
+          screenOn: screenOn,
+          levelPercent: level,
+        );
+        return SectionCard(
+          title: l10n.briefBatteryTitle,
+          icon: Icons.battery_std_outlined,
+          children: [
+            Text(
+              guess.highPercent > 100
+                  ? l10n.briefBatteryUseFull
+                  : l10n.briefBatteryUse(
+                      guess.lowPercent.toString(),
+                      guess.highPercent.toString(),
+                    ),
+              style: theme.textTheme.titleMedium,
+            ),
+            if (screenOn) ...[
+              const SizedBox(height: Gap.xs),
+              Text(l10n.briefBatteryScreenOn),
+            ],
+            if (level != null && guess.mayRunOut) ...[
+              const SizedBox(height: Gap.s),
+              Notice(l10n.briefBatteryLow(level.toString()), tone: Tone.warn),
+            ],
+            const SizedBox(height: Gap.xs),
+            Text(l10n.briefBatteryNote, style: theme.textTheme.bodySmall),
+          ],
+        );
+      },
+    );
   }
 
   Widget _line(IconData icon, String text) => Padding(

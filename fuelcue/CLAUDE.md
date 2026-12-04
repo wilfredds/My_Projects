@@ -18,9 +18,23 @@ overview; `supabase/README.md` has the database rules.
   project configured at all.
 - Screens talk to `Repository` through Riverpod providers
   (`lib/app/providers.dart`), never to Drift directly.
-- Hardware sits behind `RideSensors`, `CueOutput` and `RideKeepAlive`
-  (`lib/ride/ride_io.dart`). The real ones are in `platform_io.dart`; tests
-  use the fakes in `test/support/fakes.dart`.
+- Hardware sits behind `RideSensors`, `CueOutput`, `RideKeepAlive` and
+  `PhoneReadiness` (`lib/ride/ride_io.dart`). The real ones are in
+  `platform_io.dart`; tests use the fakes in `test/support/fakes.dart`.
+- Permission prompts belong to the pre-ride check
+  (`features/planner/ride_check_screen.dart`), always after an explanation.
+  `PhoneSensors.start` and `PhoneOutput.prepare` only look; a prompt during
+  a ride, or when a killed ride resumes, is a bug. Never declare
+  `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`: the check opens the phone's own
+  battery-optimisation list instead (README, "Before a ride").
+- Keep-screen-on is off unless the setting is exactly `'on'`. GPS is asked
+  for every 3 s with no distance filter (`PhoneSensors.gpsInterval`); a
+  distance filter would starve a stopped rider of fixes and break
+  auto-pause. The battery estimate's rough figures live only in
+  `lib/ride/battery_estimate.dart`.
+- Release builds are obfuscated: R8 in `android/app/build.gradle.kts`,
+  `--obfuscate --split-debug-info=build/symbols` for Dart. Symbols never go
+  in the repository.
 - Every ride, GPS or not, runs inside the app's own foreground service
   (`RideService.kt`, through `RideKeepAlive`), started when the session
   connects and stopped on finish, discard and detach. Do not go back to

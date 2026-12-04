@@ -529,6 +529,31 @@ class L10nEn extends L10n {
   String get briefSaved => 'Plan saved.';
 
   @override
+  String get briefBatteryTitle => 'Battery';
+
+  @override
+  String briefBatteryUse(String low, String high) {
+    return 'This ride may use about $low–$high% of a full charge.';
+  }
+
+  @override
+  String get briefBatteryUseFull =>
+      'This ride may need more than a full charge.';
+
+  @override
+  String get briefBatteryScreenOn =>
+      'The screen stays on for the whole ride, which uses the most battery. You can turn that off in Settings: voice and vibration still work.';
+
+  @override
+  String briefBatteryLow(String level) {
+    return 'Your phone is at $level%. That may not last the ride: charge it first, or bring a power bank.';
+  }
+
+  @override
+  String get briefBatteryNote =>
+      'A rough guess, not a measurement. Older phones and a bright screen use more.';
+
+  @override
   String get rideTime => 'Ride time';
 
   @override
@@ -548,6 +573,16 @@ class L10nEn extends L10n {
 
   @override
   String get rideNoGps => 'No GPS. Running as a timer.';
+
+  @override
+  String get rideGpsOff => 'Location is off. Running as a timer.';
+
+  @override
+  String get rideGpsApproximate =>
+      'Only approximate location. Running as a timer.';
+
+  @override
+  String get rideGpsRefused => 'Location not allowed. Running as a timer.';
 
   @override
   String get rideWaiting => 'Nothing to do right now. Keep riding.';
@@ -630,6 +665,92 @@ class L10nEn extends L10n {
   @override
   String get ridePermissionLocation =>
       'Without location, FuelCue runs as a timer: no distance, no descent hold, no auto-pause.';
+
+  @override
+  String get checkTitle => 'Before you ride';
+
+  @override
+  String get checkIntro =>
+      'A few things on your phone help FuelCue coach you. You can still ride without them.';
+
+  @override
+  String get checkLocationTitle => 'Location';
+
+  @override
+  String get checkLocationReady =>
+      'Location is on. FuelCue measures distance and climbing, and pauses when you stop.';
+
+  @override
+  String get checkLocationNotAsked =>
+      'FuelCue uses your location only during a ride, and it stays on this phone.';
+
+  @override
+  String get checkLocationAllow => 'Allow location';
+
+  @override
+  String get checkLocationOff => 'Location is switched off on this phone.';
+
+  @override
+  String get checkLocationTurnOn => 'Turn on location';
+
+  @override
+  String get checkLocationBlocked =>
+      'Location is blocked for FuelCue. In Settings, open Permissions, then Location, and choose \"Allow only while using the app\".';
+
+  @override
+  String get checkLocationApproximate =>
+      'FuelCue only has your approximate location, which is too rough to measure a ride. Turn on \"Use precise location\".';
+
+  @override
+  String get checkLocationPrecise => 'Allow precise location';
+
+  @override
+  String get checkLocationUnavailable =>
+      'This phone cannot give FuelCue a location.';
+
+  @override
+  String get checkOpenSettings => 'Open Settings';
+
+  @override
+  String get checkNotificationsTitle => 'Notifications';
+
+  @override
+  String get checkNotificationsReady =>
+      'Cues also show on the lock screen, with buttons to answer them.';
+
+  @override
+  String get checkNotificationsOff =>
+      'Notifications are off. Cues will not show on the lock screen, and you cannot answer them there. Voice and vibration still work.';
+
+  @override
+  String get checkNotificationsAllow => 'Allow notifications';
+
+  @override
+  String get checkBatteryTitle => 'Battery';
+
+  @override
+  String get checkBatteryBody =>
+      'Some phones stop apps in the background to save battery, even in the middle of a ride. Then the cues stop. To keep them coming with the screen off, let FuelCue run without battery limits.';
+
+  @override
+  String get checkBatterySteps =>
+      'On the next screen, find FuelCue and choose \"Don\'t optimise\" or \"Unrestricted\". Some phones call it \"No restrictions\".';
+
+  @override
+  String get checkBatteryOpen => 'Open battery settings';
+
+  @override
+  String get checkBatteryOnce =>
+      'You only see this once. It is also in Settings.';
+
+  @override
+  String get checkBatteryReady => 'FuelCue may run in the background.';
+
+  @override
+  String get checkStart => 'Start ride';
+
+  @override
+  String get checkStartTimer => 'Start as a timer';
 
   @override
   String get catchUpTitle => 'While you are stopped';
@@ -1050,6 +1171,17 @@ class L10nEn extends L10n {
   @override
   String get settingsKeepScreenOnNote =>
       'Off saves battery. Voice and vibration still work with the screen off.';
+
+  @override
+  String get settingsBattery => 'Run in the background during a ride';
+
+  @override
+  String get settingsBatteryOk =>
+      'Allowed. Your phone should not stop FuelCue mid-ride.';
+
+  @override
+  String get settingsBatteryLimited =>
+      'Your phone may stop FuelCue in the background during a ride. Tap to change it.';
 
   @override
   String get settingsPrivacy => 'Your data';

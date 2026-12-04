@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Resources the release build's resource shrinker must keep although no
+     code names them directly. flutter_local_notifications looks the cue
+     notification's icon up by name at run time ('@mipmap/ic_launcher' in
+     platform_io.dart), and its README asks for exactly this file. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@mipmap/ic_launcher" />

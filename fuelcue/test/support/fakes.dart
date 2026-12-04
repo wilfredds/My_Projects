@@ -62,6 +62,10 @@ final class FakeSensors implements RideSensors {
   FakeSensors({this.available = true});
 
   bool available;
+
+  /// What the phone says about location, for the ride screen.
+  @override
+  LocationAccess access = LocationAccess.ready;
   bool started = false;
   bool stopped = false;
   Motion next = Motion.none;
@@ -243,4 +247,63 @@ final class FakeKeepAlive implements RideKeepAlive {
 
   @override
   Future<Duration?> sinceBoot() async => bootClock;
+}
+
+/// The phone as the pre-ride check sees it. Everything is ready unless a
+/// test says otherwise; each "ask" answers with what the test scripted and
+/// each "open" is counted.
+final class FakeReadiness implements PhoneReadiness {
+  LocationAccess locationNow = LocationAccess.ready;
+
+  /// What the location prompt leaves behind. Null: the rider refused it,
+  /// and nothing changes.
+  LocationAccess? locationAfterAsking;
+  bool notifications = true;
+  bool? notificationsAfterAsking;
+  bool battery = true;
+  int? level;
+
+  int locationAsks = 0;
+  int notificationAsks = 0;
+  final List<String> opened = [];
+
+  @override
+  Future<LocationAccess> location() async => locationNow;
+
+  @override
+  Future<LocationAccess> askLocation() async {
+    locationAsks++;
+    final after = locationAfterAsking;
+    if (after != null) locationNow = after;
+    return locationNow;
+  }
+
+  @override
+  Future<bool> notificationsAllowed() async => notifications;
+
+  @override
+  Future<bool> askNotifications() async {
+    notificationAsks++;
+    final after = notificationsAfterAsking;
+    if (after != null) notifications = after;
+    return notifications;
+  }
+
+  @override
+  Future<bool> batteryUnrestricted() async => battery;
+
+  @override
+  Future<int?> batteryLevel() async => level;
+
+  @override
+  Future<void> openAppSettings() async => opened.add('app');
+
+  @override
+  Future<void> openLocationSettings() async => opened.add('location');
+
+  @override
+  Future<void> openNotificationSettings() async => opened.add('notifications');
+
+  @override
+  Future<void> openBatterySettings() async => opened.add('battery');
 }

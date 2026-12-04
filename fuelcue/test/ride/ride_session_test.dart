@@ -355,6 +355,26 @@ void main() {
       expect(session.state.value.gps, isFalse);
       await session.settled();
     });
+
+    test('the screen is told why GPS is off', () async {
+      final session = await start();
+      ride(session, Duration.zero, const Duration(minutes: 1));
+      expect(session.state.value.gps, isTrue);
+      expect(session.state.value.location, LocationAccess.ready);
+
+      // The rider switches location off mid-ride: the fixes stop, and the
+      // phone has said why.
+      sensors.access = LocationAccess.off;
+      ride(
+        session,
+        const Duration(minutes: 1),
+        const Duration(minutes: 2),
+        m: Motion.none,
+      );
+      expect(session.state.value.gps, isFalse);
+      expect(session.state.value.location, LocationAccess.off);
+      await session.settled();
+    });
   });
 
   group('notification buttons match the screen', () {
