@@ -341,12 +341,13 @@ final class RideEngine {
 
     final speed = tick.speedMps;
     // A speed no bicycle reaches is a bad fix, not a ride: treated like no
-    // fix at all, so it cannot drain the tank or trip the descent hold.
-    final speedKnown =
+    // fix at all, so it cannot drain the tank.
+    final implausible =
         speed != null &&
         speed.isFinite &&
-        speed <= FuelConstants.maxPlausibleSpeedMps &&
-        !stalled;
+        speed > FuelConstants.maxPlausibleSpeedMps;
+    final speedKnown =
+        speed != null && speed.isFinite && !implausible && !stalled;
     // With no speed (no GPS fix, or a gap we slept through) the engine is a
     // timer: it assumes the rider kept riding, so cues are never silently
     // dropped because the phone lost its position.
@@ -355,11 +356,18 @@ final class RideEngine {
         ? tick.grade!
         : 0.0;
 
-    _descending =
-        speedKnown &&
-        moving &&
-        (speed >= FuelConstants.descentHoldSpeedMps ||
-            grade <= FuelConstants.descentHoldGrade);
+    if (implausible && !stalled) {
+      // A bad speed says nothing about the road. Holding a cue one tick too
+      // long costs nothing; releasing it mid-descent is what the hold
+      // prevents. So the hold stays as it was, and the grade still counts.
+      _descending = _descending || grade <= FuelConstants.descentHoldGrade;
+    } else {
+      _descending =
+          speedKnown &&
+          moving &&
+          (speed >= FuelConstants.descentHoldSpeedMps ||
+              grade <= FuelConstants.descentHoldGrade);
+    }
 
     if (moving) {
       if (!_moving) _endStop(events);
@@ -1054,13 +1062,14 @@ final class RideEngine {
       origin = drinkReturn;
     } else if (kind == CueKind.eat) {
       origin = eatReturn;
+    } else if (drinkReturn != null &&
+        eatReturn != null &&
+        drinkReturn.slotId == eatReturn.slotId) {
+      // Both parts of one cue, back together. It is a last call only if
+      // both parts are; otherwise the spent part is remembered below.
+      origin = drinkReturn.returned ? eatReturn : drinkReturn;
     } else {
-      origin =
-          drinkReturn != null &&
-              eatReturn != null &&
-              drinkReturn.slotId == eatReturn.slotId
-          ? eatReturn
-          : null;
+      origin = null;
     }
     // An eating instruction that came back and was dropped (nothing left to
     // ask for, or no room under the cap) has ended, not done. One carried
@@ -1093,9 +1102,10 @@ final class RideEngine {
       origin: origin,
     );
     // A merged cue can carry a part that has already had its one return
-    // beside a fresh one. Remember which, so a skip ends only that part.
-    // (Whatever _build returns is issued, so the id is the shown cue's.)
-    if (origin == null) {
+    // beside a fresh one (or one only put off). Remember which, so a skip
+    // ends only that part. (Whatever _build returns is issued, so the id is
+    // the shown cue's.)
+    if (!cue.returned) {
       final spent = {
         if (fluid > 0 && (drinkReturn?.returned ?? false)) _Part.drink,
         if (carbs > 0 && (eatReturn?.returned ?? false)) _Part.eat,
@@ -1242,8 +1252,12 @@ final class RideEngine {
         // the review.
         _sendBack(cue, after: FuelConstants.cueReturnAfter, why: _Away.skipped);
     }
-    if (cue.kind == CueKind.refill && response == CueResponse.done) {
-      // "Done" on a refill cue means the bottles are full again.
+    if (cue.kind == CueKind.refill &&
+        cue.bottleEmpty &&
+        response == CueResponse.done) {
+      // "Stop and refill before you ride on" answered Done: the rider
+      // stopped and refilled. Done on "refill at the next store" is only a
+      // got-it; the Refilled button records that refill when it happens.
       _applyRefill(events);
     }
     _spentParts.remove(cue.id);
@@ -1469,11 +1483,16 @@ final class RideEngine {
 
   /// Whether the open card already tells the rider what [part] would say,
   /// so the cue can wait until the stop is over. A shade stop is the stop
-  /// the rider is already making.
-  static bool _cardCarries(List<CatchUpItem> card, _Part part) {
+  /// the rider is already making. With the bottles empty a sip check would
+  /// only say "refill", which the card's refill line already says.
+  bool _cardCarries(List<CatchUpItem> card, _Part part) {
     bool has(CatchUpKind kind) => card.any((i) => i.kind == kind);
     return switch (part) {
-      _Part.drink => has(CatchUpKind.drink),
+      _Part.drink =>
+        has(CatchUpKind.drink) ||
+            (has(CatchUpKind.refill) &&
+                setup.bottleCapacityMl > 0 &&
+                _bottleMl <= 0),
       _Part.eat => has(CatchUpKind.eat),
       _Part.refill => has(CatchUpKind.refill),
       _Part.shade => true,

@@ -17,7 +17,7 @@ automated tests, but **no part of it has run on a real phone yet**. See
 
 | Area | State |
 |---|---|
-| Coaching engine (`packages/fuel_engine`) | Done — 138 tests |
+| Coaching engine (`packages/fuel_engine`) | Done — 144 tests |
 | Local encrypted database, repository | Done |
 | Onboarding, profile, sweat test, weight log | Done |
 | Baon (food) library, 23 built-in Filipino ride foods | Done — values approximate |
@@ -345,7 +345,7 @@ Verified by automated tests, here and in CI:
 
 - The engine: targets, the fuel tank, heat bands, caps, cue scheduling,
   snooze/skip/return, catch-up, save and restore, the packing suggestion
-  (138 tests).
+  (144 tests).
 - The app against a real in-memory database with fake hardware: onboarding,
   plan → brief → ride → cue → review → history, resume, settings, export,
   delete, Baon, sweat test, GPX import, forecast privacy, sync logic, cue
@@ -446,8 +446,12 @@ constant or one setting to change.
   (`RideSession.resumeBridgesAtMost`).
 - **Cue confirmation.** A cue is assumed done after 3 minutes unless skipped
   (safer on the bike). "Tap to confirm" is available in Settings.
-  Done on a refill cue counts as "I refilled": the bottle gauge fills up
-  again. A refill cue left alone is only a reminder and changes nothing.
+  Done on "Your bottles are empty. Stop and refill" counts as "I
+  refilled": the bottle gauge fills up again. Done on "nearly out of
+  water, refill at the next store" only says the rider heard it; the
+  Refilled button (or the stop card's refill line) records the refill when
+  it happens. A refill cue left alone is only a reminder and changes
+  nothing.
 - **Minimum age 18** (`Limits.minimumAge`).
 - **Built-in food values** are approximate and need a nutritionist's review.
 - **Name.** "FuelCue" has not had a Play Store or trademark check.

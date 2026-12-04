@@ -334,8 +334,8 @@ void main() {
         setupFor(duration: const Duration(hours: 3), bottleMl: 600),
       );
       // The rider taps Done on everything except the refill cues: Done on
-      // one of those means "I refilled", and this rider has not found a
-      // store yet.
+      // "bottles empty, stop and refill" means "I refilled", and this rider
+      // has not found a store yet.
       sim.ride(
         const Duration(minutes: 91),
         answer: (cue) => cue.kind == CueKind.refill ? null : CueResponse.done,
