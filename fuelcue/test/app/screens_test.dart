@@ -132,6 +132,29 @@ final class _SigningInAccount implements Account {
   }
 }
 
+/// Fills in the planner for a 60 km, 3 hour ride, packs what is asked
+/// (food name to count) and opens the brief.
+Future<void> planWithFood(
+  WidgetTester tester, {
+  Map<String, int> packed = const {},
+}) async {
+  await tester.tapOn(find.widgetWithText(FilledButton, 'Plan a ride'));
+  await tester.type(fieldLabelled('Distance (km)'), '60');
+  await tester.type(fieldLabelled('Climbing (m)'), '300');
+  await tester.type(fieldLabelled('Hours'), '3');
+  await tester.type(fieldLabelled('Minutes'), '0');
+  if (packed.isNotEmpty) {
+    await tester.tapOn(find.text('What are you bringing?'));
+    for (final MapEntry(key: food, value: count) in packed.entries) {
+      for (var i = 0; i < count; i++) {
+        await tester.tapOn(find.byTooltip('$food +'));
+      }
+    }
+  }
+  await tester.tapOn(find.widgetWithText(FilledButton, 'See my plan'));
+  await settle(tester);
+}
+
 void main() {
   group('settings', () {
     testWidgets('switching to Tagalog changes the app and the stored choice', (
@@ -676,6 +699,94 @@ void main() {
     });
   });
 
+  group('pre-ride brief', () {
+    const banana = 'Banana (lakatan or latundan)';
+
+    testWidgets('with no food chosen, the Pack card names food to bring, not '
+        'grams', (tester) async {
+      await pumpFuelCue(tester);
+      await planWithFood(tester);
+      expect(find.byType(BriefScreen), findsOneWidget);
+      // [BLUEPRINT] "what to pack (\"2 bottles, 3 bananas, ...\")"
+      expect(find.text('3 bananas'), findsOneWidget);
+      expect(find.text('2 sumans'), findsOneWidget);
+      expect(
+        find.textContaining("this is FuelCue's suggestion"),
+        findsOneWidget,
+      );
+      expect(find.textContaining('g of carbs to eat in total'), findsNothing);
+      // The schedule's eat cues name the same foods.
+      await tester.tapOn(find.text('What the ride will tell you'));
+      expect(find.textContaining(RegExp(r'about \d+ g of carbs')), findsNothing);
+      expect(find.textContaining('suman'), findsWidgets);
+    });
+
+    testWidgets('food the rider packed is listed back, with what more to '
+        'bring in the same food', (tester) async {
+      await pumpFuelCue(tester);
+      await planWithFood(tester, packed: {banana: 2});
+      expect(find.text('2 bananas'), findsOneWidget);
+      expect(
+        find.text('Not quite enough for this plan. Also bring 4 bananas.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining(' g more'), findsNothing);
+    });
+
+    testWidgets('enough packed: the brief says it covers the plan', (
+      tester,
+    ) async {
+      await pumpFuelCue(tester);
+      await planWithFood(tester, packed: {banana: 6, 'Dried mango': 1});
+      expect(find.text('6 bananas'), findsOneWidget);
+      expect(find.text('one small pack of dried mango (30 g)'), findsOneWidget);
+      expect(find.text('That covers the plan.'), findsOneWidget);
+    });
+
+    testWidgets('in Tagalog the packing list is in Tagalog', (tester) async {
+      await pumpFuelCue(tester, language: 'tl');
+      await tester.tapOn(find.widgetWithText(FilledButton, 'Magplano ng ride'));
+      await tester.type(fieldLabelled('Layo (km)'), '60');
+      await tester.type(fieldLabelled('Ahon (m)'), '300');
+      await tester.type(fieldLabelled('Oras'), '3');
+      await tester.type(fieldLabelled('Minuto'), '0');
+      await tester.tapOn(
+        find.widgetWithText(FilledButton, 'Tingnan ang plano ko'),
+      );
+      await settle(tester);
+      expect(find.text('3 saging'), findsOneWidget);
+      expect(find.text('2 suman'), findsOneWidget);
+    });
+
+    testWidgets('a measured sweat rate is shown as a number with its test', (
+      tester,
+    ) async {
+      await pumpFuelCue(
+        tester,
+        seed: (db) => Repository(db).addSweatTest(
+          const SweatTest(
+            weightBeforeKg: 70,
+            weightAfterKg: 69.2,
+            fluidDrunkMl: 500,
+            duration: Duration(hours: 1),
+            heatIndexC: 34,
+          ),
+        ),
+      );
+      await planWithFood(tester);
+      expect(
+        find.textContaining(
+          RegExp(
+            r'^About 1\.\d L of sweat an hour in this heat, from your sweat '
+            r'test on .+ at a heat index of 34 °C\.$',
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Estimate. A sweat test makes it yours.'), findsNothing);
+    });
+  });
+
   group('planner helpers', () {
     testWidgets('a GPX import fills in distance and climbing', (tester) async {
       final h = await pumpFuelCue(tester);
@@ -696,9 +807,11 @@ void main() {
       String field(String label) =>
           tester.widget<TextFormField>(fieldLabelled(label)).controller!.text;
       expect(field('Distance (km)'), '84.3');
-      expect(field('Climbing (m)'), '1432');
+      // [BLUEPRINT] Accuracy: climbing from GPS altitude is "rounded to
+      // 10 m", in the note and in the field.
+      expect(field('Climbing (m)'), '1430');
       expect(field('Ride name'), 'Sierra Madre');
-      expect(find.text('84.3 km with 1432 m of climbing'), findsOneWidget);
+      expect(find.text('84.3 km with 1430 m of climbing'), findsOneWidget);
     });
 
     testWidgets('a route longer than a plan can be is planned at the most, '

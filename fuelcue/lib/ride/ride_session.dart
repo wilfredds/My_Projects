@@ -19,15 +19,16 @@ final class RideOptions {
     required this.languageCode,
     this.voice = true,
     this.vibration = true,
-    this.foodNames = const {},
+    this.foods = const {},
   });
 
   final String languageCode;
   final bool voice;
   final bool vibration;
 
-  /// Short spoken names of every food the rider could be told to eat.
-  final Map<String, String> foodNames;
+  /// How to say every food the rider could be told to eat: its short name
+  /// and its portion, in the rider's language.
+  final Map<String, FoodWords> foods;
 
   static Future<RideOptions> load(Repository repo) async {
     final profile = await repo.profile();
@@ -37,11 +38,9 @@ final class RideOptions {
       languageCode: language,
       voice: await repo.setting(Repository.settingVoice) != 'off',
       vibration: await repo.setting(Repository.settingVibration) != 'off',
-      foodNames: {
+      foods: {
         for (final food in foods)
-          food.id: CueText.shortName(
-            language == 'tl' ? food.nameTl ?? food.name : food.name,
-          ),
+          food.id: FoodWords.of(food, tagalog: language == 'tl'),
       },
     );
   }
@@ -126,7 +125,7 @@ final class RideSession {
        _vibration = options.vibration,
        text = CueText(
          lookupL10n(Locale(options.languageCode)),
-         foodNames: options.foodNames,
+         foods: options.foods,
        ),
        state = ValueNotifier(RideUi(view: engine.view, gps: false));
 

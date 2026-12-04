@@ -380,6 +380,9 @@ class _RideScreenState extends ConsumerState<RideScreen> {
                                 _roughLevel(view.tankFraction),
                               ),
                               caption: l10n.rideFuelNote,
+                              // [BLUEPRINT] "At a stop ... the tank refills
+                              // with a wave"; never while moving.
+                              wave: catchUp != null && !view.moving,
                             ),
                           ),
                           const SizedBox(width: Gap.m),

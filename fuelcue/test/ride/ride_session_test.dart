@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fuel_engine/fuel_engine.dart';
 import 'package:fuelcue/data/db/database.dart';
 import 'package:fuelcue/data/repository.dart';
+import 'package:fuelcue/ride/cue_text.dart';
 import 'package:fuelcue/ride/ride_io.dart';
 import 'package:fuelcue/ride/ride_session.dart';
 
@@ -32,7 +33,7 @@ void main() {
     RideSetup? setup,
     RideOptions options = const RideOptions(
       languageCode: 'en',
-      foodNames: {_banana: 'banana'},
+      foods: {_banana: FoodWords('banana', '1 medium')},
     ),
     CueOutput? to,
   }) => RideSession.start(
@@ -129,7 +130,7 @@ void main() {
     final session = await start(
       options: const RideOptions(
         languageCode: 'tl',
-        foodNames: {_banana: 'saging'},
+        foods: {_banana: FoodWords('saging', '1 katamtaman')},
       ),
     );
     ride(session, Duration.zero, const Duration(minutes: 31));
@@ -164,7 +165,7 @@ void main() {
       sensors: FakeSensors(),
       output: output2,
       keepAlive: keepAlive,
-      options: const RideOptions(languageCode: 'en', foodNames: {_banana: 'banana'}),
+      options: const RideOptions(languageCode: 'en', foods: {_banana: FoodWords('banana', '1 medium')}),
       now: clock.call,
       autoTick: false,
     );
@@ -493,7 +494,7 @@ void main() {
         setup: ignored(),
         options: const RideOptions(
           languageCode: 'tl',
-          foodNames: {_banana: 'saging'},
+          foods: {_banana: FoodWords('saging', '1 katamtaman')},
         ),
       );
       ride(session, Duration.zero, const Duration(minutes: 40));

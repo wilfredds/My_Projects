@@ -38,6 +38,7 @@ class FuelCueApp extends ConsumerWidget {
 }
 
 /// Decides what a rider sees when the app opens: onboarding the first time,
+/// the consent step again when its text has changed since the rider agreed,
 /// the home tabs after that.
 class RootGate extends ConsumerWidget {
   const RootGate({super.key});
@@ -48,7 +49,15 @@ class RootGate extends ConsumerWidget {
     if (profile.isLoading && !profile.hasValue) {
       return const Scaffold(body: Loading());
     }
-    return profile.value == null ? const OnboardingScreen() : const HomeShell();
+    final row = profile.value;
+    if (row == null) return const OnboardingScreen();
+    // Agreed to an older text: show the consent step again. Never in the
+    // middle of a ride, which is left to finish first.
+    final riding = ref.watch(rideSessionProvider) != null;
+    if ((row.consentVersion ?? 0) < consentVersion && !riding) {
+      return const OnboardingScreen(renewing: true);
+    }
+    return const HomeShell();
   }
 }
 

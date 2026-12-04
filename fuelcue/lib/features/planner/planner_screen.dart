@@ -150,7 +150,10 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
         Limits.distanceDecimals,
       );
       final tooLong = route.distanceKm > Limits.planDistanceKmMax;
-      final climb = math.min(route.climbM.round(), Limits.climbMMax);
+      // [BLUEPRINT] Accuracy: climbing measured by GPS altitude is "poor"
+      // and shown "rounded to 10 m"; a figure to the metre would claim
+      // more than the file can give.
+      final climb = math.min((route.climbM / 10).round() * 10, Limits.climbMMax);
       setState(() {
         _route = route.profile;
         _distance.text = Fmt.number(km);

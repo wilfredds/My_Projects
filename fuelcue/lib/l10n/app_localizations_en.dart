@@ -117,7 +117,11 @@ class L10nEn extends L10n {
 
   @override
   String get privacyPoint1 =>
-      'Your weight, sweat tests, ride plans and what you ate and drank. That is what the coaching is built from.';
+      'Your weight, sweat tests, ride plans and what you ate and drank, and your maximum heart rate if you add it. That is what the coaching is built from.';
+
+  @override
+  String get privacyBirthYear =>
+      'Your birth year, only to check that you are 18 or older.';
 
   @override
   String get privacyPoint2 =>
@@ -139,6 +143,10 @@ class L10nEn extends L10n {
       'I understand, and I agree to FuelCue keeping this data';
 
   @override
+  String get consentRenewIntro =>
+      'FuelCue now tells you more about what it keeps. Please read it again and agree to carry on.';
+
+  @override
   String get setupTitle => 'About you';
 
   @override
@@ -153,6 +161,9 @@ class L10nEn extends L10n {
 
   @override
   String get birthYearLabel => 'Birth year';
+
+  @override
+  String get birthYearHelp => 'Only used to check that you are 18 or older.';
 
   @override
   String get experienceLabel => 'Long rides';
@@ -446,7 +457,14 @@ class L10nEn extends L10n {
   String get briefSweatEstimate => 'Estimate. A sweat test makes it yours.';
 
   @override
-  String get briefSweatMeasured => 'From your sweat test.';
+  String briefSweatMeasured(String rate, String date) {
+    return 'About $rate L of sweat an hour in this heat, from your sweat test on $date.';
+  }
+
+  @override
+  String briefSweatMeasuredHeat(String rate, String date, String heat) {
+    return 'About $rate L of sweat an hour in this heat, from your sweat test on $date at a heat index of $heat °C.';
+  }
 
   @override
   String get briefPackTitle => 'Pack';
@@ -479,9 +497,16 @@ class L10nEn extends L10n {
   }
 
   @override
-  String briefPackEnough(String packed) {
-    return 'You packed $packed g. That covers it.';
+  String get briefPackEnough => 'That covers the plan.';
+
+  @override
+  String briefPackMore(String food) {
+    return 'Not quite enough for this plan. Also bring $food.';
   }
+
+  @override
+  String get briefPackSuggested =>
+      'You did not choose food in the planner, so this is FuelCue\'s suggestion. The cues will name these foods.';
 
   @override
   String briefPackElectrolytes(int count) {
@@ -928,8 +953,12 @@ class L10nEn extends L10n {
   }
 
   @override
-  String portionHalf(String food) {
-    return 'half a $food';
+  String portionHalf(String an, String food) {
+    String _temp0 = intl.Intl.selectLogic(an, {
+      'yes': 'half an $food',
+      'other': 'half a $food',
+    });
+    return '$_temp0';
   }
 
   @override
@@ -938,14 +967,30 @@ class L10nEn extends L10n {
   }
 
   @override
-  String portionOneAndHalf(String food) {
-    return 'one and a half $food';
+  String portionOneAndHalf(String foods) {
+    return 'one and a half $foods';
   }
 
   @override
-  String portionMany(String n, String food) {
-    return '$n $food';
+  String portionMany(String n, String foods) {
+    return '$n $foods';
   }
+
+  @override
+  String portionManyAndHalf(String n, String foods) {
+    return '$n and a half $foods';
+  }
+
+  @override
+  String portionUnitOf(String unit, String food) {
+    return '$unit of $food';
+  }
+
+  @override
+  String get portionServing => 'serving';
+
+  @override
+  String get portionSelfUnits => 'piece, pc, medium, small, large, whole, item';
 
   @override
   String get reviewTitle => 'Ride review';

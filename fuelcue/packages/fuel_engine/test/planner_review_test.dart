@@ -5,6 +5,18 @@ import 'support/sim.dart';
 
 const banana = PackedFood(id: 'banana', carbsPerPortionG: 23, quantity: 3);
 
+/// The Baon list's everyday foods, as the app hands them to the planner.
+/// Their quantity means nothing here.
+const baon = [
+  PackedFood(id: 'banana', carbsPerPortionG: 23, quantity: 0),
+  PackedFood(id: 'suman', carbsPerPortionG: 35, quantity: 0),
+];
+
+double carbsIn(List<PackedFood> foods) => foods.fold(
+  0.0,
+  (sum, food) => sum + food.carbsPerPortionG * food.quantity,
+);
+
 PlanInput input({
   int minutes = 180,
   double km = 60,
@@ -16,6 +28,7 @@ PlanInput input({
   List<HeatPoint> heat = const [],
   List<SweatTest> sweatTests = const [],
   bool highCarb = false,
+  List<PackedFood> defaults = const [],
 }) => PlanInput(
   riderMassKg: 70,
   distanceKm: km,
@@ -28,6 +41,7 @@ PlanInput input({
   heat: heat,
   sweatTests: sweatTests,
   highCarbEnabled: highCarb,
+  defaultFoods: defaults,
 );
 
 CueRecord slot(int minute, CueKind kind, CueStatus status, {String? slotId}) =>
@@ -192,6 +206,109 @@ void main() {
       );
       expect(enough.carbShortfallG, 0);
       expect(enough.warnings, isNot(contains(BriefWarning.carbShortfall)));
+    });
+
+    test('nothing packed: the brief packs whole foods and the ride names '
+        'them', () {
+      // [BLUEPRINT] The brief says what to pack ("3 bananas"), and every
+      // eat cue speaks food, never grams.
+      final brief = RidePlanner.plan(input(defaults: baon));
+      expect(brief.suggestedFood, isNotEmpty);
+      for (final food in brief.suggestedFood) {
+        expect(food.quantity, greaterThan(0));
+        expect(food.quantity, food.quantity.roundToDouble(), reason: food.id);
+      }
+      // Enough for the whole plan, and less than one portion over.
+      final carbs = carbsIn(brief.suggestedFood);
+      expect(carbs, greaterThanOrEqualTo(brief.totalCarbsG));
+      expect(carbs - brief.totalCarbsG, lessThan(35));
+      // What the brief says to pack is what the ride offers.
+      expect(brief.setup.pantry, brief.suggestedFood);
+      final eats = brief.schedule.where((s) => s.cue.kind.hasEat).toList();
+      expect(eats, isNotEmpty);
+      for (final s in eats) {
+        expect(s.cue.food, isNotNull, reason: Sim.describe(s.cue));
+      }
+      // The rider packed nothing themselves.
+      expect(brief.packedCarbsG, 0);
+      expect(brief.moreFood, isEmpty);
+    });
+
+    test('a short ride is packed with one kind of food', () {
+      final brief = RidePlanner.plan(
+        input(minutes: 100, km: 33, climb: 100, defaults: baon),
+      );
+      expect(brief.totalCarbsG, greaterThan(0));
+      expect(brief.suggestedFood, hasLength(1));
+      expect(brief.suggestedFood.single.id, 'banana');
+      expect(
+        brief.suggestedFood.single.quantity,
+        (brief.totalCarbsG / 23).ceil(),
+      );
+    });
+
+    test('a long ride mixes the Baon foods instead of a pile of one', () {
+      final brief = RidePlanner.plan(
+        input(minutes: 360, km: 120, defaults: baon),
+      );
+      expect([for (final f in brief.suggestedFood) f.id], [
+        'banana',
+        'suman',
+      ]);
+      final bananas = brief.suggestedFood.first.quantity;
+      final suman = brief.suggestedFood.last.quantity;
+      expect((bananas - suman).abs(), lessThanOrEqualTo(1));
+    });
+
+    test('packed but short: bring more of the rider\'s own food', () {
+      final brief = RidePlanner.plan(input(packed: [banana], defaults: baon));
+      expect(brief.suggestedFood, isEmpty);
+      expect(brief.moreFood, hasLength(1));
+      expect(brief.moreFood.single.id, 'banana');
+      expect(
+        brief.moreFood.single.quantity,
+        (brief.carbShortfallG / 23).ceil(),
+      );
+      // The ride still offers only what the rider said is in the pocket.
+      expect(brief.setup.pantry, [banana]);
+    });
+
+    test('packed only a drink: the shortfall comes from the Baon list', () {
+      const drink = PackedFood(
+        id: 'sports',
+        carbsPerPortionG: 30,
+        fluidPerPortionMl: 500,
+        quantity: 1,
+        isDrink: true,
+      );
+      final brief = RidePlanner.plan(input(packed: [drink], defaults: baon));
+      expect(brief.moreFood, isNotEmpty);
+      expect(
+        carbsIn(brief.moreFood),
+        greaterThanOrEqualTo(brief.carbShortfallG),
+      );
+      expect(brief.moreFood.first.id, 'banana');
+    });
+
+    test('enough packed: nothing more to bring', () {
+      final brief = RidePlanner.plan(
+        input(
+          packed: const [
+            PackedFood(id: 'banana', carbsPerPortionG: 23, quantity: 6),
+          ],
+          defaults: baon,
+        ),
+      );
+      expect(brief.carbShortfallG, 0);
+      expect(brief.moreFood, isEmpty);
+      expect(brief.suggestedFood, isEmpty);
+    });
+
+    test('with no Baon list there is nothing to suggest', () {
+      final brief = RidePlanner.plan(input());
+      expect(brief.suggestedFood, isEmpty);
+      expect(brief.moreFood, isEmpty);
+      expect(brief.setup.pantry, isEmpty);
     });
 
     test('a short spin needs water and nothing else', () {

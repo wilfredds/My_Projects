@@ -95,7 +95,10 @@ void main() {
       ]),
     );
     for (final l10n in [en, tl]) {
-      final text = CueText(l10n, foodNames: const {_banana: 'banana'});
+      final text = CueText(
+        l10n,
+        foods: const {_banana: FoodWords('banana', '1 medium')},
+      );
       for (final cue in cues) {
         expect(text.title(cue), isNotEmpty);
         final sentence = text.sentence(cue);
@@ -107,7 +110,10 @@ void main() {
   });
 
   test('a cue names the packed food in portions, not grams', () {
-    final text = CueText(en, foodNames: const {_banana: 'banana'});
+    final text = CueText(
+      en,
+      foods: const {_banana: FoodWords('banana', '1 medium')},
+    );
     FoodSuggestion banana(double portions) => FoodSuggestion(
       foodId: _banana,
       portions: portions,
@@ -116,9 +122,111 @@ void main() {
     );
     expect(text.what(carbsG: 11.5, food: banana(0.5)), 'half a banana');
     expect(text.what(carbsG: 23, food: banana(1)), 'one banana');
-    expect(text.what(carbsG: 34.5, food: banana(1.5)), 'one and a half banana');
-    expect(text.what(carbsG: 46, food: banana(2)), '2 banana');
+    expect(
+      text.what(carbsG: 34.5, food: banana(1.5)),
+      'one and a half bananas',
+    );
+    expect(text.what(carbsG: 46, food: banana(2)), '2 bananas');
+    expect(text.what(carbsG: 57.5, food: banana(2.5)), '2 and a half bananas');
     expect(text.what(carbsG: 20), 'about 20 g of carbs');
+  });
+
+  group('a portion that is not one of the food says what it is', () {
+    // The engine counts portions as the Baon list defines them: one portion
+    // of puto is two small pieces. "One puto" would be half the carbs.
+    String say(L10n l10n, String name, String portion, double portions) =>
+        CueText(l10n).amount(portions, FoodWords(name, portion));
+
+    test('in English', () {
+      expect(say(en, 'puto', '2 small pieces', 1), '2 small pieces of puto');
+      expect(say(en, 'puto', '2 small pieces', 0.5), 'one small piece of puto');
+      expect(say(en, 'puto', '2 small pieces', 1.5), '3 small pieces of puto');
+      expect(
+        say(en, 'dried mango', '1 small pack (30 g)', 1),
+        'one small pack of dried mango (30 g)',
+      );
+      expect(
+        say(en, 'dried mango', '1 small pack (30 g)', 2),
+        '2 small packs of dried mango',
+      );
+      expect(
+        say(en, 'dried mango', '1 small pack (30 g)', 0.5),
+        'half a small pack of dried mango',
+      );
+      expect(
+        say(en, 'plain crackers', '1 pack (3 crackers)', 1),
+        'one pack of plain crackers (3 crackers)',
+      );
+      expect(
+        say(en, 'cooked rice', '1 cup', 1.5),
+        'one and a half cups of cooked rice',
+      );
+      expect(
+        say(en, 'banana cue', '1 stick (2 pieces)', 1),
+        'one stick of banana cue (2 pieces)',
+      );
+      expect(say(en, 'energy gel', '1 sachet', 0.5), 'half a sachet of energy gel');
+      // One of the food itself: just the food, with English plurals and
+      // articles right.
+      expect(say(en, 'suman', '1 piece', 1), 'one suman');
+      expect(say(en, 'boiled kamote', '1 medium', 2), '2 boiled kamotes');
+      expect(
+        say(en, 'peanut butter sandwich', '1 sandwich', 2),
+        '2 peanut butter sandwiches',
+      );
+      expect(say(en, 'cereal bar', '1 bar', 3), '3 cereal bars');
+      expect(say(en, 'apple', '1 piece', 0.5), 'half an apple');
+      // A rider's own food with a label the app cannot read.
+      expect(
+        say(en, 'trail mix', 'a handful', 1),
+        'one serving of trail mix (a handful)',
+      );
+      expect(say(en, 'trail mix', '100 g', 2), '200 g of trail mix');
+      expect(say(en, 'turon', '', 2), '2 turons');
+    });
+
+    test('in Tagalog', () {
+      expect(say(tl, 'puto', '2 maliit na piraso', 1), '2 maliit na piraso ng puto');
+      expect(
+        say(tl, 'puto', '2 maliit na piraso', 0.5),
+        'isang maliit na piraso ng puto',
+      );
+      expect(
+        say(tl, 'pinatuyong mangga', '1 maliit na pakete (30 g)', 1),
+        'isang maliit na pakete ng pinatuyong mangga (30 g)',
+      );
+      expect(say(tl, 'kanin', '1 tasa', 0.5), 'kalahating tasa ng kanin');
+      expect(say(tl, 'saging', '1 katamtaman', 1), 'isang saging');
+      expect(say(tl, 'saging', '1 katamtaman', 1.5), "isa't kalahating saging");
+      expect(say(tl, 'saging', '1 katamtaman', 3), '3 saging');
+      expect(say(tl, 'suman', '1 piraso', 2.5), '2 at kalahating suman');
+    });
+
+    test('in a whole cue', () {
+      const puto = 'f00d0000-0000-4000-8000-000000000006';
+      final text = CueText(
+        en,
+        foods: const {puto: FoodWords('puto', '2 small pieces')},
+      );
+      final cue = Cue(
+        id: 'c1',
+        slotId: 'c1',
+        presentation: 1,
+        kind: CueKind.eat,
+        priority: CuePriority.eat,
+        rideClock: const Duration(minutes: 40),
+        wall: const Duration(minutes: 40),
+        carbsG: 24,
+        food: const FoodSuggestion(
+          foodId: puto,
+          portions: 1,
+          carbsG: 24,
+          sodiumMg: 60,
+        ),
+        eatReason: EatReason.scheduled,
+      );
+      expect(text.sentence(cue), 'Eat now: 2 small pieces of puto.');
+    });
   });
 
   test('a food the app has no name for falls back to grams', () {

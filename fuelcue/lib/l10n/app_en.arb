@@ -83,17 +83,20 @@
   "disclaimerTitle": "Not medical advice",
   "disclaimerBody": "FuelCue gives general sports nutrition guidance, not medical advice. If you have diabetes, a kidney or heart condition, or are pregnant, set your plan with your doctor.",
   "privacyTitle": "What FuelCue keeps, and why",
-  "privacyPoint1": "Your weight, sweat tests, ride plans and what you ate and drank. That is what the coaching is built from.",
+  "privacyPoint1": "Your weight, sweat tests, ride plans and what you ate and drank, and your maximum heart rate if you add it. That is what the coaching is built from.",
+  "privacyBirthYear": "Your birth year, only to check that you are 18 or older.",
   "privacyPoint2": "It is stored encrypted on this phone, and the whole app works with no signal.",
   "privacyPoint3": "Your GPS track stays on this phone unless you turn on route backup.",
   "privacyPoint4": "If you sign in, your data is copied to your account so you can get it back. You can export or delete all of it in Settings at any time.",
   "consentAdult": "I am 18 or older",
   "consentAgree": "I understand, and I agree to FuelCue keeping this data",
+  "consentRenewIntro": "FuelCue now tells you more about what it keeps. Please read it again and agree to carry on.",
   "setupTitle": "About you",
   "setupIntro": "Two numbers are enough to start.",
   "weightLabel": "Body weight (kg)",
   "weightHelp": "Used to estimate your energy use and to check your sweat test.",
   "birthYearLabel": "Birth year",
+  "birthYearHelp": "Only used to check that you are 18 or older.",
   "experienceLabel": "Long rides",
   "experienceBeginner": "New to long rides",
   "experienceIntermediate": "I ride long regularly",
@@ -266,7 +269,31 @@
     }
   },
   "briefSweatEstimate": "Estimate. A sweat test makes it yours.",
-  "briefSweatMeasured": "From your sweat test.",
+  "briefSweatMeasured": "About {rate} L of sweat an hour in this heat, from your sweat test on {date}.",
+  "@briefSweatMeasured": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "briefSweatMeasuredHeat": "About {rate} L of sweat an hour in this heat, from your sweat test on {date} at a heat index of {heat} °C.",
+  "@briefSweatMeasuredHeat": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "heat": {
+        "type": "String"
+      }
+    }
+  },
   "briefPackTitle": "Pack",
   "briefPackBottles": "{count, plural, =0{No bottles} =1{1 bottle} other{{count} bottles}} ({ml} mL in total)",
   "@briefPackBottles": {
@@ -306,14 +333,16 @@
       }
     }
   },
-  "briefPackEnough": "You packed {packed} g. That covers it.",
-  "@briefPackEnough": {
+  "briefPackEnough": "That covers the plan.",
+  "briefPackMore": "Not quite enough for this plan. Also bring {food}.",
+  "@briefPackMore": {
     "placeholders": {
-      "packed": {
+      "food": {
         "type": "String"
       }
     }
   },
+  "briefPackSuggested": "You did not choose food in the planner, so this is FuelCue's suggestion. The cues will name these foods.",
   "briefPackElectrolytes": "{count, plural, =1{1 electrolyte serving} other{{count} electrolyte servings}}",
   "@briefPackElectrolytes": {
     "placeholders": {
@@ -593,9 +622,12 @@
       }
     }
   },
-  "portionHalf": "half a {food}",
+  "portionHalf": "{an, select, yes{half an {food}} other{half a {food}}}",
   "@portionHalf": {
     "placeholders": {
+      "an": {
+        "type": "String"
+      },
       "food": {
         "type": "String"
       }
@@ -609,24 +641,54 @@
       }
     }
   },
-  "portionOneAndHalf": "one and a half {food}",
+  "portionOneAndHalf": "one and a half {foods}",
   "@portionOneAndHalf": {
     "placeholders": {
-      "food": {
+      "foods": {
         "type": "String"
       }
     }
   },
-  "portionMany": "{n} {food}",
+  "portionMany": "{n} {foods}",
   "@portionMany": {
     "placeholders": {
       "n": {
+        "type": "String"
+      },
+      "foods": {
+        "type": "String"
+      }
+    }
+  },
+  "portionManyAndHalf": "{n} and a half {foods}",
+  "@portionManyAndHalf": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "foods": {
+        "type": "String"
+      }
+    }
+  },
+  "portionUnitOf": "{unit} of {food}",
+  "@portionUnitOf": {
+    "placeholders": {
+      "unit": {
         "type": "String"
       },
       "food": {
         "type": "String"
       }
     }
+  },
+  "portionServing": "serving",
+  "@portionServing": {
+    "description": "The unit used when a food's portion label cannot be read, as in 'one serving of trail mix (a handful)'."
+  },
+  "portionSelfUnits": "piece, pc, medium, small, large, whole, item",
+  "@portionSelfUnits": {
+    "description": "Not shown. Comma-separated words that, in a portion label such as '1 piece' or '1 medium', mean one of the food itself, so the cue says 'one banana' rather than 'one piece of banana'."
   },
   "reviewTitle": "Ride review",
   "reviewScore": "Fueling score",

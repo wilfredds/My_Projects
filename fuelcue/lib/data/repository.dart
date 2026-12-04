@@ -230,6 +230,14 @@ final class Repository {
     await logWeight(now, weightKg);
   }
 
+  /// Records that the rider has just agreed to consent text [version].
+  Future<void> renewConsent(int version) => updateProfile(
+    ProfilesCompanion(
+      consentVersion: Value(version),
+      consentedAt: Value(_now()),
+    ),
+  );
+
   Future<void> updateProfile(ProfilesCompanion changes) =>
       (db.update(db.profiles)..where((p) => p.id.equals(Profiles.me))).write(
         changes.copyWith(updatedAt: Value(_now()), dirty: const Value(true)),
@@ -450,9 +458,21 @@ final class Repository {
   // Plans
   // ---------------------------------------------------------------------------
 
+  /// Built-in Baon foods the brief suggests when the rider has not packed
+  /// enough, best first: a banana, then suman. Ids from
+  /// assets/baon/builtin_foods.json, which never change.
+  static const suggestedFoodIds = [
+    'f00d0000-0000-4000-8000-000000000001', // banana
+    'f00d0000-0000-4000-8000-000000000003', // suman
+  ];
+
   /// Everything the engine needs to plan [draft] for this rider.
   Future<PlanInput> planInput(PlanDraft draft) async {
     final profile = await this.profile();
+    final everyday = {
+      for (final food in await foods())
+        if (suggestedFoodIds.contains(food.id)) food.id: food,
+    };
     return PlanInput(
       riderMassKg: profile?.weightKg ?? 70,
       distanceKm: draft.distanceKm,
@@ -478,6 +498,18 @@ final class Repository {
       heat: draft.heat,
       route: draft.route,
       confirmation: CueConfirmation.fromWire(profile?.cueConfirmation),
+      defaultFoods: [
+        for (final id in suggestedFoodIds)
+          if (everyday[id] case final food?)
+            PackedFood(
+              id: food.id,
+              carbsPerPortionG: food.carbsG,
+              quantity: 0,
+              sodiumPerPortionMg: food.sodiumMg.toDouble(),
+              fluidPerPortionMl: food.fluidMl.toDouble(),
+              isDrink: food.isDrink,
+            ),
+      ],
     );
   }
 

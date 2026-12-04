@@ -11,15 +11,23 @@ import '../../ui/format.dart';
 import '../../ui/widgets.dart';
 
 /// The version of the disclaimer and privacy notice the rider agrees to.
-/// Raise it when the wording changes in a way they should see again.
-const consentVersion = 1;
+/// Raise it when the wording changes in a way they should see again: a
+/// rider who agreed to an older version is shown the consent step again
+/// ([RootGate]).
+///
+/// 2: the list names the birth year (and why) and the maximum heart rate.
+const consentVersion = 2;
 
 /// First run: what the app is, what it keeps, and the two numbers it needs.
 ///
 /// [BLUEPRINT] "Show the disclaimer at onboarding" and "Consent screen at
 /// onboarding that says plainly what is collected and why."
 class OnboardingScreen extends ConsumerStatefulWidget {
-  const OnboardingScreen({super.key});
+  const OnboardingScreen({super.key, this.renewing = false});
+
+  /// For a rider who agreed to an older [consentVersion]: only the consent
+  /// step, and agreeing records the new version.
+  final bool renewing;
 
   @override
   ConsumerState<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -58,17 +66,32 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     // The profile stream now has a row, and the app moves on by itself.
   }
 
+  Future<void> _renew() async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    await ref.read(repositoryProvider).renewConsent(consentVersion);
+    // The profile stream now has the new version, and the app moves on.
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_consented ? l10n.setupTitle : l10n.consentTitle),
-        leading: _consented
-            ? BackButton(onPressed: () => setState(() => _consented = false))
-            : null,
+    // The two steps are one screen, so the phone's Back on the second step
+    // goes back a step instead of leaving the app.
+    return PopScope<Object?>(
+      canPop: !_consented,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(() => _consented = false);
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(_consented ? l10n.setupTitle : l10n.consentTitle),
+          leading: _consented
+              ? BackButton(onPressed: () => setState(() => _consented = false))
+              : null,
+        ),
+        body: _consented ? _setup(context, l10n) : _consent(context, l10n),
       ),
-      body: _consented ? _setup(context, l10n) : _consent(context, l10n),
     );
   }
 
@@ -77,12 +100,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final language = Localizations.localeOf(context).languageCode;
     return PageBody(
       bottom: FilledButton(
-        onPressed: _adult && _agree
-            ? () => setState(() => _consented = true)
-            : null,
+        onPressed: !_adult || !_agree || _saving
+            ? null
+            : widget.renewing
+            ? _renew
+            : () => setState(() => _consented = true),
         child: Text(l10n.actionContinue),
       ),
       children: [
+        if (widget.renewing) Notice(l10n.consentRenewIntro),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -111,6 +137,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           children: [
             for (final point in [
               l10n.privacyPoint1,
+              l10n.privacyBirthYear,
               l10n.privacyPoint2,
               l10n.privacyPoint3,
               l10n.privacyPoint4,
@@ -176,6 +203,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           NumberField(
             controller: _birthYear,
             label: l10n.birthYearLabel,
+            helper: l10n.birthYearHelp,
             min: Limits.birthYearMin,
             // The consent screen asked; this keeps the answer honest.
             max: thisYear - Limits.minimumAge,

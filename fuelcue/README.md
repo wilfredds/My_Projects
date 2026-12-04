@@ -17,7 +17,7 @@ automated tests, but **no part of it has run on a real phone yet**. See
 
 | Area | State |
 |---|---|
-| Coaching engine (`packages/fuel_engine`) | Done — 131 tests |
+| Coaching engine (`packages/fuel_engine`) | Done — 138 tests |
 | Local encrypted database, repository | Done |
 | Onboarding, profile, sweat test, weight log | Done |
 | Baon (food) library, 23 built-in Filipino ride foods | Done — values approximate |
@@ -69,6 +69,29 @@ screen reader, never a percentage or grams. Ending a ride, from the ride
 screen or from Home's "End it", always asks first. `test/app/small_screen_test.dart`
 checks that a cue can be answered without scrolling on a 360×640 phone
 with 130% text, in both languages.
+
+The tank never moves while the rider is moving: it changes in one quiet
+step. At a stop (the catch-up card is up) and on the review it refills with
+a short wave (`TankWave` in `lib/ui/widgets.dart`) that plays once and
+settles; with the phone's "remove animations" setting on
+(`MediaQuery.disableAnimationsOf`) it is a plain bar there too.
+
+### The pre-ride brief speaks food
+
+[BLUEPRINT] "what to pack (\"2 bottles, 3 bananas, 1 electrolyte
+sachet\")". The Pack card lists the food the rider chose in the planner, in
+the same words as the cues ("2 bananas", "one small pack of dried mango
+(30 g)"), and says what more to bring in the food they packed most of. If
+they chose nothing, the planner (`RidePlanner.plan`, from the Baon list's
+banana and suman, `Repository.suggestedFoodIds`) suggests whole portions
+that cover the plan, one kind of food up to four portions and the two taking
+turns beyond that; that suggestion is then the ride's pantry, so every eat
+cue names a food. Grams appear only when there is no food to name.
+
+Cue wording counts in each food's own portion as the Baon list labels it
+(`CueText.amount`): one portion of puto is "2 small pieces of puto", not
+"one puto", and a portion that is one of the food itself ("1 medium",
+"1 piece") is just the food: "half a banana", "2 bananas".
 
 ### Keeping the ride alive on Android
 
@@ -193,6 +216,12 @@ the phone's own settings list.
   rules on its way up, so a row saved by an earlier build, before the limits
   matched, cannot stop the sync. Plans go up to 600 km (rides are recorded to
   1000 km); a longer GPX route is planned as 600 km and the planner says so.
+- The consent step names everything kept: weight, sweat tests, plans,
+  food and drink, the maximum heart rate if added, and the birth year (only
+  to check the rider is 18 or older). Its version is `consentVersion` in
+  `lib/features/onboarding/onboarding_screen.dart`; a rider who agreed to an
+  older version is shown the consent step again on the next start (not in
+  the middle of a ride), and agreeing records the new version.
 - Sync is optional. The app runs fully without an account or a server.
 - Signed in, it backs up by itself when the app starts, when the rider signs
   in and whenever FuelCue comes back to the foreground (at most every
@@ -315,7 +344,8 @@ CI fails if the generated files are stale.
 Verified by automated tests, here and in CI:
 
 - The engine: targets, the fuel tank, heat bands, caps, cue scheduling,
-  snooze/skip/return, catch-up, save and restore (131 tests).
+  snooze/skip/return, catch-up, save and restore, the packing suggestion
+  (138 tests).
 - The app against a real in-memory database with fake hardware: onboarding,
   plan → brief → ride → cue → review → history, resume, settings, export,
   delete, Baon, sweat test, GPX import, forecast privacy, sync logic, cue
@@ -343,7 +373,13 @@ Verified by automated tests, here and in CI:
   fixed clock at 06:00 in Manila), a re-opened review showing the stored
   answers, built-in foods corrected and retired by a newer app, the
   export's and the GPX picker's cache copies deleted, and a GPX file
-  crafted to stall the parser (367 tests). Also: two accounts on one phone (nothing moves
+  crafted to stall the parser (386 tests). Also: cue wording that
+  says each food's portion (puto, dried mango, English plurals, Tagalog),
+  the brief's packing list in food (packed, suggested, what more to bring),
+  a measured sweat rate shown with its test, GPX climbing rounded to 10 m,
+  Back on onboarding's second step, the consent step asked again after its
+  text changed, the under-fueling flag and streak on the review, and the
+  tank's wave only at a stop and on the review, never with animations off. Also: two accounts on one phone (nothing moves
   until the rider chooses; removing or adding the phone's data; a sync that
   stops when the account changes under it), refused rows held back while
   the rest syncs, a restore that keeps the backed-up profile and rides'

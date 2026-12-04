@@ -11,6 +11,7 @@ import 'package:fuelcue/data/repository.dart';
 import 'package:fuelcue/data/seed.dart';
 import 'package:fuelcue/data/sync/account.dart';
 import 'package:fuelcue/data/weather_client.dart';
+import 'package:fuelcue/features/onboarding/onboarding_screen.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:fuelcue/ride/ride_io.dart';
@@ -52,15 +53,19 @@ final class Harness {
   String? weatherBody;
 }
 
-/// A profile as onboarding would have created it.
-Future<void> addProfile(Repository repo, {String language = 'en'}) =>
-    repo.createProfile(
-      weightKg: 68,
-      birthYear: 2003,
-      experienceLevel: 'beginner',
-      language: language,
-      consentVersion: 1,
-    );
+/// A profile as onboarding would have created it, agreed to the current
+/// consent text unless [consent] says an older one.
+Future<void> addProfile(
+  Repository repo, {
+  String language = 'en',
+  int consent = consentVersion,
+}) => repo.createProfile(
+  weightKg: 68,
+  birthYear: 2003,
+  experienceLevel: 'beginner',
+  language: language,
+  consentVersion: consent,
+);
 
 /// Starts the whole app over a fresh in-memory database, with the phone's
 /// hardware replaced by fakes.
@@ -68,6 +73,7 @@ Future<Harness> pumpFuelCue(
   WidgetTester tester, {
   bool withProfile = true,
   String language = 'en',
+  int consent = consentVersion,
   Account? account,
   Size size = const Size(412, 915),
   List<Override> overrides = const [],
@@ -84,7 +90,9 @@ Future<Harness> pumpFuelCue(
     final db = AppDatabase(NativeDatabase.memory());
     await seedBuiltInFoods(db, assets);
     final repo = Repository(db);
-    if (withProfile) await addProfile(repo, language: language);
+    if (withProfile) {
+      await addProfile(repo, language: language, consent: consent);
+    }
     // Rows a test needs before the app starts. Written here, outside the
     // test clock: a write once the app is watching would never finish.
     await seed?.call(db);

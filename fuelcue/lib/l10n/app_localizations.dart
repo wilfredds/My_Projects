@@ -268,8 +268,14 @@ abstract class L10n {
   /// No description provided for @privacyPoint1.
   ///
   /// In en, this message translates to:
-  /// **'Your weight, sweat tests, ride plans and what you ate and drank. That is what the coaching is built from.'**
+  /// **'Your weight, sweat tests, ride plans and what you ate and drank, and your maximum heart rate if you add it. That is what the coaching is built from.'**
   String get privacyPoint1;
+
+  /// No description provided for @privacyBirthYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Your birth year, only to check that you are 18 or older.'**
+  String get privacyBirthYear;
 
   /// No description provided for @privacyPoint2.
   ///
@@ -301,6 +307,12 @@ abstract class L10n {
   /// **'I understand, and I agree to FuelCue keeping this data'**
   String get consentAgree;
 
+  /// No description provided for @consentRenewIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'FuelCue now tells you more about what it keeps. Please read it again and agree to carry on.'**
+  String get consentRenewIntro;
+
   /// No description provided for @setupTitle.
   ///
   /// In en, this message translates to:
@@ -330,6 +342,12 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Birth year'**
   String get birthYearLabel;
+
+  /// No description provided for @birthYearHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Only used to check that you are 18 or older.'**
+  String get birthYearHelp;
 
   /// No description provided for @experienceLabel.
   ///
@@ -826,8 +844,14 @@ abstract class L10n {
   /// No description provided for @briefSweatMeasured.
   ///
   /// In en, this message translates to:
-  /// **'From your sweat test.'**
-  String get briefSweatMeasured;
+  /// **'About {rate} L of sweat an hour in this heat, from your sweat test on {date}.'**
+  String briefSweatMeasured(String rate, String date);
+
+  /// No description provided for @briefSweatMeasuredHeat.
+  ///
+  /// In en, this message translates to:
+  /// **'About {rate} L of sweat an hour in this heat, from your sweat test on {date} at a heat index of {heat} °C.'**
+  String briefSweatMeasuredHeat(String rate, String date, String heat);
 
   /// No description provided for @briefPackTitle.
   ///
@@ -862,8 +886,20 @@ abstract class L10n {
   /// No description provided for @briefPackEnough.
   ///
   /// In en, this message translates to:
-  /// **'You packed {packed} g. That covers it.'**
-  String briefPackEnough(String packed);
+  /// **'That covers the plan.'**
+  String get briefPackEnough;
+
+  /// No description provided for @briefPackMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Not quite enough for this plan. Also bring {food}.'**
+  String briefPackMore(String food);
+
+  /// No description provided for @briefPackSuggested.
+  ///
+  /// In en, this message translates to:
+  /// **'You did not choose food in the planner, so this is FuelCue\'s suggestion. The cues will name these foods.'**
+  String get briefPackSuggested;
 
   /// No description provided for @briefPackElectrolytes.
   ///
@@ -1570,8 +1606,8 @@ abstract class L10n {
   /// No description provided for @portionHalf.
   ///
   /// In en, this message translates to:
-  /// **'half a {food}'**
-  String portionHalf(String food);
+  /// **'{an, select, yes{half an {food}} other{half a {food}}}'**
+  String portionHalf(String an, String food);
 
   /// No description provided for @portionOne.
   ///
@@ -1582,14 +1618,38 @@ abstract class L10n {
   /// No description provided for @portionOneAndHalf.
   ///
   /// In en, this message translates to:
-  /// **'one and a half {food}'**
-  String portionOneAndHalf(String food);
+  /// **'one and a half {foods}'**
+  String portionOneAndHalf(String foods);
 
   /// No description provided for @portionMany.
   ///
   /// In en, this message translates to:
-  /// **'{n} {food}'**
-  String portionMany(String n, String food);
+  /// **'{n} {foods}'**
+  String portionMany(String n, String foods);
+
+  /// No description provided for @portionManyAndHalf.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} and a half {foods}'**
+  String portionManyAndHalf(String n, String foods);
+
+  /// No description provided for @portionUnitOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{unit} of {food}'**
+  String portionUnitOf(String unit, String food);
+
+  /// The unit used when a food's portion label cannot be read, as in 'one serving of trail mix (a handful)'.
+  ///
+  /// In en, this message translates to:
+  /// **'serving'**
+  String get portionServing;
+
+  /// Not shown. Comma-separated words that, in a portion label such as '1 piece' or '1 medium', mean one of the food itself, so the cue says 'one banana' rather than 'one piece of banana'.
+  ///
+  /// In en, this message translates to:
+  /// **'piece, pc, medium, small, large, whole, item'**
+  String get portionSelfUnits;
 
   /// No description provided for @reviewTitle.
   ///

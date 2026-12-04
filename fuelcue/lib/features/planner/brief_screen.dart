@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../ride/battery_estimate.dart';
 import '../../app/theme.dart';
+import '../../data/db/database.dart';
 import '../../data/repository.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ride/cue_text.dart';
@@ -34,32 +35,40 @@ class _BriefScreenState extends ConsumerState<BriefScreen> {
   String? _savedId;
   bool _busy = false;
 
+  /// Every food in the Baon library, for naming the foods the brief
+  /// suggests. Loaded with the plan.
+  Map<String, FoodRow> _library = const {};
+
   Future<RideBrief> _plan() async {
-    final input = await ref.read(repositoryProvider).planInput(widget.draft);
+    final repo = ref.read(repositoryProvider);
+    final input = await repo.planInput(widget.draft);
+    _library = {for (final food in await repo.foods()) food.id: food};
     return RidePlanner.plan(input);
   }
 
   Future<String> _save(RideBrief brief) async {
     final draft = widget.draft;
-    final id = await ref.read(repositoryProvider).savePlan(
-      PlanDraft(
-        id: _savedId ?? draft.id,
-        name: draft.name,
-        distanceKm: draft.distanceKm,
-        climbM: draft.climbM,
-        duration: draft.duration,
-        startTime: draft.startTime,
-        intensity: draft.intensity,
-        bottles: draft.bottles,
-        bottleMl: draft.bottleMl,
-        packed: draft.packed,
-        heat: draft.heat,
-        route: draft.route,
-        weatherLat: draft.weatherLat,
-        weatherLon: draft.weatherLon,
-      ),
-      brief,
-    );
+    final id = await ref
+        .read(repositoryProvider)
+        .savePlan(
+          PlanDraft(
+            id: _savedId ?? draft.id,
+            name: draft.name,
+            distanceKm: draft.distanceKm,
+            climbM: draft.climbM,
+            duration: draft.duration,
+            startTime: draft.startTime,
+            intensity: draft.intensity,
+            bottles: draft.bottles,
+            bottleMl: draft.bottleMl,
+            packed: draft.packed,
+            heat: draft.heat,
+            route: draft.route,
+            weatherLat: draft.weatherLat,
+            weatherLon: draft.weatherLon,
+          ),
+          brief,
+        );
     _savedId = id;
     return id;
   }
@@ -160,11 +169,12 @@ class _BriefScreenState extends ConsumerState<BriefScreen> {
     final draft = widget.draft;
     final text = CueText(
       l10n,
-      foodNames: {
-        for (final item in draft.packed)
-          item.food.id: CueText.shortName(
-            tagalog ? item.food.nameTl ?? item.food.name : item.food.name,
-          ),
+      foods: {
+        for (final food in [
+          ..._library.values,
+          for (final item in draft.packed) item.food,
+        ])
+          food.id: FoodWords.of(food, tagalog: tagalog),
       },
     );
     final w = brief.warnings;
@@ -245,13 +255,13 @@ class _BriefScreenState extends ConsumerState<BriefScreen> {
             l10n.briefDrinkPerHour(brief.fluid.mlPerHour.toString()),
             style: theme.textTheme.headlineSmall,
           ),
-          Text(l10n.briefDrinkRhythm(brief.fluid.interval.inMinutes.toString())),
+          Text(
+            l10n.briefDrinkRhythm(brief.fluid.interval.inMinutes.toString()),
+          ),
           if (brief.peakFluidMlPerHour > brief.fluid.mlPerHour)
             Text(l10n.briefDrinkRises(brief.peakFluidMlPerHour.toString())),
           Text(
-            brief.fluid.sweat.measured
-                ? l10n.briefSweatMeasured
-                : l10n.briefSweatEstimate,
+            _sweatLine(l10n, brief, locale.toLanguageTag()),
             style: theme.textTheme.bodySmall,
           ),
           if (w.contains(BriefWarning.plainWaterLongRide)) ...[
@@ -285,30 +295,7 @@ class _BriefScreenState extends ConsumerState<BriefScreen> {
               padding: const EdgeInsets.symmetric(vertical: Gap.xs),
               child: Notice(l10n.briefWarnNoBottles, tone: Tone.warn),
             ),
-          if (brief.carb.eats) ...[
-            _line(
-              Icons.lunch_dining_outlined,
-              l10n.briefPackCarbs(brief.totalCarbsG.round().toString()),
-            ),
-            if (draft.packed.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: Gap.xs),
-                child: brief.carbShortfallG > 0
-                    ? Notice(
-                        l10n.briefPackShort(
-                          brief.packedCarbsG.round().toString(),
-                          brief.carbShortfallG.round().toString(),
-                        ),
-                        tone: Tone.warn,
-                      )
-                    : Notice(
-                        l10n.briefPackEnough(
-                          brief.packedCarbsG.round().toString(),
-                        ),
-                        tone: Tone.good,
-                      ),
-              ),
-          ],
+          if (brief.carb.eats) ..._food(l10n, brief, text),
           if (brief.electrolyteServings > 0)
             _line(
               Icons.science_outlined,
@@ -362,6 +349,100 @@ class _BriefScreenState extends ConsumerState<BriefScreen> {
         ),
       ),
     ];
+  }
+
+  /// [BLUEPRINT] "what to pack (\"2 bottles, 3 bananas, 1 electrolyte
+  /// sachet\")": food in portions, never grams unless there is no food to
+  /// name. The rider's own packing list, or FuelCue's suggestion when they
+  /// chose nothing.
+  List<Widget> _food(L10n l10n, RideBrief brief, CueText text) {
+    final packed = [
+      for (final item in widget.draft.packed)
+        if (item.quantity > 0) (item.food, item.quantity),
+    ];
+    final suggested = [
+      for (final food in brief.suggestedFood)
+        if (_library[food.id] case final row?) (row, food.quantity),
+    ];
+    String say(FoodRow food, double portions) =>
+        text.amount(portions, text.foods[food.id]!);
+    String list(List<PackedFood> foods) => [
+      for (final food in foods)
+        if (text.foods[food.id] case final words?)
+          text.amount(food.quantity, words),
+    ].join(', ');
+    Widget notice(String message, Tone tone) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: Gap.xs),
+      child: Notice(message, tone: tone),
+    );
+
+    if (packed.isEmpty && suggested.isEmpty) {
+      // Nothing to name: the total is all there is to say.
+      return [
+        _line(
+          Icons.lunch_dining_outlined,
+          l10n.briefPackCarbs(brief.totalCarbsG.round().toString()),
+        ),
+      ];
+    }
+    final more = list(brief.moreFood);
+    return [
+      for (final (food, portions) in packed.isEmpty ? suggested : packed)
+        _line(
+          food.isDrink
+              ? Icons.local_drink_outlined
+              : Icons.lunch_dining_outlined,
+          say(food, portions),
+        ),
+      if (packed.isEmpty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: Gap.xs),
+          child: Text(
+            l10n.briefPackSuggested,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        )
+      else if (brief.carbShortfallG <= 0)
+        notice(l10n.briefPackEnough, Tone.good)
+      else if (more.isNotEmpty)
+        notice(l10n.briefPackMore(more), Tone.warn)
+      else
+        notice(
+          l10n.briefPackShort(
+            brief.packedCarbsG.round().toString(),
+            brief.carbShortfallG.round().toString(),
+          ),
+          Tone.warn,
+        ),
+    ];
+  }
+
+  /// [BLUEPRINT] Accuracy: a measured sweat rate is "a number with the test
+  /// conditions beside it"; an unmeasured one is labelled an estimate.
+  String _sweatLine(L10n l10n, RideBrief brief, String locale) {
+    final sweat = brief.fluid.sweat;
+    final tests = ref.watch(sweatTestsProvider).value ?? const [];
+    SweatTestRow? newest;
+    for (final row in tests) {
+      final usable = SweatTest(
+        weightBeforeKg: row.weightBeforeKg,
+        weightAfterKg: row.weightAfterKg,
+        fluidDrunkMl: row.fluidDrunkMl.toDouble(),
+        urineMl: row.urineMl.toDouble(),
+        duration: Duration(minutes: row.durationMin),
+        heatIndexC: row.heatIndexC,
+      ).isUsable;
+      if (usable && (newest == null || row.testedAt.isAfter(newest.testedAt))) {
+        newest = row;
+      }
+    }
+    if (!sweat.measured || newest == null) return l10n.briefSweatEstimate;
+    final rate = sweat.litresPerHour.toStringAsFixed(1);
+    final date = Fmt.day(newest.testedAt, locale);
+    final heat = newest.heatIndexC;
+    return heat == null
+        ? l10n.briefSweatMeasured(rate, date)
+        : l10n.briefSweatMeasuredHeat(rate, date, heat.round().toString());
   }
 
   /// [BLUEPRINT] "battery estimate in the pre-ride brief": a rough range

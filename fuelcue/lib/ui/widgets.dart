@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -188,10 +190,15 @@ class Gauge extends StatelessWidget {
     required this.color,
     this.caption,
     this.levelWords,
+    this.wave = false,
   });
 
   final String label;
   final IconData icon;
+
+  /// True where the level may move with a wave ([TankWave]): at a stop.
+  /// The wave is left out when the phone asks for less motion.
+  final bool wave;
 
   /// 0 to 1, or null when the level is not known.
   final double? fraction;
@@ -245,12 +252,18 @@ class Gauge extends StatelessWidget {
             const SizedBox(height: 6),
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
-              child: LinearProgressIndicator(
-                value: level ?? 0,
-                minHeight: 14,
-                color: color,
-                backgroundColor: FuelColors.of(context).track,
-              ),
+              child: wave && !MediaQuery.disableAnimationsOf(context)
+                  ? TankWave(
+                      fraction: level ?? 0,
+                      color: color,
+                      height: 14,
+                    )
+                  : LinearProgressIndicator(
+                      value: level ?? 0,
+                      minHeight: 14,
+                      color: color,
+                      backgroundColor: FuelColors.of(context).track,
+                    ),
             ),
             if (caption != null)
               Padding(
@@ -262,6 +275,139 @@ class Gauge extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A level bar whose edge moves like water: the fuel tank refilling.
+///
+/// [BLUEPRINT] "Animation and feel": "At a stop and after the ride: the
+/// tank refills with a wave", and "While moving: no decorative animation".
+/// So this is only built at a stop and on the review; while moving the
+/// level is a plain bar that changes in one quiet step. Callers leave it
+/// out when `MediaQuery.disableAnimationsOf` is true.
+///
+/// The wave plays once, when the bar appears and each time the level
+/// changes, and settles flat: nothing keeps the screen redrawing.
+class TankWave extends StatefulWidget {
+  const TankWave({
+    super.key,
+    required this.fraction,
+    required this.color,
+    this.height = 14,
+    this.fromEmpty = false,
+  });
+
+  /// 0 to 1.
+  final double fraction;
+  final Color color;
+  final double height;
+
+  /// True to fill from empty when it first appears (the review); false to
+  /// start at the level and only slosh (a stop).
+  final bool fromEmpty;
+
+  static const duration = Duration(milliseconds: 1600);
+
+  @override
+  State<TankWave> createState() => _TankWaveState();
+}
+
+class _TankWaveState extends State<TankWave>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _motion = AnimationController(
+    vsync: this,
+    duration: TankWave.duration,
+  )..forward();
+  late double _from = widget.fromEmpty ? 0 : widget.fraction;
+
+  /// Where the bar is now, on its way from [_from] to [target].
+  double _towards(double target) =>
+      _from + (target - _from) * Curves.easeOutCubic.transform(_motion.value);
+
+  double get _level => _towards(widget.fraction);
+
+  @override
+  void didUpdateWidget(TankWave old) {
+    super.didUpdateWidget(old);
+    if (old.fraction != widget.fraction) {
+      // Rise (or fall) from wherever the bar is now.
+      _from = _towards(old.fraction);
+      _motion.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _motion.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final track = FuelColors.of(context).track;
+    return SizedBox(
+      height: widget.height,
+      width: double.infinity,
+      child: AnimatedBuilder(
+        animation: _motion,
+        builder: (context, _) => CustomPaint(
+          painter: _WavePainter(
+            level: _level.clamp(0.0, 1.0),
+            // The swell dies away as the level settles.
+            swell: 1 - _motion.value,
+            phase: _motion.value,
+            color: widget.color,
+            track: track,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WavePainter extends CustomPainter {
+  const _WavePainter({
+    required this.level,
+    required this.swell,
+    required this.phase,
+    required this.color,
+    required this.track,
+  });
+
+  final double level;
+  final double swell;
+  final double phase;
+  final Color color;
+  final Color track;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = track);
+    if (level <= 0) return;
+    final edge = level * size.width;
+    final amplitude = math.min(6.0, size.width * 0.03) * swell;
+    final path = Path()..moveTo(0, 0);
+    const steps = 12;
+    for (var i = 0; i <= steps; i++) {
+      final y = size.height * i / steps;
+      final x =
+          edge +
+          amplitude *
+              math.sin(2 * math.pi * (i / steps + phase * 3));
+      path.lineTo(x.clamp(0.0, size.width), y);
+    }
+    path
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_WavePainter old) =>
+      old.level != level ||
+      old.swell != swell ||
+      old.phase != phase ||
+      old.color != color ||
+      old.track != track;
 }
 
 /// A "minus, number, plus" control with full-size targets.

@@ -117,7 +117,11 @@ class L10nTl extends L10n {
 
   @override
   String get privacyPoint1 =>
-      'Ang timbang mo, mga sweat test, plano ng ride, at kung ano ang kinain at ininom mo. Dito nakabatay ang coaching.';
+      'Ang timbang mo, mga sweat test, plano ng ride, kung ano ang kinain at ininom mo, at ang maximum heart rate mo kung ilalagay mo. Dito nakabatay ang coaching.';
+
+  @override
+  String get privacyBirthYear =>
+      'Ang taon ng kapanganakan mo, para lang matiyak na 18 ka na o higit pa.';
 
   @override
   String get privacyPoint2 =>
@@ -139,6 +143,10 @@ class L10nTl extends L10n {
       'Naiintindihan ko, at pumapayag akong itago ng FuelCue ang data na ito';
 
   @override
+  String get consentRenewIntro =>
+      'Mas marami nang sinasabi ang FuelCue tungkol sa itinatago nito. Basahin ulit at pumayag para makapagpatuloy.';
+
+  @override
   String get setupTitle => 'Tungkol sa iyo';
 
   @override
@@ -153,6 +161,9 @@ class L10nTl extends L10n {
 
   @override
   String get birthYearLabel => 'Taon ng kapanganakan';
+
+  @override
+  String get birthYearHelp => 'Para lang matiyak na 18 ka na o higit pa.';
 
   @override
   String get experienceLabel => 'Mga long ride';
@@ -447,7 +458,14 @@ class L10nTl extends L10n {
       'Tantiya. Mag-sweat test para maging sa iyo.';
 
   @override
-  String get briefSweatMeasured => 'Mula sa sweat test mo.';
+  String briefSweatMeasured(String rate, String date) {
+    return 'Mga $rate L na pawis kada oras sa init na ito, mula sa sweat test mo noong $date.';
+  }
+
+  @override
+  String briefSweatMeasuredHeat(String rate, String date, String heat) {
+    return 'Mga $rate L na pawis kada oras sa init na ito, mula sa sweat test mo noong $date, sa heat index na $heat °C.';
+  }
 
   @override
   String get briefPackTitle => 'Dalhin';
@@ -480,9 +498,16 @@ class L10nTl extends L10n {
   }
 
   @override
-  String briefPackEnough(String packed) {
-    return '$packed g ang baon mo. Sapat na iyan.';
+  String get briefPackEnough => 'Sapat na iyan para sa plano.';
+
+  @override
+  String briefPackMore(String food) {
+    return 'Kulang pa para sa plano. Magdala pa ng $food.';
   }
+
+  @override
+  String get briefPackSuggested =>
+      'Wala kang piniling pagkain sa planner, kaya ito ang mungkahi ng FuelCue. Ito ang mga pagkaing babanggitin ng mga cue.';
 
   @override
   String briefPackElectrolytes(int count) {
@@ -932,7 +957,7 @@ class L10nTl extends L10n {
   }
 
   @override
-  String portionHalf(String food) {
+  String portionHalf(String an, String food) {
     return 'kalahating $food';
   }
 
@@ -942,14 +967,30 @@ class L10nTl extends L10n {
   }
 
   @override
-  String portionOneAndHalf(String food) {
-    return 'isa\'t kalahating $food';
+  String portionOneAndHalf(String foods) {
+    return 'isa\'t kalahating $foods';
   }
 
   @override
-  String portionMany(String n, String food) {
-    return '$n $food';
+  String portionMany(String n, String foods) {
+    return '$n $foods';
   }
+
+  @override
+  String portionManyAndHalf(String n, String foods) {
+    return '$n at kalahating $foods';
+  }
+
+  @override
+  String portionUnitOf(String unit, String food) {
+    return '$unit ng $food';
+  }
+
+  @override
+  String get portionServing => 'serving';
+
+  @override
+  String get portionSelfUnits => 'piraso, pc, katamtaman, maliit, malaki, buo';
 
   @override
   String get reviewTitle => 'Balikan ang ride';

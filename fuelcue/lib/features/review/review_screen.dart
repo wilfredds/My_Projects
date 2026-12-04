@@ -111,6 +111,18 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     final low = ride.energyKcalLow;
     final high = ride.energyKcalHigh;
 
+    // History as it stood when this ride ended: this ride and the ones
+    // before it, newest first. Reviewed later, a ride is still judged on
+    // its own past, not on rides that came after it.
+    final rides = ref.watch(ridesProvider).value ?? const <RideRow>[];
+    final past = Repository.pastRides([
+      ride,
+      for (final other in rides)
+        if (other.id != ride.id && other.startedAt.isBefore(ride.startedAt))
+          other,
+    ]);
+    final streak = ride.fullyFueled ? Review.streak(past) : 0;
+
     return [
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -197,6 +209,12 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
           ),
         ),
       ),
+      // [BLUEPRINT] "a streak counter rewards a fully fueled ride".
+      if (streak > 0) Notice(l10n.homeStreak(streak), tone: Tone.good),
+      // [BLUEPRINT] "Under-fueling shows up in the review. Three rides in a
+      // row below half the carbohydrate target raises a gentle flag."
+      if (Review.underFueling(past))
+        Notice(l10n.homeUnderFueling, tone: Tone.warn),
       if (lesson != null)
         SectionCard(
           title: l10n.reviewLessonTitle,
@@ -225,6 +243,8 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
             fraction: ride.carbTargetG <= 0
                 ? null
                 : ride.carbsG / ride.carbTargetG,
+            // [BLUEPRINT] "after the ride: the tank refills with a wave".
+            wave: true,
           ),
           const SizedBox(height: Gap.m),
           _Row(
@@ -325,6 +345,7 @@ class _Row extends StatelessWidget {
     required this.label,
     required this.value,
     required this.fraction,
+    this.wave = false,
   });
 
   final IconData icon;
@@ -332,6 +353,10 @@ class _Row extends StatelessWidget {
   final String label;
   final String value;
   final double? fraction;
+
+  /// Fill the bar with a wave ([TankWave]) unless the phone asks for less
+  /// motion.
+  final bool wave;
 
   @override
   Widget build(BuildContext context) {
@@ -355,12 +380,19 @@ class _Row extends StatelessWidget {
           const SizedBox(height: 6),
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(
-              value: fraction!.clamp(0.0, 1.0),
-              minHeight: 10,
-              color: color,
-              backgroundColor: FuelColors.of(context).track,
-            ),
+            child: wave && !MediaQuery.disableAnimationsOf(context)
+                ? TankWave(
+                    fraction: fraction!.clamp(0.0, 1.0),
+                    color: color,
+                    height: 10,
+                    fromEmpty: true,
+                  )
+                : LinearProgressIndicator(
+                    value: fraction!.clamp(0.0, 1.0),
+                    minHeight: 10,
+                    color: color,
+                    backgroundColor: FuelColors.of(context).track,
+                  ),
           ),
         ],
       ],

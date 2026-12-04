@@ -28,6 +28,7 @@ final class PlanInput {
     this.heat = const [],
     this.route,
     this.confirmation = CueConfirmation.assumeDone,
+    this.defaultFoods = const [],
   });
 
   final double riderMassKg;
@@ -51,6 +52,11 @@ final class PlanInput {
   final List<HeatPoint> heat;
   final RouteProfile? route;
   final CueConfirmation confirmation;
+
+  /// Everyday foods to suggest when the rider has not packed enough, best
+  /// first (the app passes Baon foods such as banana and suman). Their
+  /// [PackedFood.quantity] is ignored.
+  final List<PackedFood> defaultFoods;
 }
 
 enum BriefWarning {
@@ -118,6 +124,8 @@ final class RideBrief {
     required this.totalFluidMl,
     required this.packedCarbsG,
     required this.carbShortfallG,
+    this.suggestedFood = const [],
+    this.moreFood = const [],
     required this.carriedFluidMl,
     required this.refills,
     required this.electrolyteServings,
@@ -154,6 +162,19 @@ final class RideBrief {
 
   final double packedCarbsG;
   final double carbShortfallG;
+
+  /// [BLUEPRINT] "what to pack (\"2 bottles, 3 bananas, 1 electrolyte
+  /// sachet\")". When the rider packed nothing, whole portions of
+  /// [PlanInput.defaultFoods] that cover the plan. They are also the ride's
+  /// pantry, so every eat cue names one of them instead of a gram figure.
+  final List<PackedFood> suggestedFood;
+
+  /// When the rider packed food but not enough: whole portions to bring as
+  /// well, of the food they packed most of (or, if they packed only
+  /// drinks, of [PlanInput.defaultFoods]). Advice only: the ride offers
+  /// what the rider said is in the pocket.
+  final List<PackedFood> moreFood;
+
   final double carriedFluidMl;
 
   /// Where the bottles run low if the rider drinks to plan.
@@ -208,7 +229,7 @@ abstract final class RidePlanner {
       rideHeat.sort((a, b) => a.offset.compareTo(b.offset));
     }
 
-    final setup = RideSetup(
+    final asked = RideSetup(
       carb: carb,
       sweat: sweat,
       plannedDuration: input.plannedDuration,
@@ -224,7 +245,35 @@ abstract final class RidePlanner {
       confirmation: input.confirmation,
     );
 
-    final run = _dryRun(setup);
+    var packedCarbs = 0.0;
+    for (final item in input.packed) {
+      packedCarbs += item.carbsPerPortionG * item.quantity;
+    }
+
+    var setup = asked;
+    var run = _dryRun(asked);
+    var suggested = const <PackedFood>[];
+    var more = const <PackedFood>[];
+    final defaults = _solid(input.defaultFoods);
+    if (input.packed.isEmpty) {
+      // Nothing packed: the suggestion becomes the ride's pantry, and the
+      // plan is run again so the schedule speaks those foods.
+      suggested = _cover(run.carbsG, defaults);
+      if (suggested.isNotEmpty) {
+        setup = asked.copyWith(pantry: suggested);
+        run = _dryRun(setup);
+      }
+    } else if (run.carbsG > packedCarbs) {
+      final own = _solid(input.packed);
+      var favourite = own.isEmpty ? null : own.first;
+      for (final item in own) {
+        if (item.quantity > favourite!.quantity) favourite = item;
+      }
+      more = _cover(
+        run.carbsG - packedCarbs,
+        favourite == null ? defaults : [favourite],
+      );
+    }
 
     final peakC =
         Heat.peakBetween(rideHeat, Duration.zero, input.plannedDuration) ??
@@ -235,10 +284,6 @@ abstract final class RidePlanner {
     );
     final fluid = Targets.fluid(sweat: sweat, band: startBand);
 
-    var packedCarbs = 0.0;
-    for (final item in input.packed) {
-      packedCarbs += item.carbsPerPortionG * item.quantity;
-    }
     final shortfall = math.max(0.0, run.carbsG - packedCarbs);
 
     final lossFraction = input.riderMassKg <= 0
@@ -277,6 +322,8 @@ abstract final class RidePlanner {
       totalFluidMl: run.fluidMl,
       packedCarbsG: packedCarbs,
       carbShortfallG: shortfall,
+      suggestedFood: suggested,
+      moreFood: more,
       carriedFluidMl: setup.bottleCapacityMl,
       refills: run.refills,
       electrolyteServings: run.electrolyteServings,
@@ -287,6 +334,46 @@ abstract final class RidePlanner {
       earlierStartPeakC: earlier?.peakC,
       warnings: warnings,
     );
+  }
+
+  /// Foods that can be eaten for carbohydrate: not drinks, not empty.
+  static List<PackedFood> _solid(List<PackedFood> foods) => [
+    for (final food in foods)
+      if (!food.isDrink && food.carbsPerPortionG > 0) food,
+  ];
+
+  /// Up to this many portions, a suggestion is one kind of food. Past it,
+  /// the foods take turns, so a long ride is not "16 bananas".
+  static const _oneKindUpTo = 4;
+
+  /// Whole portions of [foods] covering [grams], within one portion. One
+  /// kind of food when that is few enough, otherwise taking turns in the
+  /// order given. Empty when there is nothing to cover or nothing to use.
+  static List<PackedFood> _cover(double grams, List<PackedFood> foods) {
+    if (grams <= 0 || foods.isEmpty) return const [];
+    final first = foods.first;
+    final counts = List<int>.filled(foods.length, 0);
+    final single = (grams / first.carbsPerPortionG).ceil();
+    if (foods.length == 1 || single <= _oneKindUpTo) {
+      counts[0] = single;
+    } else {
+      var covered = 0.0;
+      for (var i = 0; covered < grams; i = (i + 1) % foods.length) {
+        counts[i]++;
+        covered += foods[i].carbsPerPortionG;
+      }
+    }
+    return [
+      for (var i = 0; i < foods.length; i++)
+        if (counts[i] > 0)
+          PackedFood(
+            id: foods[i].id,
+            carbsPerPortionG: foods[i].carbsPerPortionG,
+            sodiumPerPortionMg: foods[i].sodiumPerPortionMg,
+            fluidPerPortionMl: foods[i].fluidPerPortionMl,
+            quantity: counts[i].toDouble(),
+          ),
+    ];
   }
 
   static _DryRun _dryRun(RideSetup setup) {
