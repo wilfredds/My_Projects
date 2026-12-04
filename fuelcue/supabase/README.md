@@ -13,7 +13,7 @@ matters is enforced in the database and proven by a test.
 |---|---|
 | `migrations/0001_init.sql` | Ten tables, their CHECK constraints, the sync triggers, Row Level Security, grants, and `delete_my_account()`. |
 | `migrations/0002_seed_builtin_foods.sql` | The built-in food library. **Generated** — do not edit; see [Changing the built-in foods](#changing-the-built-in-foods). |
-| `migrations/0003_ride_results.sql` | A ride's name, carbohydrate eaten, fluid drunk, rate managed and fully-fueled badge, so a restored phone has them. Apply it **before** shipping a build that syncs them: that build reads these columns on every pull. |
+| `migrations/0003_ride_results.sql` | A ride's name, carbohydrate eaten, fluid drunk, rate managed and fully-fueled badge, so a restored phone has them. Apply it **before** shipping a build that syncs them: that build sends these columns with every ride and reads them back on every pull. |
 | `tests/rls_test.sql` | The policy, constraint and sync tests. Plain SQL run by `psql`. Not pgTAP — do not run it with `supabase test db`. |
 | `local/00-supabase-shim.sql` | Stands in for Supabase's `auth` schema, `auth.uid()`, roles and default privileges on a plain Postgres. **Testing only. Never run it on Supabase.** |
 | `../tool/db-test.sh` | Creates a throwaway database, applies shim → migrations → tests, drops it. |
@@ -36,8 +36,8 @@ matters is enforced in the database and proven by a test.
   control characters" on typed text, and the engine's hard caps (90 g
   carbohydrate and 1000 mL fluid per hour) repeated as constraints.
   The app mirrors every one of these CHECKs in `lib/data/server_rules.dart`
-  and `test/data/server_rules_test.dart` reads this migration and fails if the
-  two differ, so **changing a CHECK means changing that file too** (and the
+  and `test/data/server_rules_test.dart` reads every migration and fails if
+  the two differ, so **changing a CHECK means changing that file too** (and the
   form limits in `Limits`, `lib/data/repository.dart`, if they would then
   accept more than the server).
 - **`delete_my_account()`** removes the caller's account and every row they
@@ -65,14 +65,19 @@ matters is enforced in the database and proven by a test.
 
 ## Applying to a real Supabase project
 
-Apply `0001_init.sql`, then `0002_seed_builtin_foods.sql`. **Not** the shim.
+Apply every file in `migrations/`, in filename order: `0001_init.sql`,
+`0002_seed_builtin_foods.sql`, then `0003_ride_results.sql` (and any later
+one). **Not** the shim. `0003` must be on the project **before** this version
+of the app ships: every ride it syncs carries `0003`'s columns, and without
+them the server refuses the rides, and every sync stops there: nothing after
+the rides is sent and nothing is fetched until `0003` is applied.
 
 - **SQL editor:** paste and run each file, in order.
 - **CLI:** from `fuelcue/`, `supabase link --project-ref <ref>` and then
   `supabase db push`. (This needs a `supabase/config.toml`, which `supabase init`
   creates; it is not part of this change.)
 
-Both run as Supabase's `postgres` role, which must bypass RLS for the seed to
+They all run as Supabase's `postgres` role, which must bypass RLS for the seed to
 be able to insert built-in rows. If it could not, `0002` fails loudly with
 `new row violates row-level security policy for table "foods"` rather than
 half-applying.

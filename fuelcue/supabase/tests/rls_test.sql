@@ -21,6 +21,7 @@
 --      psql -d fuelcue_test -f supabase/local/00-supabase-shim.sql
 --      psql -d fuelcue_test -f supabase/migrations/0001_init.sql
 --      psql -d fuelcue_test -f supabase/migrations/0002_seed_builtin_foods.sql
+--      psql -d fuelcue_test -f supabase/migrations/0003_ride_results.sql
 --      psql -d fuelcue_test -v ON_ERROR_STOP=1 \
 --           -v builtin_foods_json="$(cat assets/baon/builtin_foods.json)" \
 --           -f supabase/tests/rls_test.sql

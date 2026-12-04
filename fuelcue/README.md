@@ -281,8 +281,11 @@ the phone's own settings list.
   cue up).
 - A row the server refuses for good (a CHECK, row-level security, a missing
   parent, a malformed value) no longer stops the sync: that batch is retried
-  one row at a time, the refused rows stay on the phone, out of later syncs
-  until they are edited, and "Back up now" says which kinds of item they are.
+  one row at a time, the refused rows stay on the phone, and "Back up now"
+  says which kinds of item they are. A row refused for a missing parent
+  (23503) is offered again on every sync, since its parent may have reached
+  the server since. Any other refused row stays out of later syncs until it
+  is edited, and a GPS track refused for any reason until its ride is.
 - Restoring on a new phone: onboarding's profile is stamped as older than
   any real edit, so the backed-up profile replaces it rather than the other
   way round. A ride's name, what was eaten and drunk, the rate managed and
@@ -464,8 +467,10 @@ Not verified — needs a person with a phone, or a real project:
 
 On a phone, check at least this before a release:
 
-1. Start a ride with location allowed and lock the phone: the first cue
-   (about 20 minutes in) is spoken and vibrated on time.
+1. Start a ride with location allowed and lock the phone: the first cue, a
+   sip check at 15 minutes of riding (10 in danger heat), is spoken and
+   vibrated on time. On a ride long enough to eat on, so is the first bite
+   at 20 minutes (30 on a plan of 30 g an hour or less).
 2. The same with location refused (the ride runs as a timer).
 3. Back twice from the ride screen, then swipe FuelCue out of Recents: the
    "coaching your ride" notification stays and cues keep coming. Tap it:
