@@ -102,7 +102,7 @@ Every project now has a workflow, each path-filtered to its own directory:
 | `deploy-web.yml` | builds `cyclemind_ai` for web and publishes to Pages |
 | `deploy-bike-guide.yml` | publishes `bike-guide-app/` to Pages under `/bike-guide-app/` |
 | `flare-ci.yml` | lint, typecheck, 87 tests, build |
-| `fuelcue-ci.yml` | engine analyze + 145 tests; app generated-code check, analyze, 408 tests; 493 row-level-security assertions against a Postgres service; debug and release APKs |
+| `fuelcue-ci.yml` | engine analyze + 152 tests; app generated-code check, analyze, 408 tests; 493 row-level-security assertions against a Postgres service; debug and release APKs |
 
 Known coverage gaps, so nobody assumes more than is there:
 

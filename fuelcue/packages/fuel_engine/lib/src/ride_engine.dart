@@ -1038,6 +1038,7 @@ final class RideEngine {
     }
 
     // The caps are the last thing that touches the amounts.
+    final carbsOwed = carbs > 0;
     final capped = _cap(carbsG: carbs, fluidMl: fluid);
     fluid = capped.fluidMl >= FuelConstants.minFluidCueMl ? capped.fluidMl : 0;
     carbs = capped.carbsG >= FuelConstants.minCarbCueG ? capped.carbsG : 0;
@@ -1048,6 +1049,13 @@ final class RideEngine {
       food = _suggest(carbs, room);
       if (food != null) carbs = food.carbsG;
     }
+
+    // A returning eating part that is not in this cue has ended here, the
+    // same way whether it was due alone or beside a sip check. It ended
+    // not done only if it was still owed and the cap left no room for it;
+    // one dropped because the rider has eaten since (by hand, say) was not
+    // missed. A part that is in the cue is decided by how the cue ends.
+    if (eatReturn != null && carbs <= 0 && carbsOwed) _eatSlotNotDone();
 
     if (fluid <= 0 && carbs <= 0) return null;
 
@@ -1071,11 +1079,6 @@ final class RideEngine {
     } else {
       origin = null;
     }
-    // An eating instruction that came back and was dropped (nothing left to
-    // ask for, or no room under the cap) has ended, not done. One carried
-    // inside a merged cue is decided by how that cue ends.
-    if (eatReturn != null && origin == null && carbs <= 0) _eatSlotNotDone();
-
     final withElectrolytes = fluid > 0 && _electrolytesPending;
     if (withElectrolytes) _electrolytesPending = false;
 
@@ -1317,8 +1320,13 @@ final class RideEngine {
   /// here instead (Later on a returned cue is a skip); any other part comes
   /// back, and a skipped one comes back marked as its one return. A cue put
   /// off by an urgent cue comes back exactly as it was.
+  ///
+  /// An electrolyte line the cue carried was not done either: it is owed
+  /// again, so it rides along with the returning drink, or with the next
+  /// sip check or the catch-up card at a stop, whichever comes first.
   void _sendBack(Cue cue, {required Duration after, required _Away why}) {
     final dueAt = _rideClock + after;
+    if (cue.withElectrolytes) _electrolytesPending = true;
     void send(_Part part) {
       final alreadyBack = _partReturned(cue, part);
       if (alreadyBack && why != _Away.interrupted) {
