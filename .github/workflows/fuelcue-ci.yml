@@ -1,0 +1,160 @@
+name: FuelCue CI
+
+# Verifies FuelCue, the ride fueling coach, in four independent jobs:
+#
+#   engine    packages/fuel_engine: analyze + 113 tests. Pure Dart, no Flutter
+#             needed to reason about it, but the Flutter SDK's Dart is used so
+#             there is one toolchain version to pin.
+#   app       the Flutter app: generated code is up to date, analyze, and the
+#             unit and widget tests (encrypted database, sync, GPX, weather,
+#             the ride session, and the screens driven end to end).
+#   database  supabase/: every migration applied to a throwaway Postgres, then
+#             the 481 row-level-security assertions. No Supabase project is
+#             involved; supabase/local/00-supabase-shim.sql stands in for it.
+#   android   builds the APKs and uploads them as an artifact. This is the
+#             only place the Android build is exercised: the development
+#             environment has no Android SDK.
+#
+# What this does NOT prove: anything that needs a real phone (GPS, the
+# foreground service, text-to-speech, notification buttons) or a real
+# Supabase project (sign-in, the sync requests). See fuelcue/README.md.
+#
+# Also runs on claude/** branches so the Android build can be checked before a
+# pull request exists. Only runs when something under fuelcue/ changes.
+
+on:
+  push:
+    branches:
+      - main
+      - "claude/**"
+    paths:
+      - "fuelcue/**"
+      - ".github/workflows/fuelcue-ci.yml"
+  pull_request:
+    paths:
+      - "fuelcue/**"
+      - ".github/workflows/fuelcue-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fuelcue-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Keep in step with the SDK constraint in fuelcue/pubspec.yaml.
+  FLUTTER_VERSION: "3.50.1"
+
+jobs:
+  engine:
+    name: Fuel engine (analyze, test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: fuelcue/packages/fuel_engine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: dart pub get
+      - run: dart analyze --fatal-infos
+      - run: dart test
+
+  app:
+    name: App (generated code, analyze, test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: fuelcue
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+
+      # The Drift schema code and the localisation classes are committed so
+      # the project opens without a build step. This fails if someone changed
+      # a table or a string and forgot to regenerate.
+      - name: Generated code is up to date
+        run: |
+          dart run build_runner build
+          flutter gen-l10n
+          git diff --exit-code -- lib/data/db/database.g.dart lib/l10n
+
+      - run: flutter analyze --fatal-infos
+      - run: flutter test
+
+  database:
+    name: Database (migrations, row-level security)
+    runs-on: ubuntu-latest
+    services:
+      # tool/db-test.sh creates and drops its own database, so this must be a
+      # throwaway server and never anything real.
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - name: Migrations and 481 policy assertions
+        run: fuelcue/tool/db-test.sh
+
+  android:
+    name: Android (build APKs)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: fuelcue
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+
+      # No server is configured here, so these builds have backup switched
+      # off and work entirely on the phone. A build with backup is made with
+      #   --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_ANON_KEY=...
+      # and those values belong in repository secrets, never in this file.
+      - name: Build debug APK
+        run: flutter build apk --debug
+
+      # Signed with the debug key (see android/app/build.gradle.kts), so it
+      # installs for testing but is not a store build.
+      - name: Build release APK (arm64)
+        run: flutter build apk --release --target-platform android-arm64
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fuelcue-apk
+          path: |
+            fuelcue/build/app/outputs/flutter-apk/app-debug.apk
+            fuelcue/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
