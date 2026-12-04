@@ -22,6 +22,9 @@ enum _Part {
   watchdog,
 }
 
+/// Why an eating or drinking cue left the screen without being done.
+enum _Away { later, skipped, interrupted }
+
 /// A drink or eat instruction coming back after Later or Skip.
 final class _Return {
   _Return({
@@ -93,6 +96,7 @@ final class ManualIntake {
     this.sodiumMg = 0,
     this.foodId,
     this.fromBottle = false,
+    this.fromPocket = false,
   });
 
   final double carbsG;
@@ -103,6 +107,11 @@ final class ManualIntake {
   /// Whether the fluid came out of the rider's own bottles (as opposed to a
   /// drink bought and finished at a store).
   final bool fromBottle;
+
+  /// Whether [foodId] is one portion of what the rider packed, taken out of
+  /// their pocket (as opposed to something bought on the road). A pocket
+  /// portion eaten by hand is no longer there for later cues to offer.
+  final bool fromPocket;
 }
 
 /// What the ride screen shows. A snapshot; reading it changes nothing.
@@ -297,6 +306,11 @@ final class RideEngine {
   final List<_Return> _returns = [];
   final List<CueRecord> _log = [];
   CueRecord? _active;
+
+  /// For a merged cue that carries a returning part alongside a fresh one:
+  /// which of its parts have already had their one return. (A cue that is
+  /// all return says so in [Cue.returned].)
+  final Map<String, Set<_Part>> _spentParts = {};
   Duration? _lastIssuedWall;
   int _eatMissStreak = 0;
   bool _missedWarned = false;
@@ -326,7 +340,13 @@ final class RideEngine {
     }
 
     final speed = tick.speedMps;
-    final speedKnown = speed != null && speed.isFinite && !stalled;
+    // A speed no bicycle reaches is a bad fix, not a ride: treated like no
+    // fix at all, so it cannot drain the tank or trip the descent hold.
+    final speedKnown =
+        speed != null &&
+        speed.isFinite &&
+        speed <= FuelConstants.maxPlausibleSpeedMps &&
+        !stalled;
     // With no speed (no GPS fix, or a gap we slept through) the engine is a
     // timer: it assumes the rider kept riding, so cues are never silently
     // dropped because the phone lost its position.
@@ -365,10 +385,21 @@ final class RideEngine {
 
   /// The rider tapped Done, Later or Skip on [cueId]. A tap on anything but
   /// the cue currently showing is ignored: the moment has passed.
+  ///
+  /// Only eating and drinking cues can be put off or skipped. Later or Skip
+  /// on a notice (heat, cool down, refill...) is ignored and the notice
+  /// stays. Later on a cue that has already come back once counts as Skip:
+  /// [BLUEPRINT] "A skipped cue returns once".
   List<EngineEvent> respond(String cueId, CueResponse response) {
     final events = <EngineEvent>[];
-    if (_finished || _active?.cue.id != cueId) return events;
-    _resolveActive(events, response: response);
+    final active = _active;
+    if (_finished || active == null || active.cue.id != cueId) return events;
+    final cue = active.cue;
+    if (response != CueResponse.done && !cue.kind.isIntake) return events;
+    final answer = response == CueResponse.later && cue.returned
+        ? CueResponse.skip
+        : response;
+    _resolveActive(events, response: answer);
     return events;
   }
 
@@ -376,6 +407,20 @@ final class RideEngine {
   List<EngineEvent> logIntake(ManualIntake intake) {
     final events = <EngineEvent>[];
     if (_finished) return events;
+    final foodId = intake.foodId;
+    if (intake.fromPocket &&
+        foodId != null &&
+        intake.carbsG.isFinite &&
+        intake.carbsG > 0) {
+      _takeFromPantry(
+        FoodSuggestion(
+          foodId: foodId,
+          portions: 1,
+          carbsG: intake.carbsG,
+          sodiumMg: intake.sodiumMg,
+        ),
+      );
+    }
     _record(
       events,
       source: IntakeSource.manual,
@@ -392,16 +437,26 @@ final class RideEngine {
   List<EngineEvent> refillBottles() {
     final events = <EngineEvent>[];
     if (_finished || setup.bottleCapacityMl <= 0) return events;
+    _applyRefill(events);
+    final active = _active;
+    if (active != null && active.cue.kind == CueKind.refill) {
+      // The refill cue on screen has been answered by the refill itself.
+      _active = null;
+      _close(active, CueStatus.done, events);
+    }
+    return events;
+  }
+
+  /// The bottles are full again: the gauge, the refill reminders and the
+  /// catch-up card's refill line all follow.
+  void _applyRefill(List<EngineEvent> events) {
+    if (setup.bottleCapacityMl <= 0) return;
     _bottleMl = setup.bottleCapacityMl;
     _refillAsked = false;
     _due.remove(_Part.refill);
     _returns.removeWhere((r) => r.part == _Part.refill);
     events.add(const BottlesRefilled());
-    if (_active?.cue.kind == CueKind.refill) {
-      _resolveActive(events, response: CueResponse.done);
-    }
     _removeCatchUp(CatchUpKind.refill, events);
-    return events;
   }
 
   /// The rider reported cramps or dizziness.
@@ -852,7 +907,21 @@ final class RideEngine {
     if (cue == null) return;
 
     // [BLUEPRINT] One cue at a time: whatever was showing is closed first.
-    if (_active != null) _resolveActive(events);
+    final showing = _active;
+    if (showing != null) {
+      if (cue.urgent && _stillOpen(showing.cue)) {
+        // An urgent cue cut in seconds after an eating or drinking cue
+        // appeared. The rider has had no real chance to answer it, so it is
+        // neither eaten nor missed: it comes back after the urgent one.
+        _active = null;
+        _close(showing, CueStatus.later, events);
+        _forgetAsked(showing.cue.id);
+        _sendBack(showing.cue, after: Duration.zero, why: _Away.interrupted);
+        _spentParts.remove(showing.cue.id);
+      } else {
+        _resolveActive(events);
+      }
+    }
 
     final record = CueRecord(cue);
     _log.add(record);
@@ -864,6 +933,14 @@ final class RideEngine {
     if (cue.kind.hasEat) _eatCuesIssued++;
     events.add(CueIssued(cue));
   }
+
+  /// Whether [cue] is an eating or drinking cue the rider could still be
+  /// about to answer: in tap mode until it is replaced, otherwise until it
+  /// would be assumed done.
+  bool _stillOpen(Cue cue) =>
+      cue.kind.isIntake &&
+      (setup.confirmation == CueConfirmation.tapRequired ||
+          _wall - cue.wall < FuelConstants.assumeDoneAfter);
 
   /// Turns the highest-priority due parts into one cue, or returns null if
   /// nothing that is due is worth saying any more.
@@ -974,9 +1051,10 @@ final class RideEngine {
           ? eatReturn
           : null;
     }
-    // An eating instruction that came back and was folded into a different
-    // cue has ended, not done.
-    if (eatReturn != null && origin == null) _eatSlotNotDone();
+    // An eating instruction that came back and was dropped (nothing left to
+    // ask for, or no room under the cap) has ended, not done. One carried
+    // inside a merged cue is decided by how that cue ends.
+    if (eatReturn != null && origin == null && carbs <= 0) _eatSlotNotDone();
 
     final withElectrolytes = fluid > 0 && _electrolytesPending;
     if (withElectrolytes) _electrolytesPending = false;
@@ -990,7 +1068,7 @@ final class RideEngine {
                 : _pendingEatReason);
     }
 
-    return _cue(
+    final cue = _cue(
       kind,
       kind == CueKind.eat ? CuePriority.eat : CuePriority.drink,
       fluidMl: fluid,
@@ -1003,6 +1081,17 @@ final class RideEngine {
       withElectrolytes: withElectrolytes,
       origin: origin,
     );
+    // A merged cue can carry a part that has already had its one return
+    // beside a fresh one. Remember which, so a skip ends only that part.
+    // (Whatever _build returns is issued, so the id is the shown cue's.)
+    if (origin == null) {
+      final spent = {
+        if (fluid > 0 && (drinkReturn?.returned ?? false)) _Part.drink,
+        if (carbs > 0 && (eatReturn?.returned ?? false)) _Part.eat,
+      };
+      if (spent.isNotEmpty) _spentParts[cue.id] = spent;
+    }
+    return cue;
   }
 
   /// Picks the packed food whose half-portions come closest to [wantG]
@@ -1134,19 +1223,24 @@ final class RideEngine {
       case CueResponse.later:
         _close(record, CueStatus.later, events);
         _forgetAsked(cue.id);
-        _sendBack(cue, returned: cue.returned);
+        _sendBack(cue, after: FuelConstants.cueReturnAfter, why: _Away.later);
       case CueResponse.skip:
         _close(record, CueStatus.skipped, events);
         _forgetAsked(cue.id);
         // [BLUEPRINT] A skipped cue returns once, then becomes a note in
         // the review.
-        if (cue.kind.isIntake && !cue.returned) {
-          _sendBack(cue, returned: true);
-        } else if (cue.kind.hasEat) {
-          _eatSlotNotDone();
-        }
+        _sendBack(cue, after: FuelConstants.cueReturnAfter, why: _Away.skipped);
     }
+    if (cue.kind == CueKind.refill && response == CueResponse.done) {
+      // "Done" on a refill cue means the bottles are full again.
+      _applyRefill(events);
+    }
+    _spentParts.remove(cue.id);
   }
+
+  /// Whether [part] of [cue] has already had its one return.
+  bool _partReturned(Cue cue, _Part part) =>
+      cue.returned || (_spentParts[cue.id]?.contains(part) ?? false);
 
   void _close(
     CueRecord record,
@@ -1191,22 +1285,34 @@ final class RideEngine {
     }
   }
 
-  void _sendBack(Cue cue, {required bool returned}) {
-    final soonest = cue.rideClock + FuelConstants.cueReturnAfter;
-    final dueAt = soonest > _rideClock ? soonest : _rideClock;
-    void add(_Part part) => _returns.add(
-      _Return(
-        part: part,
-        dueAt: dueAt,
-        slotId: cue.slotId,
-        presentation: cue.presentation + 1,
-        returned: returned,
-      ),
-    );
-    if (cue.kind.hasDrink) add(_Part.drink);
-    if (cue.kind.hasEat) add(_Part.eat);
-    if (cue.kind == CueKind.shadeStop) add(_Part.shade);
-    if (cue.kind == CueKind.refill && !cue.bottleEmpty) add(_Part.refill);
+  /// Sends the parts of an eating or drinking cue back to be shown again
+  /// [after] from now (the moment of the tap).
+  ///
+  /// After Later or Skip, a part that has already had its one return ends
+  /// here instead (Later on a returned cue is a skip); any other part comes
+  /// back, and a skipped one comes back marked as its one return. A cue put
+  /// off by an urgent cue comes back exactly as it was.
+  void _sendBack(Cue cue, {required Duration after, required _Away why}) {
+    final dueAt = _rideClock + after;
+    void send(_Part part) {
+      final alreadyBack = _partReturned(cue, part);
+      if (alreadyBack && why != _Away.interrupted) {
+        if (part == _Part.eat) _eatSlotNotDone();
+        return;
+      }
+      _returns.add(
+        _Return(
+          part: part,
+          dueAt: dueAt,
+          slotId: cue.slotId,
+          presentation: cue.presentation + 1,
+          returned: alreadyBack || why == _Away.skipped,
+        ),
+      );
+    }
+
+    if (cue.kind.hasDrink) send(_Part.drink);
+    if (cue.kind.hasEat) send(_Part.eat);
   }
 
   void _forgetAsked(String cueId) =>
@@ -1249,6 +1355,7 @@ final class RideEngine {
       // run of missed meals.
       _eatMissStreak = 0;
       _missedWarned = false;
+      _due.remove(_Part.missedMeals);
     }
     _tankG = math.min(Energy.tankCapacityG(setup.riderMassKg), _tankG + carbs);
     if (fromBottle && fluid > 0 && setup.bottleCapacityMl > 0) {
@@ -1424,6 +1531,10 @@ final class RideEngine {
     'returns': [for (final r in _returns) r.toJson()],
     'log': [for (final r in _log) r.toJson()],
     'active': _active?.cue.id,
+    'spent': {
+      for (final e in _spentParts.entries)
+        e.key: [for (final p in e.value) p.name],
+    },
     'lastIssued': _lastIssuedWall?.inMicroseconds,
     'missStreak': _eatMissStreak,
     'missWarned': _missedWarned,
@@ -1512,6 +1623,15 @@ final class RideEngine {
     engine._log.addAll(
       (json['log']! as List).map((e) => CueRecord.fromJson(map(e))),
     );
+    // Absent in snapshots written before per-part returns were tracked.
+    final spent = json['spent'] as Map?;
+    if (spent != null) {
+      spent.forEach((key, value) {
+        engine._spentParts[key as String] = {
+          for (final p in value as List) _Part.values.byName(p as String),
+        };
+      });
+    }
     final activeId = json['active'] as String?;
     if (activeId != null) {
       for (final record in engine._log) {

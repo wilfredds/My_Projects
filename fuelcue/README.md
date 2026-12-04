@@ -17,7 +17,7 @@ automated tests, but **no part of it has run on a real phone yet**. See
 
 | Area | State |
 |---|---|
-| Coaching engine (`packages/fuel_engine`) | Done — 113 tests |
+| Coaching engine (`packages/fuel_engine`) | Done — 129 tests |
 | Local encrypted database, repository | Done |
 | Onboarding, profile, sweat test, weight log | Done |
 | Baon (food) library, 23 built-in Filipino ride foods | Done — values approximate |
@@ -124,12 +124,12 @@ CI fails if the generated files are stale.
 Verified by automated tests, here and in CI:
 
 - The engine: targets, the fuel tank, heat bands, caps, cue scheduling,
-  snooze/skip/return, catch-up, save and restore (113 tests).
+  snooze/skip/return, catch-up, save and restore (129 tests).
 - The app against a real in-memory database with fake hardware: onboarding,
   plan → brief → ride → cue → review → history, resume, settings, export,
   delete, Baon, sweat test, GPX import, forecast privacy, sync logic, cue
   wording, English/Tagalog parity, and a small-phone, large-text layout
-  sweep in both languages (182 tests).
+  sweep in both languages (183 tests).
 - The Postgres schema and its row-level security (481 assertions).
 
 Not verified — needs a person with a phone, or a real project:
@@ -149,6 +149,8 @@ constant or one setting to change.
 
 - **Cue confirmation.** A cue is assumed done after 3 minutes unless skipped
   (safer on the bike). "Tap to confirm" is available in Settings.
+  Done on a refill cue counts as "I refilled": the bottle gauge fills up
+  again. A refill cue left alone is only a reminder and changes nothing.
 - **Minimum age 18** (`Limits.minimumAge`).
 - **Built-in food values** are approximate and need a nutritionist's review.
 - **Name.** "FuelCue" has not had a Play Store or trademark check.

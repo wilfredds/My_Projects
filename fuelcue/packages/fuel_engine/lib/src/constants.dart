@@ -280,7 +280,7 @@ abstract final class FuelConstants {
   /// [BLUEPRINT] "No more than one cue every 5 minutes."
   static const Duration nagFloor = Duration(minutes: 5);
 
-  /// "Later" and a first "Skip" bring the cue back after this long.
+  /// "Later" and a first "Skip" bring the cue back this long after the tap.
   /// [BLUEPRINT] "A skipped cue returns once". [DESIGN] the nag floor.
   static const Duration cueReturnAfter = Duration(minutes: 5);
 
@@ -297,6 +297,12 @@ abstract final class FuelConstants {
   /// ...or the road points down more steeply than this.
   /// [BLUEPRINT] "...or the grade is steeply negative". [DESIGN] -4%.
   static const double descentHoldGrade = -0.04;
+
+  /// A GPS speed above this is a bad fix, not a bicycle, and is treated as
+  /// no speed at all (the engine runs at the planned pace for that tick).
+  /// [DESIGN] 30 m/s (108 km/h), the same limit the app uses to drop a
+  /// position jump "no bicycle makes" (lib/ride/platform_io.dart).
+  static const double maxPlausibleSpeedMps = 30;
 
   /// Below this speed the rider counts as stopped. [DESIGN] 3 km/h.
   static const double movingSpeedMps = 3 / 3.6;

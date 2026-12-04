@@ -177,6 +177,39 @@ void main() {
     await tester.runAsync(session.settled);
   });
 
+  testWidgets('food eaten from the pocket with "I ate" is not offered again', (
+    tester,
+  ) async {
+    const banana = 'Banana (lakatan or latundan)';
+    final h = await pumpFuelCue(tester);
+    await tester.tapOn(find.widgetWithText(FilledButton, 'Plan a ride'));
+    await tester.type(fieldLabelled('Ride name'), 'One banana');
+    await tester.type(fieldLabelled('Distance (km)'), '60');
+    await tester.type(fieldLabelled('Climbing (m)'), '500');
+    await tester.type(fieldLabelled('Hours'), '3');
+    await tester.type(fieldLabelled('Minutes'), '0');
+    await tester.tapOn(find.text('What are you bringing?'));
+    await tester.tapOn(find.byTooltip('$banana +'));
+    await tester.tapOn(find.widgetWithText(FilledButton, 'See my plan'));
+    await tester.tapOn(find.widgetWithText(FilledButton, 'Start ride'));
+    final session = h.container.read(rideSessionProvider)!;
+    final bananaId = session.setup.pantry.single.id;
+
+    await rideFor(tester, h, const Duration(minutes: 5));
+    await tester.tapOn(find.text('I ate'));
+    await tester.tapOn(find.text(banana).first);
+    expect(session.state.value.view.carbsLoggedG, 23);
+
+    // The only banana is gone: the next eating cue asks for grams instead.
+    await rideFor(tester, h, const Duration(minutes: 60));
+    final eats = h.output.presented.where((p) => p.cue.kind.hasEat).toList();
+    expect(eats, isNotEmpty);
+    for (final eat in eats) {
+      expect(eat.cue.food?.foodId, isNot(bananaId), reason: eat.sentence);
+    }
+    await tester.runAsync(session.settled);
+  });
+
   testWidgets('leaving the ride screen keeps the ride, and Home offers it back', (
     tester,
   ) async {

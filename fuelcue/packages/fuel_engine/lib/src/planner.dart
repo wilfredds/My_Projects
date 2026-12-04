@@ -302,13 +302,25 @@ abstract final class RidePlanner {
     var peakFluid = engine.view.fluid.mlPerHour;
 
     const step = Duration(minutes: 1);
-    final speed = setup.plannedSpeedMps;
+    // The plan is an average pace on the flat, not a descent. A plan that
+    // averages the descent-hold speed or more (35 km/h) would otherwise
+    // hold every cue for the whole dry run and come back empty, so the
+    // speed handed to the engine stops just under that line. The distance
+    // is still covered at the real pace, so refill points stay where the
+    // rider will be.
+    final pace = setup.plannedSpeedMps;
+    final moving = pace > FuelConstants.movingSpeedMps;
+    final speed = moving
+        ? math.min(pace, FuelConstants.descentHoldSpeedMps * 0.999)
+        : null;
+    final metresPerStep = moving ? pace * step.inSeconds : null;
     for (var wall = step; wall <= setup.plannedDuration; wall += step) {
       final events = engine.tick(
         RideTick(
           wall: wall,
-          speedMps: speed > FuelConstants.movingSpeedMps ? speed : null,
+          speedMps: speed,
           grade: 0,
+          distanceDeltaM: metresPerStep,
         ),
       );
       final view = engine.view;

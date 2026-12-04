@@ -126,6 +126,21 @@ void main() {
       expect(brief.earlierStartBy, isNull);
     });
 
+    test('a fast plan is planned on the flat, not held as a descent', () {
+      // 108 km in three hours averages 36 km/h, above the descent-hold
+      // speed. The plan is an average pace, so the brief must still list
+      // every cue, the totals and the refill.
+      final brief = RidePlanner.plan(input(km: 108, climb: 0));
+      expect(brief.schedule, isNotEmpty);
+      expect(brief.totalCarbsG, greaterThan(0));
+      expect(brief.totalFluidMl, 1650);
+      expect(brief.refills, isNotEmpty);
+      // The refill is placed at the real pace: 36 km/h for 110 minutes.
+      expect(brief.refills.first.km, closeTo(66, 0.5));
+      expect(brief.warnings, contains(BriefWarning.needsRefill));
+      expect(brief.warnings, contains(BriefWarning.carbShortfall));
+    });
+
     test('the schedule is the ride: the first bite is at minute 20', () {
       final brief = RidePlanner.plan(input());
       final lines = [for (final s in brief.schedule) Sim.describe(s.cue)];

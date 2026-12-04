@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:fuel_engine/fuel_engine.dart';
 import 'package:test/test.dart';
 
@@ -471,5 +473,360 @@ void main() {
         expect(sim.engine.summary.ranDryAt, isNull);
       },
     );
+  });
+
+  group('refilling', () {
+    test('Done on a refill cue refills the bottles', () {
+      final sim = Sim(
+        setupFor(duration: const Duration(hours: 3), bottleMl: 600),
+      );
+      Cue? refillCue;
+      double? bottleAfterDone;
+      sim.ride(
+        const Duration(hours: 3),
+        answer: (cue) {
+          if (cue.kind == CueKind.refill && refillCue == null) {
+            refillCue = cue;
+          }
+          return CueResponse.done;
+        },
+      );
+      expect(refillCue, isNotNull);
+
+      // Replay up to the first refill cue to read the gauge just after it.
+      final replay = Sim(sim.setup);
+      replay.ride(
+        refillCue!.wall + const Duration(seconds: 30),
+        answer: (cue) {
+          if (cue.id == refillCue!.id) {
+            replay.apply(replay.engine.respond(cue.id, CueResponse.done));
+            bottleAfterDone = replay.engine.view.bottleFraction;
+            return null;
+          }
+          return CueResponse.done;
+        },
+      );
+      expect(bottleAfterDone, 1);
+      expect(replay.events.whereType<BottlesRefilled>(), hasLength(1));
+
+      // Every refill cue answered Done was a refill, so the bottles are
+      // never reported empty and the sip checks carry on as sip checks.
+      expect(sim.cues.where((c) => c.bottleEmpty), isEmpty);
+      final refills = sim.cues.where((c) => c.kind == CueKind.refill).length;
+      expect(sim.events.whereType<BottlesRefilled>(), hasLength(refills));
+      final firstRefill = sim.cues.indexOf(refillCue!);
+      final next = sim.cues
+          .skip(firstRefill + 1)
+          .firstWhere((c) => c.kind.hasDrink || c.kind == CueKind.refill);
+      expect(next.kind.hasDrink, isTrue, reason: Sim.describe(next));
+      expect(next.fluidMl, greaterThan(0));
+      // Drinks keep coming for the whole ride, not just the first hour.
+      expect(
+        sim.cues.where(
+          (c) => c.kind.hasDrink && c.rideClock > const Duration(hours: 2),
+        ),
+        isNotEmpty,
+      );
+    });
+
+    test('a refill cue nobody answered changes nothing in the bottles', () {
+      final sim = Sim(
+        setupFor(duration: const Duration(hours: 3), bottleMl: 600),
+      );
+      sim.ride(
+        const Duration(hours: 2),
+        answer: (cue) => cue.kind == CueKind.refill ? null : CueResponse.done,
+      );
+      expect(sim.cues.where((c) => c.kind == CueKind.refill), isNotEmpty);
+      expect(sim.events.whereType<BottlesRefilled>(), isEmpty);
+      expect(sim.engine.view.bottleFraction, 0);
+    });
+
+    test('the Refilled button closes the refill cue on screen once', () {
+      final sim = Sim(
+        setupFor(duration: const Duration(hours: 3), bottleMl: 600),
+      );
+      sim.ride(
+        const Duration(minutes: 66),
+        answer: (cue) => cue.kind == CueKind.refill ? null : CueResponse.done,
+      );
+      expect(sim.engine.view.activeCue?.kind, CueKind.refill);
+
+      final events = sim.engine.refillBottles();
+      sim.apply(events);
+      expect(events.whereType<BottlesRefilled>(), hasLength(1));
+      expect(events.whereType<CueClosed>().single.status, CueStatus.done);
+      expect(sim.engine.view.activeCue, isNull);
+      expect(sim.engine.view.bottleFraction, 1);
+    });
+  });
+
+  group('missed meals', () {
+    test('no "missed two" warning right after eating a returned portion', () {
+      final sim = Sim(setupFor(duration: const Duration(hours: 3)));
+      sim.ride(
+        const Duration(minutes: 70),
+        // Skip the eat cues at 20:00, its return at 25:00 and 40:00; tap
+        // Done on everything else, including 45:00, where the returning
+        // portion rides along with the sip check.
+        answer: (cue) =>
+            cue.kind == CueKind.eat &&
+                cue.rideClock <= const Duration(minutes: 40)
+            ? CueResponse.skip
+            : CueResponse.done,
+      );
+      final at45 = sim.cues.firstWhere(
+        (c) => c.rideClock == const Duration(minutes: 45),
+      );
+      expect(at45.kind, CueKind.drinkAndEat);
+      expect(sim.transcript.where((l) => l.contains('missed_meals')), isEmpty);
+    });
+
+    test('eating by hand cancels a warning that has not gone out yet', () {
+      final sim = Sim(
+        setupFor(
+          duration: const Duration(hours: 3),
+          confirmation: CueConfirmation.tapRequired,
+        ),
+      );
+      CueResponse? drinksOnly(Cue cue) =>
+          cue.kind == CueKind.drink ? CueResponse.done : null;
+      sim.ride(const Duration(minutes: 46), answer: drinksOnly);
+      sim.apply(sim.engine.logIntake(const ManualIntake(carbsG: 25)));
+      sim.ride(const Duration(minutes: 15), answer: drinksOnly);
+
+      expect(sim.transcript.where((l) => l.contains('missed_meals')), isEmpty);
+    });
+  });
+
+  group('Later and Skip', () {
+    test('a skipped cue comes back once, even inside a merged cue', () {
+      final sim = Sim(setupFor(duration: const Duration(hours: 3)));
+      sim.ride(
+        const Duration(minutes: 40),
+        answer: (cue) =>
+            cue.kind.hasDrink && cue.rideClock < const Duration(minutes: 30)
+            ? CueResponse.skip
+            : CueResponse.done,
+      );
+      // The 15:00 sip check is skipped, comes back once inside the 20:00
+      // "drink and eat", and that skip ends it. Only the eating part, shown
+      // for the first time at 20:00, gets its one return.
+      expect(sim.transcript.take(3), [
+        '015:00 drink 150ml x3',
+        '020:00 drink_and_eat 150ml x3 15g first',
+        '025:00 eat 15g returned',
+      ]);
+    });
+
+    test('which parts already came back survives a restart', () {
+      final setup = setupFor(duration: const Duration(hours: 3));
+      final sim = Sim(setup);
+      sim.ride(
+        const Duration(minutes: 20, seconds: 30),
+        answer: (cue) => cue.rideClock == const Duration(minutes: 15)
+            ? CueResponse.skip
+            : null,
+      );
+      final showing = sim.engine.view.activeCue!;
+      expect(showing.kind, CueKind.drinkAndEat);
+
+      final json =
+          jsonDecode(jsonEncode(sim.engine.toJson())) as Map<String, Object?>;
+      sim.engine = RideEngine.restore(setup, json);
+      sim.apply(sim.engine.respond(showing.id, CueResponse.skip));
+      sim.ride(const Duration(minutes: 6));
+      expect(Sim.describe(sim.cues.last), '025:30 eat 15g returned');
+    });
+
+    test('Later brings the cue back five minutes after the tap', () {
+      final sim = Sim(
+        setupFor(
+          duration: const Duration(hours: 3),
+          confirmation: CueConfirmation.tapRequired,
+        ),
+      );
+      sim.ride(const Duration(minutes: 24, seconds: 30), answer: (_) => null);
+      final eat = sim.engine.view.activeCue!;
+      expect(Sim.describe(eat), '020:00 eat 15g first');
+      sim.apply(sim.engine.respond(eat.id, CueResponse.later));
+
+      sim.ride(const Duration(minutes: 10), answer: (_) => null);
+      final back = sim.cues.firstWhere(
+        (c) => c.slotId == eat.slotId && c != eat,
+      );
+      expect(
+        back.rideClock,
+        greaterThanOrEqualTo(const Duration(minutes: 29, seconds: 30)),
+      );
+    });
+
+    test('Later on a cue that already came back lets it go', () {
+      final sim = Sim(setupFor(duration: const Duration(hours: 3)));
+      sim.ride(
+        const Duration(minutes: 40),
+        answer: (cue) {
+          if (cue.rideClock == const Duration(minutes: 20)) {
+            return CueResponse.skip;
+          }
+          if (cue.returned) return CueResponse.later;
+          return CueResponse.done;
+        },
+      );
+      final returned = sim.cues.where((c) => c.returned).toList();
+      expect(returned.map(Sim.describe), ['025:00 eat 15g returned']);
+      expect(
+        sim.engine.cueLog[sim.cues.indexOf(returned.single)].status,
+        CueStatus.skipped,
+      );
+      // Nothing from that slot is shown again.
+      expect(
+        sim.cues.where((c) => c.slotId == returned.single.slotId),
+        hasLength(2),
+      );
+    });
+
+    test('safety notices cannot be skipped or put off', () {
+      final sim = Sim(setupFor(duration: const Duration(hours: 2)));
+      sim.ride(const Duration(minutes: 10));
+      sim.apply(sim.engine.reportSymptom());
+      final coolDown = sim.engine.view.activeCue!;
+      expect(coolDown.kind, CueKind.coolDown);
+
+      expect(sim.engine.respond(coolDown.id, CueResponse.skip), isEmpty);
+      expect(sim.engine.respond(coolDown.id, CueResponse.later), isEmpty);
+      expect(sim.engine.view.activeCue?.id, coolDown.id);
+
+      final done = sim.engine.respond(coolDown.id, CueResponse.done);
+      expect(done.whereType<CueClosed>().single.status, CueStatus.done);
+    });
+  });
+
+  group('an urgent cue interrupting', () {
+    const heatJump = [
+      HeatPoint(Duration.zero, 36),
+      HeatPoint(Duration(minutes: 20, seconds: 30), 43),
+    ];
+
+    test('puts the eating cue off instead of counting it as eaten', () {
+      final sim = Sim(
+        setupFor(duration: const Duration(hours: 3), heat: heatJump),
+      );
+      sim.ride(const Duration(minutes: 40), answer: (_) => null);
+
+      final eat = sim.cues.firstWhere((c) => c.kind.hasEat);
+      expect(eat.rideClock, const Duration(minutes: 20));
+      final warning = sim.cues.firstWhere((c) => c.kind == CueKind.heatWarning);
+      expect(warning.rideClock, const Duration(minutes: 20, seconds: 30));
+
+      final eatenThen = sim.events.whereType<IntakeLogged>().where(
+        (e) => e.record.wall == warning.wall && e.record.carbsG > 0,
+      );
+      expect(eatenThen, isEmpty);
+      expect(
+        sim.engine.cueLog.firstWhere((r) => r.cue.id == eat.id).status,
+        CueStatus.later,
+      );
+      expect(
+        sim.cues.where(
+          (c) =>
+              c.slotId == eat.slotId && c.kind.hasEat && c.wall > warning.wall,
+        ),
+        isNotEmpty,
+      );
+    });
+
+    test('in tap mode the interrupted cue is not marked missed', () {
+      final sim = Sim(
+        setupFor(
+          duration: const Duration(hours: 3),
+          heat: heatJump,
+          confirmation: CueConfirmation.tapRequired,
+        ),
+      );
+      sim.ride(const Duration(minutes: 21), answer: (_) => null);
+      final eat = sim.cues.firstWhere((c) => c.kind.hasEat);
+      final record = sim.engine.cueLog.firstWhere((r) => r.cue.id == eat.id);
+      expect(record.status, CueStatus.later);
+
+      // The warning is answered; the eating cue comes back after it and is
+      // eaten.
+      sim.apply(
+        sim.engine.respond(sim.engine.view.activeCue!.id, CueResponse.done),
+      );
+      sim.ride(const Duration(minutes: 10));
+      expect(
+        sim.cues.where((c) => c.slotId == eat.slotId && c.id != eat.id),
+        hasLength(1),
+      );
+      expect(sim.engine.view.carbsLoggedG, greaterThan(0));
+    });
+  });
+
+  group('GPS glitches', () {
+    test('an impossible speed is treated as no speed', () {
+      final setup = setupFor(duration: const Duration(hours: 3));
+      final sim = Sim(setup, step: const Duration(seconds: 1));
+      sim.ride(const Duration(minutes: 30), answer: (_) => null);
+      final before = sim.engine.view.tankFraction;
+      final workBefore = sim.engine.summary.workKJ;
+
+      sim.wall += const Duration(seconds: 1);
+      sim.tick(kmh: 100 * 3.6, answer: (_) => null);
+
+      final view = sim.engine.view;
+      expect(view.descentHold, isFalse);
+      final oneSecondKJ = setup.plannedPowerW / 1000;
+      expect(
+        sim.engine.summary.workKJ - workBefore,
+        closeTo(oneSecondKJ, 1e-9),
+      );
+      final oneSecondTank =
+          Energy.carbsBurnedG(oneSecondKJ, setup.intensity) /
+          Energy.tankCapacityG(setup.riderMassKg);
+      expect(
+        before - view.tankFraction,
+        lessThanOrEqualTo(oneSecondTank + 1e-9),
+      );
+    });
+  });
+
+  group('food from the pocket', () {
+    const twoBananas = [
+      PackedFood(id: 'banana', carbsPerPortionG: 23, quantity: 2),
+    ];
+
+    test('food logged by hand from the pocket is not offered again', () {
+      final sim = Sim(
+        setupFor(duration: const Duration(hours: 3), pantry: twoBananas),
+      );
+      sim.ride(const Duration(minutes: 5));
+      for (var i = 0; i < 2; i++) {
+        sim.apply(
+          sim.engine.logIntake(
+            const ManualIntake(carbsG: 23, foodId: 'banana', fromPocket: true),
+          ),
+        );
+      }
+      sim.ride(const Duration(minutes: 175));
+      expect(sim.cues.where((c) => c.kind.hasEat), isNotEmpty);
+      expect(sim.cues.where((c) => c.food?.foodId == 'banana'), isEmpty);
+    });
+
+    test('food bought on the road leaves the pocket alone', () {
+      final sim = Sim(
+        setupFor(duration: const Duration(hours: 3), pantry: twoBananas),
+      );
+      sim.ride(const Duration(minutes: 5));
+      for (var i = 0; i < 2; i++) {
+        sim.apply(
+          sim.engine.logIntake(
+            const ManualIntake(carbsG: 23, foodId: 'banana'),
+          ),
+        );
+      }
+      sim.ride(const Duration(minutes: 175));
+      expect(sim.cues.where((c) => c.food?.foodId == 'banana'), isNotEmpty);
+    });
   });
 }

@@ -151,6 +151,9 @@ class _RideScreenState extends ConsumerState<RideScreen> {
         fluidMl: picked.fluidMl.toDouble(),
         foodId: picked.id,
         fromBottle: picked.isDrink,
+        // A packed food picked here came out of the pocket, so later cues
+        // must stop offering it.
+        fromPocket: packedIds.contains(picked.id),
       ),
     );
   }
