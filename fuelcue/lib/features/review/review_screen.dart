@@ -202,6 +202,13 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
             Text(text.lesson(lesson), style: theme.textTheme.bodyLarge),
           ],
         ),
+      // Shown once, straight after the ride, when it is useful.
+      if (widget.fresh)
+        SectionCard(
+          title: l10n.reviewRecoveryTitle,
+          icon: Icons.restaurant_outlined,
+          children: [Text(l10n.reviewRecoveryBody)],
+        ),
       SectionCard(
         children: [
           _Row(

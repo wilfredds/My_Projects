@@ -1369,6 +1369,18 @@ abstract class L10n {
   /// **'One thing to take from this ride'**
   String get reviewLessonTitle;
 
+  /// No description provided for @reviewRecoveryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Now eat a proper meal'**
+  String get reviewRecoveryTitle;
+
+  /// No description provided for @reviewRecoveryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Within the next hour, have a normal meal: rice or bread, something with protein such as egg, chicken, fish or tofu, and keep drinking until your thirst settles. After a long ride is not the time to cut food.'**
+  String get reviewRecoveryBody;
+
   /// No description provided for @lessonHeatSymptoms.
   ///
   /// In en, this message translates to:

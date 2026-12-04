@@ -798,6 +798,13 @@ class L10nEn extends L10n {
   String get reviewLessonTitle => 'One thing to take from this ride';
 
   @override
+  String get reviewRecoveryTitle => 'Now eat a proper meal';
+
+  @override
+  String get reviewRecoveryBody =>
+      'Within the next hour, have a normal meal: rice or bread, something with protein such as egg, chicken, fish or tofu, and keep drinking until your thirst settles. After a long ride is not the time to cut food.';
+
+  @override
   String get lessonHeatSymptoms =>
       'You reported cramps or dizziness. Next time start earlier, ride easier in the heat, and drink from the first cue.';
 

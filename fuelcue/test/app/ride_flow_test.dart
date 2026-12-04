@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fuel_engine/fuel_engine.dart';
 import 'package:fuelcue/app/providers.dart';
 import 'package:fuelcue/app/theme.dart';
+import 'package:fuelcue/features/home/home_screen.dart';
 import 'package:fuelcue/features/planner/brief_screen.dart';
 import 'package:fuelcue/features/review/review_screen.dart';
 import 'package:fuelcue/features/ride/ride_screen.dart';
@@ -75,6 +76,7 @@ void main() {
     expect(find.text('Fueling score'), findsOneWidget);
     expect(find.text('One thing to take from this ride'), findsOneWidget);
     expect(find.text('Did you run out of energy?'), findsOneWidget);
+    expect(find.text('Now eat a proper meal'), findsOneWidget);
     expect(h.sensors.stopped, isTrue);
 
     final detail = (await tester.runAsync(
@@ -103,6 +105,16 @@ void main() {
     await tester.tapOn(find.widgetWithText(FilledButton, 'Done'));
     expect(find.text('Recent rides'), findsOneWidget);
     expect(find.text('Tagaytay loop'), findsWidgets);
+
+    // Opened again later, the review no longer tells the rider to go and eat.
+    await tester.tapOn(find.byType(RideTile));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(ReviewScreen), findsOneWidget);
+    expect(find.text('Fueling score'), findsOneWidget);
+    expect(find.text('Now eat a proper meal'), findsNothing);
   });
 
   testWidgets('everything a rider touches while riding is glove-sized', (

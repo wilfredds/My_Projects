@@ -565,6 +565,8 @@
   },
   "reviewEnergy": "Energy used",
   "reviewLessonTitle": "One thing to take from this ride",
+  "reviewRecoveryTitle": "Now eat a proper meal",
+  "reviewRecoveryBody": "Within the next hour, have a normal meal: rice or bread, something with protein such as egg, chicken, fish or tofu, and keep drinking until your thirst settles. After a long ride is not the time to cut food.",
   "lessonHeatSymptoms": "You reported cramps or dizziness. Next time start earlier, ride easier in the heat, and drink from the first cue.",
   "lessonRanDry": "Your bottles ran dry with riding still to do. Carry more, or plan a refill stop.",
   "lessonSkippedFirstBite": "You skipped the first bite. Eating early is what keeps the last hour strong.",

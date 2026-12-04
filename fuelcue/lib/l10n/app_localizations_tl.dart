@@ -801,6 +801,13 @@ class L10nTl extends L10n {
   String get reviewLessonTitle => 'Isang aral mula sa ride na ito';
 
   @override
+  String get reviewRecoveryTitle => 'Ngayon, kumain nang maayos';
+
+  @override
+  String get reviewRecoveryBody =>
+      'Sa loob ng isang oras, kumain ng normal na pagkain: kanin o tinapay, ulam na may protina gaya ng itlog, manok, isda o tokwa, at uminom hanggang mawala ang uhaw. Hindi ito ang oras para magtipid sa pagkain pagkatapos ng mahabang ride.';
+
+  @override
   String get lessonHeatSymptoms =>
       'Nag-ulat ka ng pulikat o hilo. Sa susunod, umalis nang mas maaga, magdahan-dahan sa init, at uminom mula sa unang paalala.';
 
