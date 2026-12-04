@@ -111,20 +111,45 @@ Future<GpxRoute> readPickedGpx(String path, Directory cache) async {
 }
 
 Future<void> _deletePickedCopy(File file, Directory cache) async {
-  final root = p.normalize(p.join(cache.absolute.path, pickedCopiesFolder));
-  final path = p.normalize(file.absolute.path);
-  if (!p.isWithin(root, path)) return;
-  // The whole folder the picker made for this file, or the file alone if it
-  // sits directly in the picker's folder.
-  final folder = p.dirname(path);
-  try {
-    if (folder != root && p.isWithin(root, folder)) {
-      await Directory(folder).delete(recursive: true);
-    } else {
-      await file.delete();
+  // Compared as real paths. On Android the cache the app is given,
+  // Context.getCacheDir(), is /data/user/0/<app>/cache, and /data/user/0 is
+  // a symlink to /data/data; the picker hands back the canonical path
+  // (PickerPaths.kt builds it with canonicalFile). As plain strings the two
+  // never match. The folder is resolved, not the file, so a link the picker
+  // left is removed without following it to whatever it points at.
+  final rawRoot = p.normalize(p.join(cache.absolute.path, pickedCopiesFolder));
+  final rawFolder = p.normalize(p.dirname(file.absolute.path));
+  final pairs = [
+    (await _realPath(rawRoot), await _realPath(rawFolder)),
+    (rawRoot, rawFolder),
+  ];
+  for (final (root, folder) in pairs) {
+    try {
+      if (p.isWithin(root, folder)) {
+        // The whole folder the picker made for this file.
+        final made = p.split(p.relative(folder, from: root)).first;
+        await Directory(p.join(root, made)).delete(recursive: true);
+        return;
+      }
+      if (p.equals(root, folder)) {
+        // A file sitting directly in the picker's folder.
+        await File(p.join(folder, p.basename(file.path))).delete();
+        return;
+      }
+    } on FileSystemException {
+      // Already gone, or the cache is not ours to change: nothing to keep.
+      return;
     }
+  }
+}
+
+/// [path] with every symlink resolved, or [path] itself when it cannot be
+/// resolved (it does not exist).
+Future<String> _realPath(String path) async {
+  try {
+    return p.normalize(await Directory(path).resolveSymbolicLinks());
   } on FileSystemException {
-    // Already gone, or the cache is not ours to change: nothing to keep.
+    return path;
   }
 }
 

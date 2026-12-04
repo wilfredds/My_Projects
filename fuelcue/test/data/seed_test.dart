@@ -53,9 +53,26 @@ void main() {
       FoodsCompanion(updatedAt: Value(served), syncedAt: Value(served)),
     );
 
+    // SQLite counts every row an insert, update or delete touched on this
+    // connection, including an upsert that rewrites a row with the values
+    // it already had.
+    Future<int> writes() async =>
+        (await db.customSelect('SELECT total_changes() AS n').getSingle())
+            .read<int>('n');
+
+    var before = await writes();
     await seedBuiltInFoods(db, builtInFoodsJson());
+    expect(await writes() - before, 0, reason: 'no row was rewritten');
     final row = (await repo.foods()).singleWhere((f) => f.id == id);
     expect(row.updatedAt, served, reason: 'the server\'s stamp is kept');
+
+    // The count does see a real correction: one changed food, one write.
+    before = await writes();
+    await seedBuiltInFoods(
+      db,
+      _bundled((foods) => foods.first['sodium_mg'] = 999),
+    );
+    expect(await writes() - before, 1);
   });
 
   test('a built-in dropped from the list is retired, and comes back if it '

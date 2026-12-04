@@ -66,6 +66,61 @@ void main() {
       expect(copy.existsSync(), isFalse);
     });
 
+    test('is deleted when the cache is reached through a symlink', () async {
+      // On Android, Context.getCacheDir() is /data/user/0/<app>/cache, and
+      // /data/user/0 is a symlink to /data/data. The picker hands back the
+      // canonical path, so the two never match as plain strings.
+      final real = _cache();
+      final linked = Link(p.join(_cache().path, 'user0'))
+        ..createSync(real.path);
+      final cache = Directory(linked.path);
+      final copy = _write(real, 'file_picker/5d0e/route.gpx', _gpx);
+
+      final route = await readPickedGpx(copy.path, cache);
+      expect(route.name, 'Home loop');
+      expect(copy.existsSync(), isFalse);
+      expect(
+        Directory(p.join(real.path, 'file_picker', '5d0e')).existsSync(),
+        isFalse,
+      );
+      expect(
+        Directory(p.join(real.path, 'file_picker')).existsSync(),
+        isTrue,
+        reason: 'only the folder made for this file goes',
+      );
+    });
+
+    test('is deleted when the picked path is reached through a symlink, '
+        'and the cache is not', () async {
+      final real = _cache();
+      final linked = Link(p.join(_cache().path, 'user0'))
+        ..createSync(real.path);
+      final copy = _write(real, 'file_picker/8a41/route.gpx', _gpx);
+
+      await readPickedGpx(
+        p.join(linked.path, 'file_picker', '8a41', 'route.gpx'),
+        real,
+      );
+      expect(copy.existsSync(), isFalse);
+      expect(
+        Directory(p.join(real.path, 'file_picker', '8a41')).existsSync(),
+        isFalse,
+      );
+    });
+
+    test('a link in the picker\'s folder to the rider\'s own file is '
+        'removed, and the file stays', () async {
+      final cache = _cache();
+      final own = _write(_cache(), 'Downloads/route.gpx', _gpx);
+      final link = Link(p.join(cache.path, 'file_picker', 'c3', 'route.gpx'))
+        ..createSync(own.path, recursive: true);
+
+      await readPickedGpx(link.path, cache);
+      expect(link.existsSync(), isFalse);
+      expect(own.existsSync(), isTrue);
+      expect(own.readAsStringSync(), _gpx);
+    });
+
     test(
       'a file outside the picker\'s cache is the rider\'s, and stays',
       () async {
