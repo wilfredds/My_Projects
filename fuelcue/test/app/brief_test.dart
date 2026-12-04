@@ -4,6 +4,7 @@ import 'package:fuel_engine/fuel_engine.dart';
 import 'package:fuelcue/app/providers.dart';
 import 'package:fuelcue/data/db/database.dart';
 import 'package:fuelcue/data/repository.dart';
+import 'package:fuelcue/data/weather_client.dart';
 import 'package:fuelcue/features/planner/brief_screen.dart';
 import 'package:fuelcue/features/ride/ride_screen.dart';
 import 'package:fuelcue/l10n/app_localizations.dart';
@@ -57,16 +58,20 @@ PlanDraft _draft({
   weatherLon: fetched && heat.isNotEmpty ? 121.0 : null,
 );
 
-/// A forecast as the weather client returns it for [duration]: every
-/// quarter hour from six hours before the planned start to an hour after
-/// its end, warming 3 °C an hour from 27 °C at the planned start.
-List<HeatPoint> _forecast(Duration duration) => [
+/// A forecast as the weather client returns it for a ride of [duration]
+/// planned to start [toTheHour] before a clock hour: a point on every clock
+/// hour from six hours before the planned start to an hour after its end,
+/// warming 3 °C an hour from 27 °C at the planned start.
+List<HeatPoint> _forecast(
+  Duration duration, {
+  Duration toTheHour = Duration.zero,
+}) => [
   for (
-    var m = -6 * 60;
-    m <= (duration + const Duration(hours: 1)).inMinutes;
-    m += 15
+    var offset = toTheHour - WeatherClient.lookBehind;
+    offset <= duration + WeatherClient.lookAhead;
+    offset += const Duration(hours: 1)
   )
-    HeatPoint(Duration(minutes: m), 27 + 3 * m / 60),
+    HeatPoint(offset, 27 + 3 * offset.inMinutes / 60),
 ];
 
 Future<void> _openBrief(WidgetTester tester, PlanDraft draft) async {
@@ -202,17 +207,48 @@ void main() {
     ) async {
       final h = await pumpFuelCue(tester);
       const late = Duration(minutes: 45);
+      // Planned for 05:45, started at 06:30. The hourly points are at
+      // 06:00 (27.75 °C), 07:00 and 08:00, the last the weather client
+      // keeps (it stops an hour past the 07:45 finish). The ride now ends
+      // at 08:30, half an hour after that point.
       await _openBrief(
         tester,
         _draft(
           startTime: DateTime.now().subtract(late),
-          heat: _forecast(const Duration(hours: 2)),
+          heat: _forecast(
+            const Duration(hours: 2),
+            toTheHour: const Duration(minutes: 15),
+          ),
         ),
       );
       await _tapStart(tester);
       expect(find.byType(RideScreen), findsOneWidget);
-      // 27 °C at the planned start, 29.25 °C 45 minutes later.
-      expect(_heatAtStart(h), closeTo(29.25, 1e-9));
+      expect(h.container.read(rideSessionProvider)!.setup.heat, isNotEmpty);
+      expect(_heatAtStart(h), closeTo(27.75, 1e-9));
+    });
+
+    testWidgets('a few minutes late, keeps an hourly forecast whose last '
+        'point lies before the finish', (tester) async {
+      final h = await pumpFuelCue(tester);
+      // Planned for 05:45 for 2 h 10 min: the last hourly point the
+      // weather client keeps is 08:00 (an hour past 07:55 is 08:55).
+      // Started at 06:05, the ride ends at 08:15, a quarter hour after
+      // that point: the reading in force is never an hour old.
+      await _openBrief(
+        tester,
+        _draft(
+          startTime: DateTime.now().subtract(const Duration(minutes: 20)),
+          duration: const Duration(hours: 2, minutes: 10),
+          heat: _forecast(
+            const Duration(hours: 2, minutes: 10),
+            toTheHour: const Duration(minutes: 15),
+          ),
+        ),
+      );
+      await _tapStart(tester);
+      expect(find.byType(RideScreen), findsOneWidget);
+      expect(h.container.read(rideSessionProvider)!.setup.heat, isNotEmpty);
+      expect(_heatAtStart(h), closeTo(27.75, 1e-9));
     });
 
     testWidgets('started early, reads the forecast from the real start', (
@@ -235,12 +271,12 @@ void main() {
     testWidgets('a forecast that no longer covers the ride is dropped, and '
         'the rider is told before anything starts', (tester) async {
       final h = await pumpFuelCue(tester);
-      // Two hours late on a two-hour ride: the forecast ends an hour after
-      // the planned finish, an hour before the real one.
+      // Three hours late on a two-hour ride: the forecast ends an hour
+      // after the planned finish, which is when the ride really starts.
       await _openBrief(
         tester,
         _draft(
-          startTime: DateTime.now().subtract(const Duration(hours: 2)),
+          startTime: DateTime.now().subtract(const Duration(hours: 3)),
           heat: _forecast(const Duration(hours: 2)),
         ),
       );

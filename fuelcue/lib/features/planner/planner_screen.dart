@@ -502,10 +502,14 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
                   label: Text(l10n.planHeatFetch),
                 ),
                 const SizedBox(height: Gap.s),
-                if (_heatNote != null)
-                  Notice(_heatNote!, tone: _heatFailed ? Tone.warn : Tone.good)
-                else
-                  Text(l10n.planHeatPrivacy, style: theme.textTheme.bodySmall),
+                // Always beside the button: a tap may show the location
+                // prompt, and this is what explains it, whatever note the
+                // last tap left.
+                Text(l10n.planHeatPrivacy, style: theme.textTheme.bodySmall),
+                if (_heatNote != null) ...[
+                  const SizedBox(height: Gap.s),
+                  Notice(_heatNote!, tone: _heatFailed ? Tone.warn : Tone.good),
+                ],
                 const SizedBox(height: Gap.m),
                 NumberField(
                   controller: _heatManual,

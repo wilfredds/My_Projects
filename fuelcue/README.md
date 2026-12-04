@@ -181,7 +181,8 @@ Settings. The ride itself never shows a permission prompt: `PhoneSensors`
 and `PhoneOutput` only look, so a ride resumed in a pocket stays quiet.
 
 The one other place the location prompt can appear is the planner's
-"Check the forecast" button, which says beside it what it sends. It asks
+"Check the forecast" button, which always says beside it what it sends,
+whatever note the last tap left. It asks
 through the same `PhoneReadiness.askLocation`, only while the phone will
 still show the prompt, and remembers a refusal for good in
 `ride.location_refused` the same way (`askLocationForForecast` in
@@ -297,9 +298,14 @@ the phone's own settings list.
   was fetched for: change either and the planner drops it and asks for it
   again, so a cool morning forecast is never read against a midday ride.
   The ride reads it from when it really starts: Start on the brief moves
-  the forecast to count from now (`startingAt` in `brief_screen.dart`), or,
-  when it no longer reaches from now to the end of the ride, drops it and
-  shows the re-planned brief with a note before anything starts.
+  the forecast to count from now (`startingAt` in `brief_screen.dart`). The
+  moved forecast is kept while it still has an hourly point at or before
+  the start and one within the ride's last hour: a start one to two hours
+  late (depending on the clock minute) or five to six hours early.
+  Otherwise Start drops it and shows the re-planned brief with a note
+  before anything starts; the note says to set the start time to now and
+  check the forecast again, since the planner's old start (or tomorrow's,
+  once it has gone by) would fetch the same unusable window.
 - Unencrypted copies do not linger. The export's own file goes when the
   share sheet closes, and the copy share_plus makes for the receiving app
   (`cache/share_plus`) five minutes later. A GPX file is deleted from the
@@ -426,12 +432,12 @@ Verified by automated tests, here and in CI:
   the migration. Also: a forecast dropped when the start or length
   changes, moved to the real start (or dropped, with a note) when a ride
   starts early or late, the forecast's location prompt remembered like the
-  check's, the brief citing the sweat tests its rate came from and its
+  check's and always explained beside its button, the brief citing the sweat tests its rate came from and its
   schedule's times never running into their sentences, the 7-day weight average on the rider's own calendar day (a
   fixed clock at 06:00 in Manila), a re-opened review showing the stored
   answers, built-in foods corrected and retired by a newer app, the
   export's and the GPX picker's cache copies deleted, and a GPX file
-  crafted to stall the parser (436 tests). Also: cue wording that
+  crafted to stall the parser (439 tests). Also: cue wording that
   says each food's portion (puto, dried mango, English plurals, Filipino
   names left as they are, grams as a number, Tagalog), the brief's packing
   list in food (packed, suggested, what more to bring, including when only

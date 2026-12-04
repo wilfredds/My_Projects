@@ -415,7 +415,7 @@ class L10nTl extends L10n {
 
   @override
   String get briefHeatMoved =>
-      'Iba ang oras ng simula mo sa plano, at hindi na sakop ng forecast ang ride mula ngayon, kaya tinanggal ito ng FuelCue. Bumalik para i-check ulit ang forecast, o magsimula nang wala ito.';
+      'Iba ang oras ng simula mo sa plano, at hindi na sakop ng forecast ang ride mula ngayon, kaya tinanggal ito ng FuelCue. Para sa bagong forecast, bumalik, gawing ngayon ang Oras ng simula, at i-tap ang Tingnan ang forecast. O magsimula nang wala ito.';
 
   @override
   String get briefEatTitle => 'Kain';

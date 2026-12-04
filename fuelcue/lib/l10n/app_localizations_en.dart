@@ -417,7 +417,7 @@ class L10nEn extends L10n {
 
   @override
   String get briefHeatMoved =>
-      'You are starting at a different time from the plan, and the forecast does not cover the ride from now, so FuelCue dropped it. Go back to check the forecast again, or start without it.';
+      'You are starting at a different time from the plan, and the forecast does not cover the ride from now, so FuelCue dropped it. For a new forecast, go back, set the start time to now, and tap Check the forecast. Or start without it.';
 
   @override
   String get briefEatTitle => 'Eat';

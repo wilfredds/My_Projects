@@ -31,11 +31,18 @@ class BriefScreen extends ConsumerStatefulWidget {
 ///
 /// A fetched forecast's points are offsets from the planned start, and the
 /// ride reads them from the moment it really starts. So they are moved to
-/// count from [now]; when, moved, they no longer reach from the start to
-/// the end of the ride, the forecast is dropped (the planner's rule for a
-/// forecast that no longer fits). A heat index typed by hand is one point
-/// that holds all ride, and stays. Returns [draft] itself when nothing
-/// changes.
+/// count from [now]; when, moved, they no longer cover the ride, the
+/// forecast is dropped. A heat index typed by hand is one point that holds
+/// all ride, and stays. Returns [draft] itself when nothing changes.
+///
+/// The engine reads the forecast as steps (the latest point at or before
+/// the moment), and the points are an hour apart, on the clock hour. So
+/// the moved forecast covers the ride when one point is at or before the
+/// start and one lies within the ride's last hour: from start to finish,
+/// the reading in force is then under an hour old, as for a ride started
+/// on time. A point at or after the finish is not needed: the last hourly
+/// point passes the planned finish by anything from a minute to an hour,
+/// so asking for one would drop a forecast a few minutes late.
 PlanDraft startingAt(PlanDraft draft, DateTime now) {
   if (draft.weatherLat == null || draft.heat.isEmpty) return draft;
   final shift = now.difference(draft.startTime);
@@ -47,7 +54,7 @@ PlanDraft startingAt(PlanDraft draft, DateTime now) {
   ];
   final covers =
       heat.any((p) => p.offset <= Duration.zero) &&
-      heat.any((p) => p.offset >= draft.duration);
+      heat.any((p) => p.offset > draft.duration - _forecastStep);
   return PlanDraft(
     id: draft.id,
     name: draft.name,
@@ -65,6 +72,10 @@ PlanDraft startingAt(PlanDraft draft, DateTime now) {
     weatherLon: covers ? draft.weatherLon : null,
   );
 }
+
+/// How far apart a fetched forecast's points are (Open-Meteo's hourly
+/// data, `WeatherClient`).
+const Duration _forecastStep = Duration(hours: 1);
 
 class _BriefScreenState extends ConsumerState<BriefScreen> {
   /// The plan as it now stands: the rider's, until a start at another time

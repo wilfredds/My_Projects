@@ -24,7 +24,8 @@ overview; `supabase/README.md` has the database rules.
 - Permission prompts belong to the pre-ride check
   (`features/planner/ride_check_screen.dart`), always after an explanation.
   The one other prompt is location from the planner's "Check the forecast"
-  button, whose privacy line says what is sent; it goes through
+  button, whose privacy line says what is sent and stays beside it
+  whatever note is showing; it goes through
   `askLocationForForecast` in the same file, which asks through
   `PhoneReadiness.askLocation` only while the phone still shows the prompt.
   `placeLookupProvider` (`lib/app/device.dart`), `PhoneSensors.start` and

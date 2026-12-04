@@ -1,8 +1,10 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fuelcue/app/providers.dart';
 import 'package:fuelcue/data/repository.dart';
 import 'package:fuelcue/features/planner/brief_screen.dart';
+import 'package:fuelcue/features/ride/ride_screen.dart';
 import 'package:fuelcue/ride/ride_io.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -48,6 +50,29 @@ Future<Harness> _plannerWithForecast(WidgetTester tester) async {
   await settle(tester);
   expect(find.textContaining(_loaded), findsOneWidget);
   return h;
+}
+
+const _privacy =
+    'Sends your location rounded to about 11 km, once, to ask for the '
+    'forecast. Nothing else is sent.';
+
+/// Sets the planner's start time to [time] by typing it into the picker.
+Future<void> _setStart(WidgetTester tester, TimeOfDay time) async {
+  await tester.tapOn(find.text('Start time'));
+  await tester.tap(find.byIcon(Icons.keyboard_outlined));
+  await tester.pumpAndSettle();
+  final fields = find.descendant(
+    of: find.byType(Dialog),
+    matching: find.byType(TextField),
+  );
+  await tester.enterText(
+    fields.at(0),
+    '${time.hourOfPeriod == 0 ? 12 : time.hourOfPeriod}',
+  );
+  await tester.enterText(fields.at(1), time.minute.toString().padLeft(2, '0'));
+  await tester.tap(find.text(time.period == DayPeriod.am ? 'AM' : 'PM'));
+  await tester.tap(find.text('OK'));
+  await tester.pumpAndSettle();
 }
 
 BriefScreen _brief(WidgetTester tester) =>
@@ -166,5 +191,66 @@ void main() {
     await tester.tapOn(find.widgetWithText(FilledButton, 'See my plan'));
     expect(find.byType(BriefScreen), findsOneWidget);
     expect(_brief(tester).draft.heat, isEmpty);
+  });
+
+  testWidgets('the privacy line stays beside the button after a note, so '
+      'a second location prompt is explained too', (tester) async {
+    final h = await pumpFuelCue(tester);
+    h.weatherBody = _forecast();
+    // Refused once: the phone will show the prompt again.
+    h.readiness.locationNow = LocationAccess.notAsked;
+    await tester.tapOn(find.widgetWithText(FilledButton, 'Plan a ride'));
+    expect(find.text(_privacy), findsOneWidget);
+    await tester.tapOn(find.text('Check the forecast'));
+    await settle(tester);
+    expect(h.readiness.locationAsks, 1);
+    expect(find.textContaining('could not get your location'), findsOneWidget);
+    expect(find.text(_privacy), findsOneWidget);
+
+    h.readiness.locationAfterAsking = LocationAccess.ready;
+    await tester.tapOn(find.text('Check the forecast'));
+    await settle(tester);
+    expect(h.readiness.locationAsks, 2);
+    expect(find.textContaining(_loaded), findsOneWidget);
+    expect(find.text(_privacy), findsOneWidget);
+  });
+
+  testWidgets('when Start drops the forecast, doing what the note says '
+      'brings one back that the ride keeps', (tester) async {
+    final h = await pumpFuelCue(tester);
+    h.weatherBody = _forecast();
+    await tester.tapOn(find.widgetWithText(FilledButton, 'Plan a ride'));
+    await tester.type(fieldLabelled('Distance (km)'), '60');
+    // Two hours ago: the planner reads that as tomorrow, and fetches
+    // tomorrow's forecast, which says nothing about a ride started now.
+    await _setStart(
+      tester,
+      TimeOfDay.fromDateTime(DateTime.now().subtract(const Duration(hours: 2))),
+    );
+    await tester.tapOn(find.text('Check the forecast'));
+    await settle(tester);
+    expect(find.textContaining(_loaded), findsOneWidget);
+    await tester.tapOn(find.widgetWithText(FilledButton, 'See my plan'));
+    await tester.tapOn(find.widgetWithText(FilledButton, 'Start ride'));
+    await settle(tester);
+    expect(find.byType(RideScreen), findsNothing);
+    expect(
+      find.textContaining(
+        'go back, set the start time to now, and tap Check the forecast',
+      ),
+      findsOneWidget,
+    );
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await _setStart(tester, TimeOfDay.now());
+    await tester.tapOn(find.text('Check the forecast'));
+    await settle(tester);
+    expect(find.textContaining(_loaded), findsOneWidget);
+    await tester.tapOn(find.widgetWithText(FilledButton, 'See my plan'));
+    await tester.tapOn(find.widgetWithText(FilledButton, 'Start ride'));
+    await settle(tester);
+    expect(find.byType(RideScreen), findsOneWidget);
+    expect(h.container.read(rideSessionProvider)!.setup.heat, isNotEmpty);
   });
 }

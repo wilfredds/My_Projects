@@ -114,7 +114,7 @@
   "briefTitle": "Bago umalis",
   "briefHeatUpTo": "Heat index hanggang {c}°C",
   "briefHeatAssumed": "Walang forecast. Pinlano bilang karaniwang mainit na araw, mga 30°C.",
-  "briefHeatMoved": "Iba ang oras ng simula mo sa plano, at hindi na sakop ng forecast ang ride mula ngayon, kaya tinanggal ito ng FuelCue. Bumalik para i-check ulit ang forecast, o magsimula nang wala ito.",
+  "briefHeatMoved": "Iba ang oras ng simula mo sa plano, at hindi na sakop ng forecast ang ride mula ngayon, kaya tinanggal ito ng FuelCue. Para sa bagong forecast, bumalik, gawing ngayon ang Oras ng simula, at i-tap ang Tingnan ang forecast. O magsimula nang wala ito.",
   "briefEatTitle": "Kain",
   "briefEatPerHour": "{g} g na carbs kada oras",
   "briefEatRhythm": "{g} g kada {min} minuto. Unang kagat sa minuto {min}.",
