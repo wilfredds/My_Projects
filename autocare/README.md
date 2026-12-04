@@ -42,8 +42,9 @@ at another talyer or car-care shop.
 | **Singilin** (To Collect) | everyone | Customers who still owe money, oldest debt first, with Call / Text and **Tumanggap ng bayad** (receive a payment) on each job. |
 | **Customers / Vehicles** | everyone | Add and edit people and their vehicles; see a customer's full history. |
 | **Services** | admin edits, staff views | The catalog of repeatable services, their usual prices, and how often each one comes back. |
-| **Reports** | admin | Daily and monthly income, most-used spare parts, top customers, CSV/JSON backup. |
-| **Pagsasara ng araw** (Daily closing) | admin | One day's money on one sheet: the total, the **cash that should be in the drawer**, GCash, who received what, and every payment in order. Prints on one page. |
+| **Reports** | admin | Daily and monthly income, expenses and what was left, most-used spare parts, top customers, CSV/JSON backup. |
+| **Gastos** (Expenses) | everyone records; admin sees all | Money that left the shop — parts, supplies, wages, bills — in three taps. Staff see only what they recorded today. |
+| **Pagsasara ng araw** (Daily closing) | admin | One day's money on one sheet: the total, the **cash that should be in the drawer** (cash received less cash expenses), GCash, who received what, the day's expenses and every payment in order. An ordinary day prints on one A4 page. |
 | **Users** | admin | Create staff accounts, turn them on and off, change passwords, unlock accounts. |
 | **Settings** | admin | The shop's logo and colour, the details and TIN printed on receipts, and your own language. |
 | **Activity Log** | admin | Every login and every change anyone made. |
@@ -51,7 +52,8 @@ at another talyer or car-care shop.
 ### Not built in v1 (by design)
 
 Public customer sign-up, online payments, sending SMS or email from the server,
-inventory stock levels and multi-branch support are **not** implemented.
+inventory stock levels, payroll and multi-branch support are **not**
+implemented. (Gastos records that wages were paid; it does not compute them.)
 (Reminders are texted from the shop's own phone — see
 [Service reminders](#service-reminders-babalikan).) The database schema leaves room
 for all of them — see the notes at the top of `prisma/schema.prisma`.
@@ -383,6 +385,11 @@ and `tests/payments-db.test.ts` checks it after every kind of write.
 - **"Today" is the shop's day** (`SHOP_TIMEZONE`, default Asia/Manila), for
   the dashboard and the reports' default range. A server in UTC would
   otherwise still be on yesterday until 8 a.m.
+- **A new job is dated the shop's day.** The wizard is handed `shopToday()`
+  by the server (`emptyDraft(today)`); it used to read the device's clock, so
+  a phone or browser on another timezone dated the job a day off for part of
+  every day. `e2e/11-shop-day.spec.ts` records a job from a browser that is on
+  a different calendar date and checks the job's date.
 - **Times of day are the shop's too.** `formatDateTime` and `formatTime` in
   `lib/utils.ts` always format in `SHOP_TIMEZONE`. The server runs in UTC, so
   without it every time on a job, a payment or the activity log read eight
@@ -395,9 +402,27 @@ and `tests/payments-db.test.ts` checks it after every kind of write.
   what the drawer should hold from the day's takings. "Old debts collected"
   goes by the job's date, not the payment's kind, so a balance settled later
   the same afternoon is not called an old debt. Corrections are netted in.
-  Its total is, by construction, the same figure as "Pera ngayong araw". It
-  shows what was *recorded*; it does not know about change given, a starting
-  float, or cash paid out of the drawer.
+  Its total is, by construction, the same figure as "Pera ngayong araw". The
+  drawer line is cash received less the day's cash expenses (see Gastos,
+  below). It shows what was *recorded*; it does not know about a starting
+  float or change left in the drawer.
+- **Gastos — money that left the shop** (`/expenses`, `lib/expenses.ts`). A
+  `ShopExpense` row is one outgoing on a shop calendar day: an amount, one of
+  six kinds, and where the money came from (`CASH` means out of the drawer).
+  It has nothing to do with `Job.expenses`, an extra charge billed to a
+  customer, and it never touches a job's totals. Three things read it: the
+  Gastos page, the daily closing (cash expenses come off the drawer) and the
+  reports (all expenses come off income: "Natira").
+  - *Who sees what.* Everyone can record one. The owner sees every expense of
+    any day; staff see only what they themselves recorded today — wages are
+    in there.
+  - *Which day.* Today, unless the owner moves the page to an earlier day;
+    never a future one (`resolveExpenseDay`).
+  - *Removing.* A soft delete, asked first and undoable from the toast. The
+    owner can remove anything; staff only their own, on the day it is for
+    (`canRemoveExpense`, decided from the database row, not the page).
+  - The database itself refuses an amount of zero or less (a CHECK
+    constraint), and removed rows are left out of every total.
 - **A later payment can never exceed what is owed**, and two people taking the
   same payment at once cannot both succeed: `receivePayment` in
   `lib/payments.ts` locks the job's row (`SELECT … FOR UPDATE`) and recomputes
@@ -604,11 +629,13 @@ npm run build && npm run test:e2e   # the whole app in a real browser
 | `tests/collections.test.ts` (5) | Singilin's grouping (per customer, oldest first, centavo sums), days waiting, income by month |
 | `tests/app-install.test.ts` (4) | the home-screen name, the icon version, the manifest, and which icon files exist |
 | `tests/closing.test.ts` (7) | the day's closing sums: cash kept apart from GCash, centavos, who received it (by account, not name), corrections netted, old debt by the job's date |
+| `tests/expenses.test.ts` (7) | Gastos: the sums (cash apart, by kind, centavos), who may remove what, which day it is recorded for, what the form may send |
+| `tests/expenses-db.test.ts` (10) | Gastos against a real database: what staff are shown, removal and undo, two removals at once, the CHECK on the amount, the drawer after cash expenses |
 | `tests/payments-db.test.ts` (9) | the payment ledger: new job, edits, later payments, never more than owed, two at once, Trash, income by day, the day's closing |
 
 ### End-to-end tests
 
-`e2e/` holds 42 Playwright tests that use the built app the way the shop does
+`e2e/` holds 48 Playwright tests that use the built app the way the shop does
 — on a phone-sized screen in Filipino, plus a desktop pass — and fail on any
 browser error or blocked script. They cover logging in, lockout and logout; a
 job recorded through every wizard step, its receipt, PDF, edit, partial
@@ -622,7 +649,10 @@ installing to a phone — the manifest and icons, Chromium's own installability
 check, and that two shops' installs are two different apps; and the daily
 closing — money taken by GCash and cash landing in the right lines at the
 shop's time of day, moving between days, the printed sheet, and staff turned
-away.
+away; and Gastos — an expense recorded, coming off the drawer in the closing
+and off income in the reports, removed and brought back, recorded for an
+earlier day, and staff seeing only their own; and a job recorded on a device
+set to another timezone still being dated the shop's day.
 
 `npm run test:e2e` first runs `e2e/prepare.ts`, which adds its own test
 accounts to the database in `.env` and creates a second, empty database
@@ -700,6 +730,7 @@ app/
     jobs/                list, new (wizard), [id] detail, edit, print
     reminders/           Babalikan — cars due back, with Call / Text / Done
     collect/             Singilin — who still owes, Call / Text, receive a payment
+    expenses/            Gastos — money that left the shop
     reports/day/         Pagsasara ng araw — one day's money, to count the drawer against
     trash/               deleted jobs — restore or erase (admin only)
     account/             change your own password
@@ -727,6 +758,7 @@ lib/
   reminders.ts           next-visit rules (pure); reminder-queries.ts — the Babalikan list
   odometer.ts            last recorded reading per car
   payments.ts            the payment ledger; income by the day money arrived; the day's closing
+  expenses.ts            Gastos — the shop's own spending, its sums and who may remove what
   collections.ts         Singilin — owed jobs grouped by customer
   app-install.ts         the manifest, the short name and the icon version
   audit.ts  prisma.ts  settings.ts  jobs.ts  password.ts  rate-limit.ts

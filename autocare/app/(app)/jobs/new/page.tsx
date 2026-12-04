@@ -4,6 +4,7 @@ import { requirePageUser } from '@/lib/session';
 import { notDeleted } from '@/lib/jobs';
 import { decimalToNumber } from '@/lib/utils';
 import { lastOdometerByVehicle } from '@/lib/odometer';
+import { shopToday } from '@/lib/reminders';
 import { JobWizard } from '@/components/wizard/job-wizard';
 import { nextKey, type JobDraft } from '@/components/wizard/wizard-types';
 
@@ -109,6 +110,7 @@ export default async function NewJobPage({
         }))}
         mechanics={mechanics}
         initialDraft={initialDraft}
+        today={shopToday()}
       />
     </div>
   );

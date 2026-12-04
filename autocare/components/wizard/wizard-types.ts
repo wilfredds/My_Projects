@@ -73,14 +73,17 @@ export interface JobDraft {
   keptVisit?: NextVisit;
 }
 
-export function emptyDraft(): JobDraft {
-  const today = new Date();
-  const offset = today.getTimezoneOffset() * 60_000;
+/**
+ * A blank job, dated `today` — the shop's calendar day ("YYYY-MM-DD"), handed
+ * down from the server. Not the device's date: a phone or a browser set to
+ * another timezone would date the job a day off for part of every day.
+ */
+export function emptyDraft(today: string): JobDraft {
   return {
     customerId: null,
     vehicleId: null,
     mechanicId: null,
-    date: new Date(today.getTime() - offset).toISOString().slice(0, 10),
+    date: today,
     services: [],
     parts: [],
     laborCharge: '',

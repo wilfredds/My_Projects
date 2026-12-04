@@ -55,7 +55,8 @@
     "trash": "Papelera",
     "account": "Mi cuenta",
     "reminders": "Recordatorios",
-    "collect": "Por cobrar"
+    "collect": "Por cobrar",
+    "expenses": "Gastos"
   },
   "login": {
     "title": "Iniciar sesión",
@@ -90,7 +91,8 @@
     "monthlyChart": "Dinero por mes",
     "jobsCount": "{count, plural, =0 {ningún trabajo} one {# trabajo} other {# trabajos}}",
     "reminders": "Recordatorios",
-    "remindersHint": "{due, plural, =0 {Próximos} one {# pendiente ahora} other {# pendientes ahora}}"
+    "remindersHint": "{due, plural, =0 {Próximos} one {# pendiente ahora} other {# pendientes ahora}}",
+    "todayExpenses": "Gastado hoy"
   },
   "job": {
     "job": "Trabajo",
@@ -320,7 +322,10 @@
     "export": "Descargar una copia",
     "exportCsv": "Descargar CSV",
     "exportJson": "Descargar JSON",
-    "exportHint": "Guarda una copia de todos sus registros en su dispositivo."
+    "exportHint": "Guarda una copia de todos sus registros en su dispositivo.",
+    "totalExpenses": "Gastos",
+    "netIncome": "Lo que quedó (recibido menos gastos)",
+    "expensesByCategory": "En qué se gastó"
   },
   "users": {
     "title": "Usuarios",
@@ -434,7 +439,10 @@
     "action_SHOP_SETUP": "Se configuró el taller",
     "action_CLOSE_REMINDER": "Marcó un recordatorio como hecho",
     "action_REOPEN_REMINDER": "Reabrió un recordatorio",
-    "action_RECEIVE_PAYMENT": "Recibió un pago"
+    "action_RECEIVE_PAYMENT": "Recibió un pago",
+    "action_CREATE_EXPENSE": "Registró un gasto",
+    "action_DELETE_EXPENSE": "Eliminó un gasto",
+    "action_RESTORE_EXPENSE": "Restauró un gasto"
   },
   "receipt": {
     "title": "Recibo",
@@ -665,6 +673,55 @@
     "printedOn": "Impreso el",
     "countedBy": "Contado por",
     "openFromReports": "Cierre del día",
-    "openFromHome": "¿De dónde vino el dinero de hoy?"
+    "openFromHome": "¿De dónde vino el dinero de hoy?",
+    "drawerTitle": "Caja",
+    "cashReceived": "Efectivo recibido",
+    "cashOut": "Efectivo que salió (gastos)",
+    "expensesTitle": "Gastos de este día",
+    "expensesTotal": "Total de gastos",
+    "leftOver": "Lo que quedó del día",
+    "addExpense": "Registrar un gasto",
+    "drawerShort": "Este día salió más efectivo del que entró."
+  },
+  "expenses": {
+    "title": "Gastos",
+    "subtitle": "Dinero que salió del taller: repuestos, suministros, sueldos, recibos. Para ver cuánto quedó de verdad.",
+    "formTitle": "Registrar un gasto",
+    "amount": "¿Cuánto se gastó?",
+    "category": "¿En qué?",
+    "category_PARTS": "Repuestos",
+    "category_SUPPLIES": "Suministros",
+    "category_SALARY": "Sueldos y adelantos",
+    "category_UTILITIES": "Luz y agua",
+    "category_RENT": "Alquiler",
+    "category_OTHER": "Otro",
+    "method": "¿De dónde salió el dinero?",
+    "method_CASH": "Efectivo de la caja",
+    "method_GCASH": "GCash",
+    "method_OTHER": "Otro",
+    "note": "¿Qué es?",
+    "notePlaceholder": "p. ej. filtro de aceite para el Vios",
+    "save": "Guardar el gasto",
+    "saved": "Gasto registrado.",
+    "removed": "Gasto eliminado.",
+    "restored": "Gasto restaurado.",
+    "undo": "Deshacer",
+    "removeFor": "Eliminar el gasto de {amount} — {what}",
+    "removeTitle": "¿Eliminar este gasto?",
+    "removeBody": "{amount} — {what}. Ya no se contará en los totales.",
+    "removeConfirm": "Sí, eliminarlo",
+    "removeCancel": "No, conservarlo",
+    "dayTotal": "Total gastado este día",
+    "fromDrawer": "De la caja (efectivo)",
+    "monthTotal": "Gastado este mes",
+    "count": "{count, plural, =0 {sin gastos} one {# gasto} other {# gastos}}",
+    "listTitle": "Gastos de este día",
+    "myListTitle": "Lo que usted registró hoy",
+    "empty": "Aún no hay gastos registrados este día.",
+    "myEmpty": "Hoy no ha registrado ningún gasto.",
+    "staffNote": "Solo ve lo que usted registró hoy. Si un gasto anterior está mal, avise al dueño.",
+    "unknownRecorder": "Desconocido",
+    "seeClosing": "Ver el cierre del día",
+    "recordingFor": "Se registrará para el {date}, no para hoy."
   }
 }

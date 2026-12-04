@@ -27,6 +27,7 @@ export const AUTHENTICATED_PREFIXES = [
   '/jobs',
   '/reminders',
   '/collect',
+  '/expenses',
   '/customers',
   '/vehicles',
   '/services',
@@ -87,6 +88,14 @@ export const can = {
   restoreJobs: (role?: AppRole) => role === 'ADMIN',
   purgeJobs: (role?: AppRole) => role === 'ADMIN',
   manageCustomers: (role?: AppRole) => role === 'ADMIN' || role === 'STAFF',
+  /**
+   * Anyone who works the shop can record money going out — staff buy parts
+   * from the drawer too. Seeing every expense (wages included) and any day
+   * but today is the owner's; staff see only what they recorded today. Who may
+   * remove one is decided per expense: lib/expenses.ts `canRemoveExpense`.
+   */
+  recordExpenses: (role?: AppRole) => role === 'ADMIN' || role === 'STAFF',
+  viewAllExpenses: (role?: AppRole) => role === 'ADMIN',
   /** Removing a customer or vehicle outright is an owner-level decision. */
   deleteCustomers: (role?: AppRole) => role === 'ADMIN',
 } as const;
@@ -104,6 +113,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: '/jobs', labelKey: 'jobs', icon: 'clipboard' },
   { href: '/reminders', labelKey: 'reminders', icon: 'bell' },
   { href: '/collect', labelKey: 'collect', icon: 'wallet' },
+  { href: '/expenses', labelKey: 'expenses', icon: 'receipt' },
   { href: '/customers', labelKey: 'customers', icon: 'users' },
   { href: '/vehicles', labelKey: 'vehicles', icon: 'car' },
   { href: '/services', labelKey: 'services', icon: 'wrench' },

@@ -124,10 +124,15 @@ Vercel → the shop's project → **Settings → Domains**.
   money comes in. Money collected later counts as that day's income.
 - **Pagsasara ng araw (daily closing).** *Home → Saan galing ang pera ngayong
   araw?* shows one day's money on one printable page: the total, the cash that
-  should be in the drawer, GCash, and who received what. It counts the
-  payments recorded in AutoCare — not the morning's float or cash taken out
-  for parts. All times are shown on the shop's clock (`SHOP_TIMEZONE`,
-  Asia/Manila unless set otherwise).
+  should be in the drawer, GCash, and who received what. The drawer figure
+  is cash received less cash expenses recorded that day; it does not know
+  about the morning's float. All times are shown on the shop's clock
+  (`SHOP_TIMEZONE`, Asia/Manila unless set otherwise).
+- **Gastos (expenses).** *Menu → Gastos* records money going out — parts,
+  supplies, wages, electricity, rent — in three taps. Reports then show what
+  was left after expenses, not only what came in. Staff can record an expense
+  but see only their own of that day; totals and wages are the owner's. It is
+  a record of spending, not payroll or bookkeeping for the BIR.
 - **Languages.** Filipino, English, Español, 日本語, 한국어 and 中文, chosen per
   person.
 - **Phones.** It is a website, so there is no app store. **Aking Account →

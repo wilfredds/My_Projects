@@ -14,11 +14,11 @@ Tailwind · Radix/shadcn · next-intl · Zod · react-hook-form
 ```bash
 npm run lint        # next lint
 npm run typecheck   # tsc --noEmit
-npm test            # money maths, branding, reminders, collections, app install, daily closing — no database
-npm run test:db     # integrity, security, access control, setup, reminders, payments — needs PostgreSQL
+npm test            # money maths, branding, reminders, collections, app install, daily closing, expenses — no database
+npm run test:db     # integrity, security, access control, setup, reminders, payments, expenses — needs PostgreSQL
 npm run test:all    # both
 npm run build       # prisma generate && next build
-npm run test:e2e    # 42 Playwright tests against the built app — run build first
+npm run test:e2e    # 48 Playwright tests against the built app — run build first
 npm run dev
 node scripts/check-contrast.mjs   # WCAG AA for every colour pairing × 4 accents
 ```
@@ -93,7 +93,18 @@ installing. The hook copies `.env.example` if it is missing.
 - **The daily closing reads the ledger, nothing else.** `/reports/day` is
   `dayClosing` + the pure `summarizePayments` (`lib/payments.ts`), so its
   total always equals "Pera ngayong araw". Receivers are grouped by account
-  id, never by name. Owner only.
+  id, never by name. The page adds the day's expenses beside it: the drawer
+  line is cash received less cash expenses. Owner only.
+- **Gastos is the shop's own spending** (`ShopExpense`, `lib/expenses.ts`,
+  `/expenses`) — not `Job.expenses`, which is a charge billed to a customer.
+  It never touches a job. Cash expenses come off the drawer in the closing;
+  all of them come off income in the reports. Staff see only what they
+  recorded today (wages are in that table) — keep the `recordedById` filter
+  on the page. Deletes are soft, and who may remove one is decided from the
+  database row (`canRemoveExpense`), never from the page.
+- **A new job is dated the shop's day, from the server.** `JobWizard` takes
+  `today` (`shopToday()`) as a prop; never go back to `new Date()` in the
+  browser for it. `e2e/11-shop-day.spec.ts` fails if you do.
 - **Moments are shown on the shop's clock.** `formatDateTime` / `formatTime`
   (`lib/utils.ts`) pass `SHOP_TIMEZONE`; the servers run in UTC. Never format
   a timestamp without it — and never give `formatDate` (calendar dates) one.

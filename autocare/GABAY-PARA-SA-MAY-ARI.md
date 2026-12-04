@@ -255,26 +255,68 @@ ito: **Pagsasara ng araw**.) Para lang po ito sa may-ari.
 Makikita po ninyo sa isang pahina:
 
 - **Kabuuang natanggap** — lahat ng perang pumasok sa araw na iyon;
-- **Cash — dapat nasa kaha** — ito po ang bibilangin ninyo sa kaha;
+- **Kaha** — **Cash na natanggap**, bawas ang **Cash na lumabas (gastos)**,
+  kaya lalabas ang **Cash — dapat nasa kaha**. Ito po ang bibilangin ninyo
+  sa kaha;
 - **GCash** — ito naman po ang titingnan sa GCash ninyo;
+- **Gastos sa araw na ito** — ang bawat gastos na naitala, at ang **Natira
+  sa araw na ito** (natanggap bawas gastos);
 - **Sino ang tumanggap** — magkano ang tinanggap ng bawat isa, at magkano
   doon ang cash;
 - **Bawat bayad** — isa-isa, may oras, pangalan ng customer at plaka.
 
-Kung gusto ninyong itabi sa papel, pindutin ang **I-print** — isang pahina
-lang po, may linya sa baba para pirmahan ng nagbilang.
+Kung gusto ninyong itabi sa papel, pindutin ang **I-print** — karaniwan po ay
+isang pahina lang (dalawa kung marami ang bayad sa araw na iyon), may linya
+sa baba para pirmahan ng nagbilang.
 
 Para makita ang ibang araw: **Nakaraang araw**, o piliin sa **Pumili ng
 araw**.
 
-> **Tandaan po:** ang nakasulat dito ay ang mga bayad na **naitala** sa
-> sistema. Kung may sukli pa kayong nasa kaha mula kaninang umaga, o may
-> kinuha kayong pambili ng piyesa, hindi po iyon alam ng sistema — idagdag o
-> ibawas po ninyo sa bilang.
+> **Tandaan po:** ang nakasulat dito ay ang mga bayad at gastos na
+> **naitala** sa sistema. Kung may kinuha kayong pera sa kaha, **itala po
+> ninyo sa Gastos** (basahin ang 6-D) para tumugma ang bilang. Ang sukli o
+> baryang nasa kaha na mula kaninang umaga ay hindi po alam ng sistema —
+> idagdag po ninyo iyon sa bilang.
 
 ---
 
-## 6-C. Ilagay ang AutoCare sa Home screen ng cellphone
+## 6-D. Gastos — perang lumabas sa shop
+
+Hindi po lahat ng pumasok na pera ay kita. Kung ₱8,000 ang natanggap pero
+₱3,500 ang ibinili ng piyesa, ₱4,500 lang po ang natira. Kaya itala po ang
+bawat gastos.
+
+Sa gilid (sa cellphone, nasa **Menu**), pindutin ang **Gastos**. Tatlong
+tanong lang po:
+
+1. **Magkano ang ginastos?** — i-type ang halaga.
+2. **Para saan?** — pindutin ang isa: **Piyesa**, **Gamit at supplies**,
+   **Sweldo at bale**, **Kuryente at tubig**, **Upa**, o **Iba pa**.
+3. **Saan kinuha ang pera?** — naka-pili na po ang **Cash sa kaha**. Kung
+   GCash ang ginamit, pindutin ang **GCash**.
+
+Kung gusto ninyo, isulat sa **Ano ito?** kung ano ang binili (hal. "oil
+filter para sa Vios"). Tapos pindutin ang **I-save ang gastos**.
+
+Sa ibaba, makikita po ninyo ang **Kabuuang gastos sa araw na ito**, kung
+magkano doon ang **galing sa kaha**, at ang **gastos ngayong buwan**.
+
+- **May mali?** Pindutin ang **Burahin** sa gastos na iyon, tapos **Oo,
+  burahin na**. Kung napindot ninyo nang mali, pindutin agad ang **Ibalik**
+  sa lumabas na mensahe.
+- **Nakalimutan ninyong itala kahapon?** Pindutin ang **Nakaraang araw**,
+  tapos itala. Sasabihin po ng form na para sa araw na iyon ang itatala.
+- Sa **Mga Ulat**, makikita ang **Gastos** at ang **Natira (natanggap bawas
+  gastos)** sa mga petsang pinili ninyo, at kung **saan napunta ang gastos**.
+
+> Ang mga katulong (staff) ay puwede ring magtala ng gastos — halimbawa kung
+> sila ang bumili ng piyesa. Pero ang makikita lang nila ay **ang itinala
+> nila ngayong araw**. Hindi po nila makikita ang sweldo, ang kabuuan, o ang
+> ibang araw.
+
+---
+
+## 6-E. Ilagay ang AutoCare sa Home screen ng cellphone
 
 Para hindi na po hanapin sa browser tuwing bubuksan — magkakaroon ng **sariling
 icon** ang shop sa cellphone, parang app. Isang beses lang po itong gagawin sa
@@ -316,8 +358,9 @@ kung dayuhan ang gumagamit.
 | **Talaan ng Ginawa** | Makikita ninyo ang lahat ng nangyari — sino ang nag-log in at sino ang nagbago ng ano. |
 | **Basurahan** | Nandito po ang mga trabahong nabura. **Puwede pong ibalik.** Basahin ang bilang 8-A sa ibaba. |
 
-Ang mga katulong (staff) po ay puwede lang magtala ng trabaho at magdagdag ng
-customer. **Hindi po nila makikita ang kita, ang settings, o ang talaan.**
+Ang mga katulong (staff) po ay puwede lang magtala ng trabaho, magdagdag ng
+customer, at magtala ng gastos. **Hindi po nila makikita ang kita, ang
+kabuuang gastos, ang settings, o ang talaan.**
 **Hindi rin po sila puwedeng magbura ng trabaho** — kayo lang po.
 
 ---
@@ -384,7 +427,8 @@ Sa **Mga Setting**, sa itaas po, ang **Itsura ng inyong shop**:
 | Naka-lock ang account | Maghintay ng 15 minuto, o patulong kay Francis. |
 | Gusto palitan ang password | **Aking Account** → ilagay ang luma at ang bago → **I-save**. |
 | Bumalik ang customer para bayaran ang utang | **Singilin** → hanapin siya → **Tumanggap ng bayad** → **I-save ang bayad**. |
-| Hindi tugma ang kaha sa dulo ng araw | **Home** → **Saan galing ang pera ngayong araw?** → tingnan ang **Bawat bayad**: baka may bayad na nai-save bilang Cash pero GCash pala, o may hindi pa naitala. |
+| Bumili ng piyesa o nagbayad ng kuryente | **Gastos** → i-type ang halaga → piliin kung para saan → **I-save ang gastos**. |
+| Hindi tugma ang kaha sa dulo ng araw | **Home** → **Saan galing ang pera ngayong araw?** → tingnan ang **Bawat bayad** at ang **Gastos sa araw na ito**: baka may bayad na nai-save bilang Cash pero GCash pala, o may gastos na hindi pa naitala. |
 | Mali ang naitala sa trabaho | Buksan ang trabaho → **Baguhin** → ayusin → **I-save**. |
 | Gusto burahin ang trabaho | Buksan ang trabaho → sa pinakababa, **Burahin** → **Oo, burahin na**. Mapupunta po ito sa **Basurahan**. |
 | **Nabura ko po ang mali!** | **Basurahan** → hanapin → **Ibalik**. Babalik pong buo. Huwag mag-alala. |

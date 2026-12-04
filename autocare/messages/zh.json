@@ -55,7 +55,8 @@
     "trash": "回收站",
     "account": "我的账户",
     "reminders": "回访",
-    "collect": "待收款"
+    "collect": "待收款",
+    "expenses": "支出"
   },
   "login": {
     "title": "登录",
@@ -90,7 +91,8 @@
     "monthlyChart": "每月收入",
     "jobsCount": "{count, plural, other {# 单}}",
     "reminders": "回访",
-    "remindersHint": "{due, plural, =0 {即将到期} other {# 辆已到期}}"
+    "remindersHint": "{due, plural, =0 {即将到期} other {# 辆已到期}}",
+    "todayExpenses": "今天的支出"
   },
   "job": {
     "job": "工单",
@@ -320,7 +322,10 @@
     "export": "下载备份",
     "exportCsv": "下载 CSV",
     "exportJson": "下载 JSON",
-    "exportHint": "把所有记录的副本存到您的设备上。"
+    "exportHint": "把所有记录的副本存到您的设备上。",
+    "totalExpenses": "支出",
+    "netIncome": "结余（收款减支出）",
+    "expensesByCategory": "钱花在哪里"
   },
   "users": {
     "title": "用户",
@@ -434,7 +439,10 @@
     "action_SHOP_SETUP": "设置店铺",
     "action_CLOSE_REMINDER": "完成回访提醒",
     "action_REOPEN_REMINDER": "重新打开回访提醒",
-    "action_RECEIVE_PAYMENT": "收款"
+    "action_RECEIVE_PAYMENT": "收款",
+    "action_CREATE_EXPENSE": "记录了支出",
+    "action_DELETE_EXPENSE": "删除了支出",
+    "action_RESTORE_EXPENSE": "恢复了支出"
   },
   "receipt": {
     "title": "收据",
@@ -665,6 +673,55 @@
     "printedOn": "打印时间",
     "countedBy": "清点人",
     "openFromReports": "每日结账",
-    "openFromHome": "今天的钱从哪里来？"
+    "openFromHome": "今天的钱从哪里来？",
+    "drawerTitle": "钱箱",
+    "cashReceived": "收到的现金",
+    "cashOut": "付出的现金（支出）",
+    "expensesTitle": "当天的支出",
+    "expensesTotal": "支出合计",
+    "leftOver": "当天结余",
+    "addExpense": "记录支出",
+    "drawerShort": "这一天付出的现金比收到的多。"
+  },
+  "expenses": {
+    "title": "支出",
+    "subtitle": "从店里花出去的钱：配件、耗材、工资、水电。这样才能看到真正剩下多少。",
+    "formTitle": "记录支出",
+    "amount": "花了多少？",
+    "category": "用在哪里？",
+    "category_PARTS": "配件",
+    "category_SUPPLIES": "耗材用品",
+    "category_SALARY": "工资和预支",
+    "category_UTILITIES": "水电费",
+    "category_RENT": "房租",
+    "category_OTHER": "其他",
+    "method": "钱是从哪里拿的？",
+    "method_CASH": "钱箱里的现金",
+    "method_GCASH": "GCash",
+    "method_OTHER": "其他",
+    "note": "是什么？",
+    "notePlaceholder": "例如：Vios 的机油滤清器",
+    "save": "保存支出",
+    "saved": "支出已记录。",
+    "removed": "支出已删除。",
+    "restored": "支出已恢复。",
+    "undo": "撤销",
+    "removeFor": "删除 {amount} 的支出 — {what}",
+    "removeTitle": "删除这笔支出？",
+    "removeBody": "{amount} — {what}。它将不再计入合计。",
+    "removeConfirm": "是，删除",
+    "removeCancel": "不，保留",
+    "dayTotal": "当天支出合计",
+    "fromDrawer": "来自钱箱（现金）",
+    "monthTotal": "本月支出",
+    "count": "{count, plural, =0 {没有支出} other {# 笔}}",
+    "listTitle": "当天的支出",
+    "myListTitle": "你今天记录的支出",
+    "empty": "这一天还没有记录支出。",
+    "myEmpty": "你今天还没有记录支出。",
+    "staffNote": "这里只显示你今天记录的支出。如果以前的支出有误，请告诉店主。",
+    "unknownRecorder": "未知",
+    "seeClosing": "查看每日结账",
+    "recordingFor": "这笔支出将记在 {date}，不是今天。"
   }
 }

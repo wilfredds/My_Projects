@@ -55,7 +55,8 @@
     "trash": "Trash",
     "account": "My Account",
     "reminders": "Due Back",
-    "collect": "To Collect"
+    "collect": "To Collect",
+    "expenses": "Expenses"
   },
   "login": {
     "title": "Log in",
@@ -90,7 +91,8 @@
     "monthlyChart": "Money each month",
     "jobsCount": "{count, plural, =0 {no jobs} one {# job} other {# jobs}}",
     "reminders": "Due back",
-    "remindersHint": "{due, plural, =0 {Coming up soon} other {# due now}}"
+    "remindersHint": "{due, plural, =0 {Coming up soon} other {# due now}}",
+    "todayExpenses": "Spent today"
   },
   "job": {
     "job": "Job",
@@ -320,7 +322,10 @@
     "export": "Download a backup",
     "exportCsv": "Download CSV",
     "exportJson": "Download JSON",
-    "exportHint": "Saves a copy of all your records to your device."
+    "exportHint": "Saves a copy of all your records to your device.",
+    "totalExpenses": "Expenses",
+    "netIncome": "Left over (received less expenses)",
+    "expensesByCategory": "Where the money went"
   },
   "users": {
     "title": "Users",
@@ -434,7 +439,10 @@
     "action_SHOP_SETUP": "Shop was set up",
     "action_CLOSE_REMINDER": "Marked a follow-up done",
     "action_REOPEN_REMINDER": "Reopened a follow-up",
-    "action_RECEIVE_PAYMENT": "Received a payment"
+    "action_RECEIVE_PAYMENT": "Received a payment",
+    "action_CREATE_EXPENSE": "Recorded an expense",
+    "action_DELETE_EXPENSE": "Removed an expense",
+    "action_RESTORE_EXPENSE": "Restored an expense"
   },
   "receipt": {
     "title": "Receipt",
@@ -665,6 +673,55 @@
     "printedOn": "Printed on",
     "countedBy": "Counted by",
     "openFromReports": "Daily closing",
-    "openFromHome": "Where did today's money come from?"
+    "openFromHome": "Where did today's money come from?",
+    "drawerTitle": "Cash drawer",
+    "cashReceived": "Cash received",
+    "cashOut": "Cash paid out (expenses)",
+    "expensesTitle": "Expenses on this day",
+    "expensesTotal": "Total expenses",
+    "leftOver": "Left over for the day",
+    "addExpense": "Record an expense",
+    "drawerShort": "More cash went out than came in on this day."
+  },
+  "expenses": {
+    "title": "Expenses",
+    "subtitle": "Money that left the shop — parts, supplies, wages, bills. So you can see what was really left.",
+    "formTitle": "Record an expense",
+    "amount": "How much was spent?",
+    "category": "What was it for?",
+    "category_PARTS": "Parts",
+    "category_SUPPLIES": "Supplies",
+    "category_SALARY": "Wages and advances",
+    "category_UTILITIES": "Electricity and water",
+    "category_RENT": "Rent",
+    "category_OTHER": "Other",
+    "method": "Where did the money come from?",
+    "method_CASH": "Cash from the drawer",
+    "method_GCASH": "GCash",
+    "method_OTHER": "Other",
+    "note": "What is it?",
+    "notePlaceholder": "e.g. oil filter for the Vios",
+    "save": "Save the expense",
+    "saved": "Expense recorded.",
+    "removed": "Expense removed.",
+    "restored": "Expense restored.",
+    "undo": "Undo",
+    "removeFor": "Remove the expense of {amount} — {what}",
+    "removeTitle": "Remove this expense?",
+    "removeBody": "{amount} — {what}. It will no longer be counted in the totals.",
+    "removeConfirm": "Yes, remove it",
+    "removeCancel": "No, keep it",
+    "dayTotal": "Total spent on this day",
+    "fromDrawer": "From the cash drawer",
+    "monthTotal": "Spent this month",
+    "count": "{count, plural, =0 {no expenses} one {# expense} other {# expenses}}",
+    "listTitle": "Expenses on this day",
+    "myListTitle": "What you recorded today",
+    "empty": "No expenses recorded on this day yet.",
+    "myEmpty": "You have not recorded an expense today.",
+    "staffNote": "You see only what you recorded today. If an older expense is wrong, tell the owner.",
+    "unknownRecorder": "Unknown",
+    "seeClosing": "See the daily closing",
+    "recordingFor": "This will be recorded for {date}, not today."
   }
 }

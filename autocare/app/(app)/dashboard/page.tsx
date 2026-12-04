@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Card, Ledger, LedgerRow } from '@/components/ui/card';
 import { Meter } from '@/components/ui/meter';
 import { countDueReminders } from '@/lib/reminder-queries';
+import { spentBetween } from '@/lib/expenses';
 import { shopToday, ymdToDate } from '@/lib/reminders';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/misc';
@@ -49,6 +50,10 @@ export default async function DashboardPage({
 
   // Started now, awaited below, so it runs alongside the other queries.
   const remindersPending = countDueReminders(prisma, today);
+  // What went out today is the owner's figure (it includes wages).
+  const spentPending = can.viewAllExpenses(user.role)
+    ? spentBetween(prisma, today, today)
+    : Promise.resolve(0);
 
   // Money is counted on the day it arrived (the payment ledger), so a debt
   // collected today is today's money — see lib/payments.ts.
@@ -73,6 +78,7 @@ export default async function DashboardPage({
     incomeByDay(prisma, chartFrom, today),
   ]);
   const reminders = await remindersPending;
+  const spentToday = await spentPending;
 
   // Twelve months, oldest first, empty months shown as zero.
   const months = byMonth(dailyIncome);
@@ -147,6 +153,14 @@ export default async function DashboardPage({
               tone={owed > 0 ? 'owed' : 'default'}
               href={owed > 0 ? '/collect' : undefined}
             />
+            {/* Money out today — only once something has been recorded. */}
+            {spentToday > 0 ? (
+              <LedgerRow
+                label={t('todayExpenses')}
+                value={formatPeso(spentToday, tag)}
+                href="/expenses"
+              />
+            ) : null}
             {/* Customers to call back — only when there is someone to call. */}
             {reminders.total > 0 ? (
               <LedgerRow

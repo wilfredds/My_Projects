@@ -49,11 +49,8 @@ test('a change oil with the odometer read sets the next visit by itself', async 
   await page.getByRole('link', { name: t.nav.newJob }).click();
   await expect(page.getByRole('button', { name: new RegExp(plate) })).toHaveAttribute('aria-pressed', 'true');
 
-  // The wizard's job date is today on this device.
-  today = await page.evaluate(() => {
-    const d = new Date();
-    return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
-  });
+  // The wizard dates the job the shop's day (not this device's).
+  today = shopToday();
 
   await page.locator('#odometer').fill('45,210');
   await page.getByRole('button', { name: t.common.next }).click();
