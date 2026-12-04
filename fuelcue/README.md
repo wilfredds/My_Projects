@@ -17,7 +17,7 @@ automated tests, but **no part of it has run on a real phone yet**. See
 
 | Area | State |
 |---|---|
-| Coaching engine (`packages/fuel_engine`) | Done — 144 tests |
+| Coaching engine (`packages/fuel_engine`) | Done — 145 tests |
 | Local encrypted database, repository | Done |
 | Onboarding, profile, sweat test, weight log | Done |
 | Baon (food) library, 23 built-in Filipino ride foods | Done — values approximate |
@@ -83,17 +83,25 @@ settles; with the phone's "remove animations" setting on
 [BLUEPRINT] "what to pack (\"2 bottles, 3 bananas, 1 electrolyte
 sachet\")". The Pack card lists the food the rider chose in the planner, in
 the same words as the cues ("2 bananas", "one small pack of dried mango
-(30 g)"), and says what more to bring in the food they packed most of. If
-they chose nothing, the planner (`RidePlanner.plan`, from the Baon list's
-banana and suman, `Repository.suggestedFoodIds`) suggests whole portions
-that cover the plan, one kind of food up to four portions and the two taking
-turns beyond that; that suggestion is then the ride's pantry, so every eat
-cue names a food. Grams appear only when there is no food to name.
+(30 g)"). If they chose nothing, the planner (`RidePlanner.plan`, from the
+Baon list's banana and suman, `Repository.suggestedFoodIds`) suggests whole
+portions that cover the plan's eat cues, one kind of food up to four
+portions and the two taking turns beyond that. If what they chose does not
+cover the eat cues (too little food, or only drinks: the ride never offers
+a drink for an eat cue), the card says what more to bring, in the food they
+packed most of or, with only drinks, the Baon list's. Either way the food
+the brief names joins the ride's pantry and the plan is run again with it,
+so every eat cue names a food, including the ones after the rider's own
+food is gone. Grams appear only when there is no food to name, or when the
+safety cap leaves room for less than half a portion of anything packed.
 
 Cue wording counts in each food's own portion as the Baon list labels it
 (`CueText.amount`): one portion of puto is "2 small pieces of puto", not
 "one puto", and a portion that is one of the food itself ("1 medium",
-"1 piece") is just the food: "half a banana", "2 bananas".
+"1 piece") is just the food: "half a banana", "2 bananas". Filipino food
+names keep their form in English, as they do in Philippine English ("2
+suman", "3 pandesal"; the ARB key `portionNamesAsTheyAre`), and a portion
+in grams or millilitres is said as a number ("12.5 g of trail mix").
 
 ### Keeping the ride alive on Android
 
@@ -359,7 +367,7 @@ Verified by automated tests, here and in CI:
 
 - The engine: targets, the fuel tank, heat bands, caps, cue scheduling,
   snooze/skip/return, catch-up, save and restore, the packing suggestion
-  (144 tests).
+  (145 tests).
 - The app against a real in-memory database with fake hardware: onboarding,
   plan → brief → ride → cue → review → history, resume, settings, export,
   delete, Baon, sweat test, GPX import, forecast privacy, sync logic, cue
@@ -389,9 +397,11 @@ Verified by automated tests, here and in CI:
   fixed clock at 06:00 in Manila), a re-opened review showing the stored
   answers, built-in foods corrected and retired by a newer app, the
   export's and the GPX picker's cache copies deleted, and a GPX file
-  crafted to stall the parser (388 tests). Also: cue wording that
-  says each food's portion (puto, dried mango, English plurals, Tagalog),
-  the brief's packing list in food (packed, suggested, what more to bring),
+  crafted to stall the parser (408 tests). Also: cue wording that
+  says each food's portion (puto, dried mango, English plurals, Filipino
+  names left as they are, grams as a number, Tagalog), the brief's packing
+  list in food (packed, suggested, what more to bring, including when only
+  a drink is packed) with no eat cue falling back to grams,
   a measured sweat rate shown with its test, GPX climbing rounded to 10 m,
   Back on onboarding's second step, the consent step asked again after its
   text changed, the under-fueling flag and streak on the review, and the

@@ -988,6 +988,10 @@ class L10nTl extends L10n {
   String get portionSelfUnits => 'piraso, pc, katamtaman, maliit, malaki, buo';
 
   @override
+  String get portionNamesAsTheyAre =>
+      'suman, pandesal, puto, biko, turon, hopia, kamote, bibingka, kakanin, kutsinta, palitaw, maruya, ensaymada, lumpia, siopao, ginataan, champorado';
+
+  @override
   String get reviewTitle => 'Balikan ang ride';
 
   @override

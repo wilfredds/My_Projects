@@ -2,6 +2,7 @@ import 'package:fuel_engine/fuel_engine.dart';
 
 import '../data/db/database.dart';
 import '../l10n/app_localizations.dart';
+import '../ui/format.dart';
 
 /// How to say one food: the short name a cue uses and the portion the
 /// engine counts in, as the Baon list labels it ("1 medium", "2 small
@@ -12,9 +13,7 @@ final class FoodWords {
   /// The food as the rider sees it in [tagalog] or English.
   factory FoodWords.of(FoodRow food, {required bool tagalog}) => FoodWords(
     CueText.shortName(tagalog ? food.nameTl ?? food.name : food.name),
-    tagalog
-        ? food.portionLabelTl ?? food.portionLabel
-        : food.portionLabel,
+    tagalog ? food.portionLabelTl ?? food.portionLabel : food.portionLabel,
   );
 
   final String name;
@@ -56,7 +55,9 @@ final class CueText {
 
   /// A count, a number and a half, a portion label: "1 medium", "2 small
   /// pieces", "1 small pack (30 g)".
-  static final _label = RegExp(r'^(\d+(?:[.,]\d+)?)\s*([^()]*?)\s*(\([^()]*\))?$');
+  static final _label = RegExp(
+    r'^(\d+(?:[.,]\d+)?)\s*([^()]*?)\s*(\([^()]*\))?$',
+  );
 
   /// [portions] of [food], in the words a rider would use.
   ///
@@ -79,6 +80,17 @@ final class CueText {
     final units = count == null ? null : portions * count;
     String withDetail(String text, String? detail) =>
         detail != null && portions == 1 ? '$text $detail' : text;
+
+    final measure = match?[2]!.trim() ?? '';
+    if (units != null && _measures.contains(measure.toLowerCase())) {
+      // A weight or volume is said as a number, whatever the half
+      // portions make of it: "12.5 g of trail mix", never "12 and a half
+      // g".
+      return withDetail(
+        l10n.portionMany(Fmt.number(units), l10n.portionUnitOf(measure, name)),
+        match![3],
+      );
+    }
 
     if (match == null || units == null || (units * 2) % 1 != 0) {
       // A rider's own label the app cannot count in: "a handful".
@@ -144,6 +156,13 @@ final class CueText {
   /// Units of measure are written the same for any amount: "200 g".
   static const _measures = {'g', 'kg', 'mg', 'ml', 'l', 'cl', 'oz', 'lb'};
 
+  /// Food names that keep their form for any amount (from the ARB key
+  /// portionNamesAsTheyAre).
+  Set<String> get _asTheyAre => {
+    for (final word in l10n.portionNamesAsTheyAre.split(','))
+      if (word.trim().isNotEmpty) word.trim().toLowerCase(),
+  };
+
   /// English plural of a name or unit: "banana" to "bananas", "sandwich"
   /// to "sandwiches", "cup" to "cups". Tagalog nouns do not change.
   String _plural(String phrase) {
@@ -153,6 +172,9 @@ final class CueText {
     final word = phrase.substring(cut);
     final lower = word.toLowerCase();
     if (_measures.contains(lower)) return phrase;
+    // Philippine English leaves Filipino food names as they are: "2
+    // suman", not "2 sumans".
+    if (_asTheyAre.contains(lower)) return phrase;
     // Already plural ("gummy candies", "chips").
     if (lower.endsWith('s') && !lower.endsWith('ss')) return phrase;
     if (RegExp(r'[^aeiou]y$').hasMatch(lower)) {

@@ -365,22 +365,34 @@ void main() {
     await tester.type(fieldLabelled('Minutes'), '0');
     await tester.tapOn(find.text('What are you bringing?'));
     await tester.tapOn(find.byTooltip('$banana +'));
+    // Enough pandesal for the plan, so the brief adds no bananas to the
+    // pocket: there is exactly one. Half a banana is nearer a cue's 15 g
+    // than half a pandesal, so the banana would be offered if it were
+    // still there.
+    for (var i = 0; i < 10; i++) {
+      await tester.tapOn(find.byTooltip('Pandesal +'));
+    }
     await tester.tapOn(find.widgetWithText(FilledButton, 'See my plan'));
     await tester.tapOn(find.widgetWithText(FilledButton, 'Start ride'));
     final session = h.container.read(rideSessionProvider)!;
-    final bananaId = session.setup.pantry.single.id;
+    const bananaId = 'f00d0000-0000-4000-8000-000000000001';
+    expect(
+      session.setup.pantry.singleWhere((f) => f.id == bananaId).quantity,
+      1,
+    );
 
     await rideFor(tester, h, const Duration(minutes: 5));
     await tester.tapOn(find.text('I ate'));
     await tester.tapOn(find.text(banana).first);
     expect(session.state.value.view.carbsLoggedG, 23);
 
-    // The only banana is gone: the next eating cue asks for grams instead.
+    // The only banana is gone: the next eating cues offer pandesal.
     await rideFor(tester, h, const Duration(minutes: 60));
     final eats = h.output.presented.where((p) => p.cue.kind.hasEat).toList();
     expect(eats, isNotEmpty);
     for (final eat in eats) {
-      expect(eat.cue.food?.foodId, isNot(bananaId), reason: eat.sentence);
+      expect(eat.cue.food, isNotNull, reason: eat.sentence);
+      expect(eat.cue.food!.foodId, isNot(bananaId), reason: eat.sentence);
     }
     await tester.runAsync(session.settled);
   });

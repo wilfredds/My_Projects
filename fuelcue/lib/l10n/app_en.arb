@@ -690,6 +690,10 @@
   "@portionSelfUnits": {
     "description": "Not shown. Comma-separated words that, in a portion label such as '1 piece' or '1 medium', mean one of the food itself, so the cue says 'one banana' rather than 'one piece of banana'."
   },
+  "portionNamesAsTheyAre": "suman, pandesal, puto, biko, turon, hopia, kamote, bibingka, kakanin, kutsinta, palitaw, maruya, ensaymada, lumpia, siopao, ginataan, champorado",
+  "@portionNamesAsTheyAre": {
+    "description": "Not shown. Comma-separated food names (the last word of a food's name) that keep the same form for any amount, as Filipino food names do in Philippine English: '2 suman', not '2 sumans'. Other English names take a plural ('2 bananas')."
+  },
   "reviewTitle": "Ride review",
   "reviewScore": "Fueling score",
   "reviewFullyFueled": "Fully fueled",

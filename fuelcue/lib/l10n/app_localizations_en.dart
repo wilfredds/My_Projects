@@ -993,6 +993,10 @@ class L10nEn extends L10n {
   String get portionSelfUnits => 'piece, pc, medium, small, large, whole, item';
 
   @override
+  String get portionNamesAsTheyAre =>
+      'suman, pandesal, puto, biko, turon, hopia, kamote, bibingka, kakanin, kutsinta, palitaw, maruya, ensaymada, lumpia, siopao, ginataan, champorado';
+
+  @override
   String get reviewTitle => 'Ride review';
 
   @override

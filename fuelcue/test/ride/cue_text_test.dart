@@ -169,7 +169,7 @@ void main() {
       // One of the food itself: just the food, with English plurals and
       // articles right.
       expect(say(en, 'suman', '1 piece', 1), 'one suman');
-      expect(say(en, 'boiled kamote', '1 medium', 2), '2 boiled kamotes');
+      expect(say(en, 'boiled kamote', '1 medium', 2), '2 boiled kamote');
       expect(
         say(en, 'peanut butter sandwich', '1 sandwich', 2),
         '2 peanut butter sandwiches',
@@ -182,7 +182,41 @@ void main() {
         'one serving of trail mix (a handful)',
       );
       expect(say(en, 'trail mix', '100 g', 2), '200 g of trail mix');
-      expect(say(en, 'turon', '', 2), '2 turons');
+      expect(say(en, 'turon', '', 2), '2 turon');
+    });
+
+    test('Filipino food names stay as they are in English', () {
+      // Philippine English says "2 suman", not "2 sumans".
+      expect(say(en, 'suman', '1 piece', 2), '2 suman');
+      expect(say(en, 'pandesal', '1 piece', 3), '3 pandesal');
+      expect(say(en, 'turon', '1 piece', 1.5), 'one and a half turon');
+      expect(say(en, 'hopia', '1 piece', 2.5), '2 and a half hopia');
+      expect(say(en, 'puto', '', 2), '2 puto');
+      // English names still take their plural.
+      expect(say(en, 'banana', '1 medium', 2), '2 bananas');
+      expect(
+        say(en, 'boiled saba banana', '1 piece', 2),
+        '2 boiled saba bananas',
+      );
+      expect(say(en, 'apple', '1 piece', 2), '2 apples');
+    });
+
+    test('a portion in grams or millilitres is said as a number', () {
+      // The engine counts in half portions, so a rider's own "25 g" food
+      // is often asked for at 12.5 g: never "12 and a half g".
+      expect(say(en, 'trail mix', '25 g', 0.5), '12.5 g of trail mix');
+      expect(say(en, 'trail mix', '25 g', 1.5), '37.5 g of trail mix');
+      expect(say(en, 'trail mix', '25 g', 1), '25 g of trail mix');
+      expect(say(en, 'trail mix', '25 g', 2), '50 g of trail mix');
+      expect(say(en, 'honey', '15 g', 0.5), '7.5 g of honey');
+      expect(
+        say(en, 'chocolate milk', '250 mL', 0.5),
+        '125 mL of chocolate milk',
+      );
+      expect(say(tl, 'trail mix', '25 g', 0.5), '12.5 g ng trail mix');
+      expect(say(tl, 'trail mix', '25 g', 2.5), '62.5 g ng trail mix');
+      // A bar that weighs 25 g is still counted in bars.
+      expect(say(en, 'nut bar', '1 bar (25 g)', 0.5), 'half a nut bar');
     });
 
     test('in Tagalog', () {

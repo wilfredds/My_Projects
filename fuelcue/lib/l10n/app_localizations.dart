@@ -1651,6 +1651,12 @@ abstract class L10n {
   /// **'piece, pc, medium, small, large, whole, item'**
   String get portionSelfUnits;
 
+  /// Not shown. Comma-separated food names (the last word of a food's name) that keep the same form for any amount, as Filipino food names do in Philippine English: '2 suman', not '2 sumans'. Other English names take a plural ('2 bananas').
+  ///
+  /// In en, this message translates to:
+  /// **'suman, pandesal, puto, biko, turon, hopia, kamote, bibingka, kakanin, kutsinta, palitaw, maruya, ensaymada, lumpia, siopao, ginataan, champorado'**
+  String get portionNamesAsTheyAre;
+
   /// No description provided for @reviewTitle.
   ///
   /// In en, this message translates to:

@@ -165,14 +165,16 @@ final class RideBrief {
 
   /// [BLUEPRINT] "what to pack (\"2 bottles, 3 bananas, 1 electrolyte
   /// sachet\")". When the rider packed nothing, whole portions of
-  /// [PlanInput.defaultFoods] that cover the plan. They are also the ride's
+  /// [PlanInput.defaultFoods] that cover the plan's eat cues. They are also the ride's
   /// pantry, so every eat cue names one of them instead of a gram figure.
   final List<PackedFood> suggestedFood;
 
-  /// When the rider packed food but not enough: whole portions to bring as
-  /// well, of the food they packed most of (or, if they packed only
-  /// drinks, of [PlanInput.defaultFoods]). Advice only: the ride offers
-  /// what the rider said is in the pocket.
+  /// When what the rider packed does not cover the plan's eat cues (too
+  /// little food, or only drinks, which the ride never offers for an eat
+  /// cue): whole portions to bring as well, of the food they packed most of (or, if they packed only
+  /// drinks, of [PlanInput.defaultFoods]), covering every eat cue. They
+  /// are added to the ride's pantry, so the cues after the rider's own
+  /// food is gone name the food the brief said to bring, not grams.
   final List<PackedFood> moreFood;
 
   final double carriedFluidMl;
@@ -254,25 +256,36 @@ abstract final class RidePlanner {
     var run = _dryRun(asked);
     var suggested = const <PackedFood>[];
     var more = const <PackedFood>[];
-    final defaults = _solid(input.defaultFoods);
+    // The eat cues are paid for in solid food: the ride never offers a
+    // drink for one. When what was packed (nothing, only drinks, or too
+    // little) does not cover them, whole portions are added: more of the
+    // food packed most of, or the Baon foods. They join the pantry and the
+    // plan is run again, so every eat cue names a food the brief told the
+    // rider to bring instead of falling back to grams. The run changes
+    // with the pantry (half portions, not grams), so this is repeated
+    // until the extra food covers the plan it produced.
+    final own = _solid(input.packed);
+    var ownCarbs = 0.0;
+    PackedFood? favourite;
+    for (final item in own) {
+      ownCarbs += item.carbsPerPortionG * item.quantity;
+      if (favourite == null || item.quantity > favourite.quantity) {
+        favourite = item;
+      }
+    }
+    final from = favourite == null ? _solid(input.defaultFoods) : [favourite];
+    var extra = const <PackedFood>[];
+    for (var round = 0; round < _coverRounds; round++) {
+      final next = _cover(run.carbsG - ownCarbs, from);
+      if (next.isEmpty || _sameAmounts(next, extra)) break;
+      extra = next;
+      setup = asked.copyWith(pantry: _add(input.packed, extra));
+      run = _dryRun(setup);
+    }
     if (input.packed.isEmpty) {
-      // Nothing packed: the suggestion becomes the ride's pantry, and the
-      // plan is run again so the schedule speaks those foods.
-      suggested = _cover(run.carbsG, defaults);
-      if (suggested.isNotEmpty) {
-        setup = asked.copyWith(pantry: suggested);
-        run = _dryRun(setup);
-      }
-    } else if (run.carbsG > packedCarbs) {
-      final own = _solid(input.packed);
-      var favourite = own.isEmpty ? null : own.first;
-      for (final item in own) {
-        if (item.quantity > favourite!.quantity) favourite = item;
-      }
-      more = _cover(
-        run.carbsG - packedCarbs,
-        favourite == null ? defaults : [favourite],
-      );
+      suggested = extra;
+    } else {
+      more = extra;
     }
 
     final peakC =
@@ -334,6 +347,46 @@ abstract final class RidePlanner {
       earlierStartPeakC: earlier?.peakC,
       warnings: warnings,
     );
+  }
+
+  /// Enough rounds for the extra food to settle: each run with more food
+  /// in the pantry changes the next by at most a portion or so.
+  static const _coverRounds = 4;
+
+  static bool _sameAmounts(List<PackedFood> a, List<PackedFood> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i].id != b[i].id || a[i].quantity != b[i].quantity) return false;
+    }
+    return true;
+  }
+
+  /// [packed] with [extra] added: more of a food already packed raises its
+  /// quantity, a new food is added after the rest.
+  static List<PackedFood> _add(
+    List<PackedFood> packed,
+    List<PackedFood> extra,
+  ) {
+    final left = [...extra];
+    final merged = <PackedFood>[];
+    for (final item in packed) {
+      final i = left.indexWhere((e) => e.id == item.id);
+      if (i < 0) {
+        merged.add(item);
+        continue;
+      }
+      merged.add(
+        PackedFood(
+          id: item.id,
+          carbsPerPortionG: item.carbsPerPortionG,
+          sodiumPerPortionMg: item.sodiumPerPortionMg,
+          fluidPerPortionMl: item.fluidPerPortionMl,
+          quantity: item.quantity + left.removeAt(i).quantity,
+          isDrink: item.isDrink,
+        ),
+      );
+    }
+    return [...merged, ...left];
   }
 
   /// Foods that can be eaten for carbohydrate: not drinks, not empty.

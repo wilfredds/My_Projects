@@ -814,8 +814,9 @@ void main() {
       await planWithFood(tester);
       expect(find.byType(BriefScreen), findsOneWidget);
       // [BLUEPRINT] "what to pack (\"2 bottles, 3 bananas, ...\")"
-      expect(find.text('3 bananas'), findsOneWidget);
-      expect(find.text('2 sumans'), findsOneWidget);
+      expect(find.text('2 bananas'), findsOneWidget);
+      // Philippine English leaves a Filipino food's name as it is.
+      expect(find.text('2 suman'), findsOneWidget);
       expect(
         find.textContaining("this is FuelCue's suggestion"),
         findsOneWidget,
@@ -836,10 +837,33 @@ void main() {
       await planWithFood(tester, packed: {banana: 2});
       expect(find.text('2 bananas'), findsOneWidget);
       expect(
-        find.text('Not quite enough for this plan. Also bring 4 bananas.'),
+        find.text('Not quite enough for this plan. Also bring 3 bananas.'),
         findsOneWidget,
       );
       expect(find.textContaining(' g more'), findsNothing);
+      // The ride counts on the bananas the brief said to bring: once the
+      // two packed are eaten, the cues still name bananas, not grams.
+      await tester.tapOn(find.text('What the ride will tell you'));
+      expect(
+        find.textContaining(RegExp(r'about \d+ g of carbs')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('only a drink packed: the brief adds food and the cues name '
+        'it', (tester) async {
+      await pumpFuelCue(tester);
+      await planWithFood(tester, packed: {'Sports drink': 1});
+      expect(
+        find.textContaining('Not quite enough for this plan. Also bring '),
+        findsOneWidget,
+      );
+      await tester.tapOn(find.text('What the ride will tell you'));
+      expect(
+        find.textContaining(RegExp(r'about \d+ g of carbs')),
+        findsNothing,
+      );
+      expect(find.textContaining('banana'), findsWidgets);
     });
 
     testWidgets('enough packed: the brief says it covers the plan', (
@@ -863,7 +887,7 @@ void main() {
         find.widgetWithText(FilledButton, 'Tingnan ang plano ko'),
       );
       await settle(tester);
-      expect(find.text('3 saging'), findsOneWidget);
+      expect(find.text('2 saging'), findsOneWidget);
       expect(find.text('2 suman'), findsOneWidget);
     });
 

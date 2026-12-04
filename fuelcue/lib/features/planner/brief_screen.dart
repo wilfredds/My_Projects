@@ -402,10 +402,12 @@ class _BriefScreenState extends ConsumerState<BriefScreen> {
             style: Theme.of(context).textTheme.bodySmall,
           ),
         )
-      else if (brief.carbShortfallG <= 0)
-        notice(l10n.briefPackEnough, Tone.good)
+      // More food first: the eat cues are paid for in food, so a sports
+      // drink that covers the grams on paper still leaves them asking.
       else if (more.isNotEmpty)
         notice(l10n.briefPackMore(more), Tone.warn)
+      else if (brief.carbShortfallG <= 0)
+        notice(l10n.briefPackEnough, Tone.good)
       else
         notice(
           l10n.briefPackShort(
