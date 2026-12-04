@@ -146,7 +146,11 @@ required: the ride always starts, as a timer when there is no location.
 
 - **Location.** Explained first, then asked for with the phone's prompt.
   Switched off: a button to the location switch. Refused for good: a button
-  to FuelCue's page in Settings. "Approximate" only (Android 12+): the
+  to FuelCue's page in Settings. Android only says "refused for good" in the
+  prompt's answer (looking always says "not asked"), so the check remembers
+  that answer in the device setting `ride.location_refused` and offers
+  Settings straight away on later rides, until location is allowed again.
+  "Approximate" only (Android 12+): the
   "precise" prompt once, then Settings, because approximate fixes are too
   rough to measure a ride and are all dropped.
 - **Notifications** (Android 13+): asked for, then the app's notification
@@ -425,8 +429,10 @@ On a phone, check at least this before a release:
    wake lock.
 5. With music playing in an earbud, a cue ducks the music.
 6. Before the first ride, with location refused twice and notifications
-   off: the check explains both, Open Settings lands on FuelCue's page, and
-   coming back shows the change. On a phone with battery optimisation on,
+   off: the check explains both; after the second refusal (or one tap of
+   Allow once Android no longer shows the prompt) it offers Open Settings,
+   which lands on FuelCue's page, and coming back shows the change. The
+   next ride's check offers Open Settings straight away. On a phone with battery optimisation on,
    the battery button opens the optimisation list.
 7. Mid-ride, switch location off in quick settings: within about 12 s the
    ride screen says location is off; switch it back on and GPS returns.

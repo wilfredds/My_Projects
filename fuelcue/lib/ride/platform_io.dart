@@ -249,6 +249,7 @@ final class PhoneSensors implements RideSensors {
 
   LocationAccess _access = LocationAccess.unavailable;
   bool _switchedOff = false;
+  bool _lookingAgain = false;
 
   @override
   LocationAccess get access => _switchedOff ? LocationAccess.off : _access;
@@ -353,6 +354,18 @@ final class PhoneSensors implements RideSensors {
   void _onPosition(Position position) {
     // A position, even a vague one, means location is on again.
     _switchedOff = false;
+    // And whatever else was wrong (approximate only, refused) may have
+    // been put right mid-ride: look again, so a later loss of GPS is not
+    // blamed on something that no longer holds.
+    if (_access != LocationAccess.ready && !_lookingAgain) {
+      _lookingAgain = true;
+      unawaited(
+        locationAccess().then((now) {
+          if (now != LocationAccess.unavailable) _access = now;
+          _lookingAgain = false;
+        }),
+      );
+    }
     _track.add(fixOf(position), receivedAt: _clock.elapsed);
   }
 

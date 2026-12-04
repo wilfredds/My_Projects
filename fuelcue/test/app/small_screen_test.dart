@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fuel_engine/fuel_engine.dart';
 import 'package:fuelcue/app/providers.dart';
 import 'package:fuelcue/app/theme.dart';
+import 'package:fuelcue/data/repository.dart';
 import 'package:fuelcue/features/baon/baon_screen.dart';
 import 'package:fuelcue/features/onboarding/onboarding_screen.dart';
 import 'package:fuelcue/features/planner/brief_screen.dart';
@@ -164,11 +165,15 @@ void main() {
       await tester.type(fieldLabelled(l10n.planClimb), '1500');
       await tester.type(fieldLabelled(l10n.planHours), '6');
       await tester.type(fieldLabelled(l10n.planMinutes), '30');
-      // Low battery, and nothing ready on the phone: the brief's battery
-      // warning and every card of the pre-ride check are laid out.
+      // Low battery, and nothing ready on the phone (location refused for
+      // good on an earlier ride): the brief's battery warning and every
+      // card of the pre-ride check are laid out.
+      await tester.runAsync(
+        () => h.repo.setSetting(Repository.settingLocationRefused, 'on'),
+      );
       h.readiness
         ..level = 30
-        ..locationNow = LocationAccess.blocked
+        ..locationNow = LocationAccess.notAsked
         ..notifications = false
         ..battery = false;
       await tester.tapOn(find.widgetWithText(FilledButton, l10n.planSeeBrief));
@@ -182,6 +187,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(RideCheckScreen), findsOneWidget);
+      expect(find.textContaining(l10n.checkLocationBlocked), findsOneWidget);
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
       await tester.pumpAndSettle();
       await tester.tapOn(

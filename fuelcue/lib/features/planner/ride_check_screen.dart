@@ -16,11 +16,38 @@ typedef Readiness = ({
 });
 
 /// Asks the phone, without prompting, how ready it is for a ride.
-Future<Readiness> readinessOf(PhoneReadiness phone) async => (
-  location: await phone.location(),
-  notifications: await phone.notificationsAllowed(),
-  battery: await phone.batteryUnrestricted(),
-);
+///
+/// Android never says location was refused for good when the app only
+/// looks: it says "not asked" either way (geolocator_android's
+/// `checkPermissionStatus`). Only the prompt's answer says so
+/// ([rememberLocationAnswer]), and that is remembered in
+/// [Repository.settingLocationRefused] until location is allowed, so the
+/// check offers the phone's Settings instead of a prompt that never shows.
+Future<Readiness> readinessOf(PhoneReadiness phone, Repository repo) async {
+  var location = await phone.location();
+  final refused = await repo.setting(Repository.settingLocationRefused) == 'on';
+  if (refused && location.allowed) {
+    await repo.setSetting(Repository.settingLocationRefused, 'off');
+  } else if (refused && location == LocationAccess.notAsked) {
+    location = LocationAccess.blocked;
+  }
+  return (
+    location: location,
+    notifications: await phone.notificationsAllowed(),
+    battery: await phone.batteryUnrestricted(),
+  );
+}
+
+/// Keeps what the location prompt answered where [readinessOf] will find
+/// it: a refusal for good is not visible to a later look.
+Future<void> rememberLocationAnswer(
+  Repository repo,
+  LocationAccess answer,
+) async {
+  if (answer == LocationAccess.blocked) {
+    await repo.setSetting(Repository.settingLocationRefused, 'on');
+  }
+}
 
 /// Whether anything is worth showing the rider before the ride. A phone
 /// that cannot give a location at all has nothing to fix, and the battery
@@ -62,6 +89,7 @@ class _RideCheckScreenState extends ConsumerState<RideCheckScreen> {
   bool _askedNotifications = false;
 
   PhoneReadiness get _phone => ref.read(phoneReadinessProvider);
+  Repository get _repo => ref.read(repositoryProvider);
 
   @override
   void initState() {
@@ -69,9 +97,7 @@ class _RideCheckScreenState extends ConsumerState<RideCheckScreen> {
     // Back from the phone's Settings: look again.
     _lifecycle = AppLifecycleListener(onResume: _refresh);
     if (widget.showBattery) {
-      ref
-          .read(repositoryProvider)
-          .setSetting(Repository.settingBatteryPromptSeen, 'on');
+      _repo.setSetting(Repository.settingBatteryPromptSeen, 'on');
     }
   }
 
@@ -82,13 +108,15 @@ class _RideCheckScreenState extends ConsumerState<RideCheckScreen> {
   }
 
   Future<void> _refresh() async {
-    final now = await readinessOf(_phone);
+    final now = await readinessOf(_phone, _repo);
     if (mounted) setState(() => _now = now);
   }
 
   Future<void> _askLocation() async {
     _askedLocation = true;
-    await _phone.askLocation();
+    // On Android only this answer can say "refused for good"; a fresh look
+    // would say "not asked" and offer the same dead button again.
+    await rememberLocationAnswer(_repo, await _phone.askLocation());
     await _refresh();
   }
 

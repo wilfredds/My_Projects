@@ -107,7 +107,7 @@ class _BriefScreenState extends ConsumerState<BriefScreen> {
   Future<bool> _ready() async {
     final navigator = Navigator.of(context);
     final repo = ref.read(repositoryProvider);
-    final readiness = await readinessOf(ref.read(phoneReadinessProvider));
+    final readiness = await readinessOf(ref.read(phoneReadinessProvider), repo);
     final batterySeen =
         await repo.setting(Repository.settingBatteryPromptSeen) == 'on';
     if (!needsCheck(readiness, batterySeen: batterySeen)) return true;

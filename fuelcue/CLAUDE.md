@@ -24,7 +24,11 @@ overview; `supabase/README.md` has the database rules.
 - Permission prompts belong to the pre-ride check
   (`features/planner/ride_check_screen.dart`), always after an explanation.
   `PhoneSensors.start` and `PhoneOutput.prepare` only look; a prompt during
-  a ride, or when a killed ride resumes, is a bug. Never declare
+  a ride, or when a killed ride resumes, is a bug. On Android only the
+  prompt's answer can say "refused for good" (`checkPermission` says
+  `denied` either way), so the check keeps it in `ride.location_refused`;
+  `FakeReadiness` models that and never reports `blocked` from a look.
+  Never declare
   `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`: the check opens the phone's own
   battery-optimisation list instead (README, "Before a ride").
 - Keep-screen-on is off unless the setting is exactly `'on'`. GPS is asked

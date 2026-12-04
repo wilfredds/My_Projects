@@ -220,7 +220,10 @@ void main() {
       expect(sensors.access, LocationAccess.notAsked);
       expect(stream, isEmpty);
 
-      permission = 1; // deniedForever
+      // deniedForever. Android's checkPermission never sends it (only the
+      // prompt's answer can; the pre-ride check remembers that), but iOS
+      // does, and it must not lead to a prompt either.
+      permission = 1;
       final blocked = PhoneSensors(activityGone: const Stream.empty());
       expect(await blocked.start(), isFalse);
       expect(blocked.access, LocationAccess.blocked);
@@ -283,6 +286,33 @@ void main() {
       await pumpEventQueue();
       expect(sensors.access, LocationAccess.ready);
       expect(sensors.take().hasFix, isTrue);
+      await sensors.stop();
+    });
+
+    test('a reason that no longer holds is dropped when fixes arrive', () async {
+      accuracy = 0; // approximate only at the start
+      final sensors = PhoneSensors(activityGone: const Stream.empty());
+      await sensors.start();
+      await pumpEventQueue();
+      expect(sensors.access, LocationAccess.approximate);
+
+      // Mid-ride the rider allows precise location: the next fix brings a
+      // fresh look, so a later GPS loss is not blamed on approximate.
+      accuracy = 1;
+      await messenger.handlePlatformMessage(
+        'flutter.baseflow.com/geolocator_updates',
+        const StandardMethodCodec().encodeSuccessEnvelope({
+          'latitude': 14.1,
+          'longitude': 121.0,
+          'timestamp': DateTime.utc(2026, 5, 10, 22).millisecondsSinceEpoch,
+          'accuracy': 5.0,
+          'speed': 7.0,
+          'altitude': 600.0,
+        }),
+        (_) {},
+      );
+      await pumpEventQueue();
+      expect(sensors.access, LocationAccess.ready);
       await sensors.stop();
     });
 

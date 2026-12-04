@@ -252,11 +252,19 @@ final class FakeKeepAlive implements RideKeepAlive {
 /// The phone as the pre-ride check sees it. Everything is ready unless a
 /// test says otherwise; each "ask" answers with what the test scripted and
 /// each "open" is counted.
+///
+/// It behaves like Android (geolocator_android's PermissionManager): only
+/// asking can say location was refused for good. Looking says "not asked"
+/// whether or not the phone would still show its prompt, so [locationNow]
+/// may never be [LocationAccess.blocked]. Script a refusal for good with
+/// [locationAfterAsking] instead.
 final class FakeReadiness implements PhoneReadiness {
   LocationAccess locationNow = LocationAccess.ready;
 
   /// What the location prompt leaves behind. Null: the rider refused it,
-  /// and nothing changes.
+  /// and nothing changes. [LocationAccess.blocked]: refused for good; the
+  /// answer says so, every time it is asked, while [location] still says
+  /// [LocationAccess.notAsked].
   LocationAccess? locationAfterAsking;
   bool notifications = true;
   bool? notificationsAfterAsking;
@@ -268,12 +276,24 @@ final class FakeReadiness implements PhoneReadiness {
   final List<String> opened = [];
 
   @override
-  Future<LocationAccess> location() async => locationNow;
+  Future<LocationAccess> location() async {
+    if (locationNow == LocationAccess.blocked) {
+      throw StateError(
+        'Android never reports "refused for good" without asking: '
+        'script it with locationAfterAsking.',
+      );
+    }
+    return locationNow;
+  }
 
   @override
   Future<LocationAccess> askLocation() async {
     locationAsks++;
     final after = locationAfterAsking;
+    if (after == LocationAccess.blocked) {
+      locationNow = LocationAccess.notAsked;
+      return LocationAccess.blocked;
+    }
     if (after != null) locationNow = after;
     return locationNow;
   }

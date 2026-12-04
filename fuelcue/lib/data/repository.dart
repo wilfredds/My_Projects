@@ -163,6 +163,12 @@ final class Repository {
   /// explanation. It is shown once; Settings keeps a way back to it.
   static const settingBatteryPromptSeen = 'ride.battery_prompt_seen';
 
+  /// 'on' once the location prompt has answered "refused for good". Android
+  /// only says so when asked, never when the app merely looks, so the
+  /// pre-ride check remembers it and offers the phone's Settings instead of
+  /// a prompt that would not show. 'off' again once location is allowed.
+  static const settingLocationRefused = 'ride.location_refused';
+
   static const settingLastSync = 'sync.last_ok';
 
   Future<String?> setting(String key) async {

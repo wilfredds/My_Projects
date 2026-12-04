@@ -90,20 +90,41 @@ void main() {
     testWidgets(
       'location refused for good: a way to Settings, and a ride as a timer',
       (tester) async {
+        // As on Android: looking only ever says "not asked". Refused for
+        // good shows only in the prompt's answer, which comes back at once
+        // with no prompt on screen.
         final h = await pumpFuelCue(tester);
-        h.readiness.locationNow = LocationAccess.blocked;
+        h.readiness
+          ..locationNow = LocationAccess.notAsked
+          ..locationAfterAsking = LocationAccess.blocked;
         await planRide(tester);
         await tapStart(tester);
 
+        await tester.tapOn(find.text('Allow location'));
+        await settle(tester);
+        expect(h.readiness.locationAsks, 1);
         expect(
           find.textContaining('Location is blocked for FuelCue.'),
           findsOneWidget,
         );
         expect(find.textContaining(_withoutLocation), findsOneWidget);
+        expect(find.text('Allow location'), findsNothing);
         await tester.tapOn(find.text('Open Settings'));
         expect(h.readiness.opened, ['app']);
-        // The prompt would not show again, so it is not tried.
-        expect(h.readiness.locationAsks, 0);
+        expect(
+          await tester.runAsync(
+            () => h.repo.setting(Repository.settingLocationRefused),
+          ),
+          'on',
+        );
+
+        // Nothing changed in Settings: still blocked, not "Allow" again.
+        await backFromSettings(tester);
+        expect(
+          find.textContaining('Location is blocked for FuelCue.'),
+          findsOneWidget,
+        );
+        expect(h.readiness.locationAsks, 1);
 
         await tester.tapOn(
           find.widgetWithText(FilledButton, 'Start as a timer'),
@@ -112,6 +133,53 @@ void main() {
         expect(find.byType(RideScreen), findsOneWidget);
       },
     );
+
+    testWidgets('a refusal for good is remembered until location is allowed', (
+      tester,
+    ) async {
+      final h = await pumpFuelCue(tester);
+      await tester.runAsync(
+        () => h.repo.setSetting(Repository.settingLocationRefused, 'on'),
+      );
+      h.readiness
+        ..locationNow = LocationAccess.notAsked
+        ..locationAfterAsking = LocationAccess.blocked;
+      await planRide(tester);
+      await tapStart(tester);
+
+      // The next ride's check offers Settings straight away, and does
+      // not try a prompt that would not show.
+      expect(find.byType(RideCheckScreen), findsOneWidget);
+      expect(
+        find.textContaining('Location is blocked for FuelCue.'),
+        findsOneWidget,
+      );
+      expect(find.text('Allow location'), findsNothing);
+      await tester.tapOn(find.text('Open Settings'));
+      expect(h.readiness.opened, ['app']);
+      expect(h.readiness.locationAsks, 0);
+
+      // The rider allows it in Settings and comes back.
+      h.readiness.locationNow = LocationAccess.ready;
+      await backFromSettings(tester);
+      expect(find.textContaining('Location is on.'), findsOneWidget);
+      expect(
+        await tester.runAsync(
+          () => h.repo.setting(Repository.settingLocationRefused),
+        ),
+        'off',
+      );
+
+      // Taken away again later: the phone may ask again, so it is tried.
+      h.readiness
+        ..locationNow = LocationAccess.notAsked
+        ..locationAfterAsking = LocationAccess.ready;
+      await backFromSettings(tester);
+      await tester.tapOn(find.text('Allow location'));
+      await settle(tester);
+      expect(h.readiness.locationAsks, 1);
+      expect(find.textContaining('Location is on.'), findsOneWidget);
+    });
 
     testWidgets('location switched off: turned on from the check', (
       tester,
