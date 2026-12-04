@@ -46,3 +46,11 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Secrets. Keys are passed with --dart-define or read from .env; neither a
+# key file nor a signing key belongs in the repository.
+.env
+.env.*
+*.jks
+*.keystore
+key.properties

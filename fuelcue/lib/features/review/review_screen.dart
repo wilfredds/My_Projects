@@ -243,10 +243,14 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
               children: [
                 const Icon(Icons.bolt_outlined),
                 const SizedBox(width: Gap.s),
-                Expanded(child: Text(l10n.reviewEnergy)),
-                Text(
-                  l10n.briefEnergy(low.toString(), high.toString()),
-                  style: theme.textTheme.titleSmall,
+                Expanded(
+                  child: _LabelAndValue(
+                    label: Text(l10n.reviewEnergy),
+                    value: Text(
+                      l10n.briefEnergy(low.toString(), high.toString()),
+                      style: theme.textTheme.titleSmall,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -286,6 +290,24 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       CueKind.values.any((k) => k.wire == kind && k.isIntake);
 }
 
+/// A label on the left and its value on the right; on a narrow screen or
+/// with large text the value drops to the next line instead of running off
+/// the edge.
+class _LabelAndValue extends StatelessWidget {
+  const _LabelAndValue({required this.label, required this.value});
+
+  final Widget label;
+  final Widget value;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    alignment: WrapAlignment.spaceBetween,
+    spacing: Gap.s,
+    runSpacing: 2,
+    children: [label, value],
+  );
+}
+
 class _Row extends StatelessWidget {
   const _Row({
     required this.icon,
@@ -311,8 +333,12 @@ class _Row extends StatelessWidget {
           children: [
             Icon(icon, color: color),
             const SizedBox(width: Gap.s),
-            Expanded(child: Text(label, style: theme.textTheme.titleSmall)),
-            Text(value, style: theme.textTheme.titleSmall),
+            Expanded(
+              child: _LabelAndValue(
+                label: Text(label, style: theme.textTheme.titleSmall),
+                value: Text(value, style: theme.textTheme.titleSmall),
+              ),
+            ),
           ],
         ),
         if (fraction != null) ...[

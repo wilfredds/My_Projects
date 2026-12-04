@@ -1,0 +1,75 @@
+# FuelCue
+
+Real-time ride fueling coach. Flutter, Android first. `README.md` has the
+overview; `supabase/README.md` has the database rules.
+
+## Architecture rules
+
+- `packages/fuel_engine` is pure Dart. No Flutter imports, no clock reads, no
+  I/O. Time arrives in `RideTick.wall`; nothing in the engine calls
+  `DateTime.now()`.
+- All physiological constants live in
+  `packages/fuel_engine/lib/src/constants.dart`, each with a comment naming
+  its source.
+- Safety caps are applied in one function at the end of the pipeline
+  (`safety_caps.dart`). Do not cap anywhere else.
+- UI renders `Cue` objects. It never computes targets.
+- The app must work with no network during a ride, and with no Supabase
+  project configured at all.
+- Screens talk to `Repository` through Riverpod providers
+  (`lib/app/providers.dart`), never to Drift directly.
+- Hardware sits behind `RideSensors` and `CueOutput` (`lib/ride/ride_io.dart`).
+  The real ones are in `platform_io.dart`; tests use the fakes in
+  `test/support/fakes.dart`.
+
+## Workflow
+
+- Engine changes: write or update the tests first.
+- Before saying a task is done, run both and read the output:
+  - `cd packages/fuel_engine && dart analyze --fatal-infos && dart test`
+  - `flutter analyze --fatal-infos && timeout 600 flutter test`
+- After changing `lib/data/db/database.dart` or an `.arb` file, run
+  `dart run build_runner build` and `flutter gen-l10n`, and commit the result.
+  CI fails on stale generated code.
+- Database changes: add a migration under `supabase/migrations/`, extend
+  `supabase/tests/rls_test.sql`, run `tool/db-test.sh`.
+- Never commit secrets. Keys come from `--dart-define` or `.env` (gitignored).
+- Only the Supabase anon key may appear in app code. The service-role key
+  never leaves the server.
+- Every new table needs an RLS policy and a test that a second user is denied.
+- Raw GPS stays on the phone unless the rider has switched on route backup.
+
+## Style
+
+- Riverpod for state. Drift for local storage.
+- All rider-facing text lives in `lib/l10n/app_en.arb` and `app_tl.arb`, never
+  inline. `test/ride/cue_text_test.dart` fails if the two files drift apart.
+- Speak beginner: "one banana", not "25 g CHO".
+- Cue text is at least 28 sp (`Touch.cueText`); ride controls are at least
+  64 dp (`Touch.ride`); every other control at least 48 dp.
+- Colour never carries meaning alone: blue = drink, amber = eat, red = heat,
+  green = fine, always with an icon or a word.
+
+## Things that will bite you
+
+- **Import `package:material_ui/material_ui.dart`, not
+  `package:flutter/material.dart`.** In this Flutter version they are
+  different class hierarchies and do not mix. For the same reason
+  `MaterialApp` uses `[L10n.delegate, ...GlobalMaterialLocalizations.delegates]`,
+  not the generated `L10n.localizationsDelegates`.
+- **Always run widget tests under `timeout`.** A test that awaits real I/O
+  outside `tester.runAsync` hangs for ten minutes instead of failing.
+- In widget tests, open, seed and close the database inside
+  `tester.runAsync`, and read assets from disk (`builtInFoodsJson()`):
+  `rootBundle.loadString` never completes in the second test of a file.
+- The ride timer runs on a real `Stopwatch`. Tests set `rideAutoTickProvider`
+  to false and drive the session with `rideFor(...)`.
+- A Riverpod notifier cannot read `state` inside `ref.onDispose`;
+  `RideSessionController` keeps its own `_current` for that.
+- `flutter_local_notifications` delivers notification-button taps in a
+  background isolate. They are forwarded to the UI isolate through
+  `IsolateNameServer` (`platform_io.dart`).
+- There is no Android SDK in the remote environment (`dl.google.com` is
+  blocked), so the APK is only ever built by `fuelcue-ci.yml`. Nothing in
+  `platform_io.dart` or the Android manifest has been exercised on a device.
+  Say so rather than claiming such a change is tested.
