@@ -1,0 +1,431 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:fuel_engine/fuel_engine.dart';
+import 'package:fuelcue/data/gpx_parser.dart';
+import 'package:fuelcue/data/repository.dart';
+import 'package:fuelcue/data/sync/account.dart';
+import 'package:fuelcue/data/sync/remote_store.dart';
+import 'package:fuelcue/features/onboarding/onboarding_screen.dart';
+import 'package:fuelcue/features/planner/brief_screen.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../support/app_harness.dart';
+
+Future<void> settle(WidgetTester tester) async {
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 150)),
+  );
+  await tester.pumpAndSettle();
+}
+
+final class _FakeRemote implements RemoteStore {
+  bool deleteFails = false;
+  int deleted = 0;
+
+  @override
+  Future<void> deleteAccount() async {
+    if (deleteFails) throw const RemoteStoreException('08006');
+    deleted++;
+  }
+
+  @override
+  Future<List<Map<String, Object?>>> changedSince(
+    String table, {
+    String? after,
+    required int limit,
+  }) async => const [];
+
+  @override
+  Future<void> insertIgnoringDuplicates(
+    String table,
+    List<Map<String, Object?>> rows, {
+    required String onConflict,
+  }) async {}
+
+  @override
+  Future<List<Map<String, Object?>>> upsert(
+    String table,
+    List<Map<String, Object?>> rows, {
+    required String onConflict,
+  }) async => const [];
+}
+
+final class _FakeAccount implements Account {
+  _FakeAccount(this.email);
+
+  final _FakeRemote store = _FakeRemote();
+  int signedOut = 0;
+
+  @override
+  String? email;
+
+  @override
+  Stream<String?> get changes => const Stream.empty();
+
+  @override
+  RemoteStore get remote => store;
+
+  @override
+  Future<void> sendCode(String email) async {}
+
+  @override
+  Future<void> signOut() async {
+    signedOut++;
+    email = null;
+  }
+
+  @override
+  Future<void> verify(String email, String code) async {}
+}
+
+void main() {
+  group('settings', () {
+    testWidgets('switching to Tagalog changes the app and the stored choice', (
+      tester,
+    ) async {
+      final h = await pumpFuelCue(tester);
+      await tester.tapOn(find.text('Settings'));
+      await tester.tapOn(find.text('Tagalog'));
+      await settle(tester);
+      expect((await tester.runAsync(h.repo.profile))!.language, 'tl');
+      expect(find.text('Language'), findsNothing);
+      expect(find.text('Wika'), findsOneWidget);
+    });
+
+    testWidgets('cue switches and the confirmation mode are stored', (
+      tester,
+    ) async {
+      final h = await pumpFuelCue(tester);
+      await tester.tapOn(find.text('Settings'));
+      await tester.tapOn(find.text('Voice'));
+      await tester.tapOn(find.text('Only count it if I tap Done'));
+      await settle(tester);
+      expect(
+        await tester.runAsync(() => h.repo.setting(Repository.settingVoice)),
+        'off',
+      );
+      expect(
+        (await tester.runAsync(h.repo.profile))!.cueConfirmation,
+        CueConfirmation.tapRequired.wire,
+      );
+    });
+
+    testWidgets('with no server configured, the account card says so', (
+      tester,
+    ) async {
+      await pumpFuelCue(tester);
+      await tester.tapOn(find.text('Settings'));
+      expect(
+        find.text(
+          'Backup is not set up in this build. Everything still works on this phone.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('export hands over the rider\'s data without internals', (
+      tester,
+    ) async {
+      final h = await pumpFuelCue(tester);
+      await tester.tapOn(find.text('Settings'));
+      await tester.tapOn(find.text('Export my data'));
+      await settle(tester);
+      final data = h.exported!;
+      expect(data['format'], 'fuelcue-export');
+      final profile = (data['profile']! as List).single as Map;
+      expect(profile['weight_kg'], 68);
+      expect(profile.containsKey('dirty'), isFalse);
+      expect(profile.containsKey('synced_at'), isFalse);
+      expect(data['foods'], isEmpty, reason: 'built-in foods are not theirs');
+    });
+
+    testWidgets('delete my data wipes the phone and returns to onboarding', (
+      tester,
+    ) async {
+      final h = await pumpFuelCue(tester);
+      await tester.tapOn(find.text('Settings'));
+      await tester.tapOn(find.text('Delete my data'));
+      expect(find.text('Delete everything?'), findsOneWidget);
+      await tester.tap(find.text('Delete everything'));
+      await settle(tester);
+      expect(await tester.runAsync(h.repo.profile), isNull);
+      expect(find.byType(OnboardingScreen), findsOneWidget);
+    });
+
+    testWidgets('cancelling the delete removes nothing', (tester) async {
+      final h = await pumpFuelCue(tester);
+      await tester.tapOn(find.text('Settings'));
+      await tester.tapOn(find.text('Delete my data'));
+      await tester.tapOn(find.text('Cancel'));
+      await settle(tester);
+      expect(await tester.runAsync(h.repo.profile), isNotNull);
+    });
+
+    testWidgets('signed in, delete removes the account first, then the phone', (
+      tester,
+    ) async {
+      final account = _FakeAccount('rider@example.com');
+      final h = await pumpFuelCue(tester, account: account);
+      await tester.tapOn(find.text('Settings'));
+      expect(find.text('Signed in as rider@example.com'), findsOneWidget);
+      await tester.tapOn(find.text('Delete my data'));
+      await tester.tap(find.text('Delete everything'));
+      await settle(tester);
+      expect(account.store.deleted, 1);
+      expect(account.signedOut, 1);
+      expect(await tester.runAsync(h.repo.profile), isNull);
+    });
+
+    testWidgets('if the account cannot be deleted, nothing is removed', (
+      tester,
+    ) async {
+      final account = _FakeAccount('rider@example.com')
+        ..store.deleteFails = true;
+      final h = await pumpFuelCue(tester, account: account);
+      await tester.tapOn(find.text('Settings'));
+      await tester.tapOn(find.text('Delete my data'));
+      await tester.tap(find.text('Delete everything'));
+      await settle(tester);
+      expect(await tester.runAsync(h.repo.profile), isNotNull);
+      expect(account.signedOut, 0);
+      expect(
+        find.textContaining('The account could not be deleted right now'),
+        findsOneWidget,
+      );
+    });
+  });
+
+  group('Baon library', () {
+    testWidgets('a rider can add, edit and delete their own food', (
+      tester,
+    ) async {
+      final h = await pumpFuelCue(tester);
+      await tester.tapOn(find.text('Baon'));
+      expect(find.text('Common ride food'), findsOneWidget);
+      expect(
+        find.text(
+          'These values are approximate. Check the label of what you actually buy.',
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tapOn(find.text('Add your own'));
+      await tester.tapOn(find.widgetWithText(FilledButton, 'Save'));
+      expect(find.text('Required'), findsNWidgets(3));
+
+      await tester.type(fieldLabelled('Name'), '  Lola\'s  suman  ');
+      await tester.type(
+        fieldLabelled('One portion is (for example: 1 piece)'),
+        '1 piece',
+      );
+      await tester.type(fieldLabelled('Carbs in one portion (g)'), '31.5');
+      await tester.tapOn(find.widgetWithText(FilledButton, 'Save'));
+      await settle(tester);
+
+      var mine = (await tester.runAsync(h.repo.foods))!
+          .where((f) => !f.builtIn)
+          .toList();
+      expect(mine.single.name, "Lola's suman", reason: 'text is tidied');
+      expect(mine.single.carbsG, 31.5);
+      expect(find.text('Your own'), findsOneWidget);
+
+      await tester.tapOn(find.text("Lola's suman"));
+      await tester.type(fieldLabelled('Carbs in one portion (g)'), '28');
+      await tester.tapOn(find.widgetWithText(FilledButton, 'Save'));
+      await settle(tester);
+      mine = (await tester.runAsync(h.repo.foods))!
+          .where((f) => !f.builtIn)
+          .toList();
+      expect(mine.single.carbsG, 28);
+
+      await tester.tapOn(find.text("Lola's suman"));
+      await tester.tapOn(find.byTooltip('Delete'));
+      await settle(tester);
+      expect(
+        (await tester.runAsync(h.repo.foods))!.where((f) => !f.builtIn),
+        isEmpty,
+      );
+    });
+
+    testWidgets('built-in foods cannot be opened for editing', (tester) async {
+      await pumpFuelCue(tester);
+      await tester.tapOn(find.text('Baon'));
+      await tester.tapOn(find.textContaining('Banana').first);
+      expect(find.text('Edit food'), findsNothing);
+    });
+  });
+
+  group('profile', () {
+    testWidgets('a plausible sweat test is saved and shown', (tester) async {
+      final h = await pumpFuelCue(tester);
+      await tester.tapOn(find.text('Profile'));
+      expect(
+        find.text('No sweat test yet. FuelCue is guessing from the heat.'),
+        findsOneWidget,
+      );
+      await tester.tapOn(find.widgetWithText(FilledButton, 'Run a sweat test'));
+
+      FilledButton save() => tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Save'),
+      );
+      expect(save().onPressed, isNull);
+
+      await tester.type(fieldLabelled('Weight before (kg)'), '68.0');
+      await tester.type(fieldLabelled('Weight after (kg)'), '67.4');
+      await tester.type(fieldLabelled('Fluid drunk (mL)'), '500');
+      await tester.pumpAndSettle();
+      // 0.6 kg lost + 0.5 L drunk over one hour = 1.10 L/h.
+      expect(
+        find.textContaining('Your sweat rate: 1.10 L per hour'),
+        findsOneWidget,
+      );
+      expect(save().onPressed, isNotNull);
+
+      await tester.tapOn(find.widgetWithText(FilledButton, 'Save'));
+      await settle(tester);
+      final tests = (await tester.runAsync(h.repo.sweatTests))!;
+      expect(tests.single.rateLPerH, closeTo(1.1, 0.001));
+      expect(find.text('1.10 L/h'), findsOneWidget);
+    });
+
+    testWidgets('a weighing slip cannot become a drinking target', (
+      tester,
+    ) async {
+      final h = await pumpFuelCue(tester);
+      await tester.tapOn(find.text('Profile'));
+      await tester.tapOn(find.widgetWithText(FilledButton, 'Run a sweat test'));
+      await tester.type(fieldLabelled('Weight before (kg)'), '68');
+      await tester.type(fieldLabelled('Weight after (kg)'), '62');
+      await tester.type(fieldLabelled('Fluid drunk (mL)'), '500');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('does not look right'), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Save'))
+            .onPressed,
+        isNull,
+      );
+      expect(await tester.runAsync(h.repo.sweatTests), isEmpty);
+    });
+
+    testWidgets('90 g per hour stays locked until it has been earned', (
+      tester,
+    ) async {
+      await pumpFuelCue(tester);
+      await tester.tapOn(find.text('Profile'));
+      expect(
+        find.text(
+          'Unlocks after three rides at 60 g per hour with no stomach trouble.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget<SwitchListTile>(find.byType(SwitchListTile)).onChanged,
+        isNull,
+      );
+    });
+
+    testWidgets('logging today\'s weight updates the profile and the trend', (
+      tester,
+    ) async {
+      final h = await pumpFuelCue(tester);
+      await tester.tapOn(find.text("Log today's weight"));
+      await tester.type(fieldLabelled('Body weight (kg)'), '67.2');
+      await tester.tapOn(find.widgetWithText(FilledButton, 'Save'));
+      await settle(tester);
+      expect((await tester.runAsync(h.repo.profile))!.weightKg, 67.2);
+      expect(find.text('67.2 kg'), findsOneWidget);
+    });
+  });
+
+  group('planner helpers', () {
+    testWidgets('a GPX import fills in distance and climbing', (tester) async {
+      final h = await pumpFuelCue(tester);
+      h.gpx = GpxRoute(
+        name: 'Sierra Madre',
+        distanceKm: 84.26,
+        climbM: 1432.4,
+        pointCount: 4000,
+        profile: RouteProfile(const [
+          RoutePoint(0, 20),
+          RoutePoint(40, 600),
+          RoutePoint(84.26, 30),
+        ]),
+      );
+      await tester.tapOn(find.widgetWithText(FilledButton, 'Plan a ride'));
+      await tester.tapOn(find.text('Import a GPX file'));
+      await settle(tester);
+      String field(String label) =>
+          tester.widget<TextFormField>(fieldLabelled(label)).controller!.text;
+      expect(field('Distance (km)'), '84.3');
+      expect(field('Climbing (m)'), '1432');
+      expect(field('Ride name'), 'Sierra Madre');
+      expect(
+        find.text('84.3 km with 1432 m of climbing'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a file that is not GPX says so and changes nothing', (
+      tester,
+    ) async {
+      final h = await pumpFuelCue(tester);
+      h.gpxError = GpxException('not gpx');
+      await tester.tapOn(find.widgetWithText(FilledButton, 'Plan a ride'));
+      await tester.tapOn(find.text('Import a GPX file'));
+      await settle(tester);
+      expect(
+        find.text('FuelCue could not read that GPX file.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the forecast is asked for a rounded place, never the exact one', (
+      tester,
+    ) async {
+      final h = await pumpFuelCue(tester);
+      h.place = (latitude: 14.554729, longitude: 121.024445);
+      await tester.tapOn(find.widgetWithText(FilledButton, 'Plan a ride'));
+      await tester.tapOn(find.text('Check the forecast'));
+      await settle(tester);
+      final sent = h.weatherRequests.single;
+      expect(sent.queryParameters['latitude'], '14.6');
+      expect(sent.queryParameters['longitude'], '121.0');
+      expect(sent.toString(), isNot(contains('14.55')));
+      // The fake server answered 503: the planner carries on without it.
+      expect(
+        find.text(
+          'No forecast right now. The plan will assume a normal warm day.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('with no location, nothing is sent at all', (tester) async {
+      final h = await pumpFuelCue(tester);
+      h.place = null;
+      await tester.tapOn(find.widgetWithText(FilledButton, 'Plan a ride'));
+      await tester.tapOn(find.text('Check the forecast'));
+      await settle(tester);
+      expect(h.weatherRequests, isEmpty);
+      expect(
+        find.textContaining('FuelCue could not get your location.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a danger-heat ride is warned about before it starts', (
+      tester,
+    ) async {
+      await pumpFuelCue(tester);
+      await tester.tapOn(find.widgetWithText(FilledButton, 'Plan a ride'));
+      await tester.type(fieldLabelled('Distance (km)'), '50');
+      await tester.type(
+        fieldLabelled('Heat index (°C), if you know it'),
+        '44',
+      );
+      await tester.tapOn(find.widgetWithText(FilledButton, 'See my plan'));
+      expect(find.byType(BriefScreen), findsOneWidget);
+      expect(find.textContaining('It will be dangerously hot.'), findsOneWidget);
+    });
+  });
+}
