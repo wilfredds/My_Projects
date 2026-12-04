@@ -69,7 +69,6 @@ class L10nTl extends L10n {
       count,
       locale: localeName,
       other: 'Hanggang $count numero lang pagkatapos ng tuldok',
-      one: 'Hanggang 1 numero lang pagkatapos ng tuldok',
     );
     return '$_temp0';
   }
@@ -234,8 +233,7 @@ class L10nTl extends L10n {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count sunod-sunod na ride na kumpleto ang fuel',
-      one: '1 ride na kumpleto ang fuel',
+      other: 'Sunod-sunod na ride na kumpleto ang fuel: $count',
     );
     return '$_temp0';
   }
@@ -476,7 +474,6 @@ class L10nTl extends L10n {
       count,
       locale: localeName,
       other: '$count bote',
-      one: '1 bote',
       zero: 'Walang bote',
     );
     return '$_temp0 ($ml mL lahat)';
@@ -515,7 +512,6 @@ class L10nTl extends L10n {
       count,
       locale: localeName,
       other: '$count serving ng electrolytes',
-      one: '1 serving ng electrolytes',
     );
     return '$_temp0';
   }
@@ -551,7 +547,6 @@ class L10nTl extends L10n {
       count,
       locale: localeName,
       other: 'Kung aalis ka nang $count oras na mas maaga',
-      one: 'Kung aalis ka nang 1 oras na mas maaga',
     );
     return '$_temp0, hanggang $c°C lang ang ride.';
   }
@@ -1407,8 +1402,7 @@ class L10nTl extends L10n {
       count,
       locale: localeName,
       other:
-          'May $count item na nasa phone na ito lang: hindi tinanggap ng server ang mga ito.',
-      one: 'May 1 item na nasa phone na ito lang: hindi ito tinanggap ng server.',
+          'May $count item na nasa phone na ito lang: hindi ito tinanggap ng server.',
     );
     return '$_temp0';
   }
