@@ -6,11 +6,14 @@ import 'package:fuelcue/data/gpx_parser.dart';
 import 'package:fuelcue/data/repository.dart';
 import 'package:fuelcue/data/sync/account.dart';
 import 'package:fuelcue/data/sync/remote_store.dart';
+import 'package:fuelcue/data/sync/sync_service.dart';
+import 'package:fuelcue/app/auto_sync.dart';
 import 'package:fuelcue/features/onboarding/onboarding_screen.dart';
 import 'package:fuelcue/features/planner/brief_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/app_harness.dart';
+import '../support/fakes.dart';
 
 Future<void> settle(WidgetTester tester) async {
   await tester.runAsync(
@@ -23,9 +26,22 @@ final class _FakeRemote implements RemoteStore {
   bool deleteFails = false;
   int deleted = 0;
 
+  /// The code deleteAccount fails with, when set.
+  String? deleteCode;
+
+  /// How many syncs reached the pull. Each reads sweat_tests once (and
+  /// profiles more than once: this fake keeps nothing, so a pushed profile
+  /// is looked for again).
+  int syncs = 0;
+
+  @override
+  String? userId = '11111111-1111-4111-8111-111111111111';
+
   @override
   Future<void> deleteAccount() async {
     if (deleteFails) throw const RemoteStoreException('08006');
+    final code = deleteCode;
+    if (code != null) throw RemoteStoreException(code);
     deleted++;
   }
 
@@ -34,7 +50,10 @@ final class _FakeRemote implements RemoteStore {
     String table, {
     String? after,
     required int limit,
-  }) async => const [];
+  }) async {
+    if (table == 'sweat_tests') syncs++;
+    return const [];
+  }
 
   @override
   Future<void> insertIgnoringDuplicates(
@@ -267,6 +286,184 @@ void main() {
         find.textContaining('The account could not be deleted right now'),
         findsOneWidget,
       );
+    });
+    testWidgets('a delete whose earlier answer was lost still finishes: '
+        '"already deleted" signs out and wipes the phone', (tester) async {
+      final account = _FakeAccount('rider@example.com')
+        ..store.deleteCode = 'P0002';
+      final h = await pumpFuelCue(tester, account: account);
+      await tester.tapOn(find.text('Settings'));
+      await tester.tapOn(find.text('Delete my data'));
+      await tester.tap(find.text('Delete everything'));
+      await settle(tester);
+      expect(account.signedOut, 1);
+      expect(await tester.runAsync(h.repo.profile), isNull);
+      expect(find.text('Your data has been deleted.'), findsOneWidget);
+      expect(
+        find.textContaining('The account could not be deleted right now'),
+        findsNothing,
+      );
+    });
+
+    testWidgets('signing out keeps this phone\'s data unless asked', (
+      tester,
+    ) async {
+      final account = _FakeAccount('rider@example.com');
+      final h = await pumpFuelCue(tester, account: account);
+      await tester.tapOn(find.text('Settings'));
+      await tester.tapOn(find.widgetWithText(OutlinedButton, 'Sign out'));
+      expect(find.text('Sign out?'), findsOneWidget);
+      await tester.tapOn(find.widgetWithText(FilledButton, 'Sign out'));
+      await settle(tester);
+      expect(account.signedOut, 1);
+      expect(await tester.runAsync(h.repo.profile), isNotNull);
+    });
+
+    testWidgets('signing out can also remove this phone\'s data', (
+      tester,
+    ) async {
+      final account = _FakeAccount('rider@example.com');
+      final h = await pumpFuelCue(tester, account: account);
+      await tester.runAsync(
+        () => h.repo.setSetting(SyncService.cursorKey('rides'), 'x'),
+      );
+      await tester.tapOn(find.text('Settings'));
+      await tester.tapOn(find.widgetWithText(OutlinedButton, 'Sign out'));
+      await tester.tapOn(find.text('Also remove this phone\'s data'));
+      await tester.tapOn(find.widgetWithText(FilledButton, 'Sign out'));
+      await settle(tester);
+      expect(account.signedOut, 1);
+      expect(await tester.runAsync(h.repo.profile), isNull);
+      expect(
+        await tester.runAsync(
+          () => h.repo.setting(SyncService.cursorKey('rides')),
+        ),
+        isNull,
+      );
+      expect(
+        (await tester.runAsync(h.repo.foods))!.where((f) => f.builtIn),
+        isNotEmpty,
+        reason: 'the built-in Baon stays',
+      );
+      expect(find.byType(OnboardingScreen), findsOneWidget);
+    });
+
+    testWidgets('another account\'s data waits for the rider to choose; '
+        'adding it makes it this account\'s', (tester) async {
+      final account = _FakeAccount('rider@example.com');
+      final h = await pumpFuelCue(tester, account: account);
+      await tester.runAsync(
+        () => h.repo.setSetting(
+          SyncService.ownerKey,
+          '22222222-2222-4222-8222-222222222222',
+        ),
+      );
+      await settle(tester);
+      await tester.tapOn(find.text('Settings'));
+      expect(
+        find.text('This phone has another account\'s data'),
+        findsOneWidget,
+      );
+      expect(find.text('Back up now'), findsNothing);
+
+      final before = account.store.syncs;
+      await tester.tapOn(find.text('Add it to this account'));
+      expect(
+        find.text('Add this phone\'s data to rider@example.com?'),
+        findsOneWidget,
+      );
+      await tester.tapOn(find.widgetWithText(FilledButton, 'Add it'));
+      await settle(tester);
+      expect(
+        await tester.runAsync(() => h.repo.setting(SyncService.ownerKey)),
+        account.store.userId,
+      );
+      expect(account.store.syncs, greaterThan(before));
+      expect(find.text('Backed up.'), findsOneWidget);
+      expect(find.text('Back up now'), findsOneWidget);
+      expect(await tester.runAsync(h.repo.profile), isNotNull);
+    });
+
+    testWidgets('another account\'s data can be removed instead', (
+      tester,
+    ) async {
+      final account = _FakeAccount('rider@example.com');
+      final h = await pumpFuelCue(tester, account: account);
+      await tester.runAsync(
+        () => h.repo.setSetting(
+          SyncService.ownerKey,
+          '22222222-2222-4222-8222-222222222222',
+        ),
+      );
+      await settle(tester);
+      await tester.tapOn(find.text('Settings'));
+      await tester.tapOn(find.text('Remove this phone\'s data'));
+      expect(find.text('Remove this phone\'s data?'), findsOneWidget);
+      await tester.tapOn(find.widgetWithText(FilledButton, 'Remove'));
+      await settle(tester);
+      expect(await tester.runAsync(h.repo.profile), isNull);
+      expect(account.signedOut, 0, reason: 'still signed in to this account');
+      expect(
+        await tester.runAsync(() => h.repo.setting(SyncService.ownerKey)),
+        account.store.userId,
+        reason: 'the phone now syncs with this account',
+      );
+    });
+  });
+
+  group('automatic backup', () {
+    testWidgets('runs when the app starts and when it comes back, at most '
+        'every 10 minutes, and never while a ride is open', (tester) async {
+      var now = DateTime.now();
+      final account = _FakeAccount('rider@example.com');
+      final h = await pumpFuelCue(
+        tester,
+        account: account,
+        overrides: [syncClockProvider.overrideWithValue(() => now)],
+      );
+      await settle(tester);
+      expect(account.store.syncs, 1, reason: 'on start');
+      // A minute after that sync finished, by the phone's clock.
+      final lastOk = await tester.runAsync(
+        () => h.repo.setting(Repository.settingLastSync),
+      );
+      now = DateTime.parse(lastOk!).add(const Duration(minutes: 1));
+
+      Future<void> comeBack() async {
+        final binding = tester.binding;
+        binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+        binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+        binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+        binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+        binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        await settle(tester);
+      }
+
+      await comeBack();
+      expect(account.store.syncs, 1, reason: 'only just synced');
+
+      now = now.add(const Duration(minutes: 11));
+      await comeBack();
+      expect(account.store.syncs, 2, reason: 'back after a while');
+
+      await tester.runAsync(
+        () => h.repo.startRide(
+          setup: testSetup(),
+          name: 'Open ride',
+          startedAt: DateTime.now(),
+        ),
+      );
+      now = now.add(const Duration(minutes: 11));
+      await comeBack();
+      expect(account.store.syncs, 2, reason: 'a ride is open');
+    });
+
+    testWidgets('does nothing while signed out', (tester) async {
+      final account = _FakeAccount(null);
+      await pumpFuelCue(tester, account: account);
+      await settle(tester);
+      expect(account.store.syncs, 0);
     });
   });
 

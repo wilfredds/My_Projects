@@ -792,6 +792,53 @@
   "settingsSyncFailed": "Backup did not finish. Your data is safe on this phone and will be sent next time.",
   "settingsSignOut": "Sign out",
   "settingsAuthFailed": "That did not work. Check the email or the code and try again.",
+  "settingsOtherAccountTitle": "This phone has another account's data",
+  "settingsOtherAccountBody": "The rides, plans and health data on this phone were backed up to a different account. Nothing is sent to this account until you choose what to do with them.",
+  "settingsOtherAccountKeep": "Add it to this account",
+  "settingsOtherAccountKeepTitle": "Add this phone's data to {email}?",
+  "@settingsOtherAccountKeepTitle": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsOtherAccountKeepBody": "Everything on this phone, including what was recorded for the other account, will be backed up to this account. Only do this if it is all yours.",
+  "settingsOtherAccountKeepConfirm": "Add it",
+  "settingsOtherAccountRemove": "Remove this phone's data",
+  "settingsRemoveTitle": "Remove this phone's data?",
+  "settingsRemoveBody": "Your profile, rides, plans, foods and weight are deleted from this phone. Backups stay in their accounts. This account's backup then comes down to this phone.",
+  "settingsRemoveConfirm": "Remove",
+  "settingsSignOutTitle": "Sign out?",
+  "settingsSignOutBody": "Your backup stays in your account.",
+  "settingsSignOutRemove": "Also remove this phone's data",
+  "settingsSignOutRemoveNote": "Do this if someone else will use this phone.",
+  "settingsSyncRefused": "Backed up, except what the server would not accept. It stays on this phone: {items}.",
+  "@settingsSyncRefused": {
+    "placeholders": {
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSyncHeldBack": "{count, plural, =1{1 item is kept only on this phone: the server would not accept it.} other{{count} items are kept only on this phone: the server would not accept them.}}",
+  "@settingsSyncHeldBack": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncItemProfile": "profile",
+  "syncItemSweatTest": "sweat test",
+  "syncItemFood": "food",
+  "syncItemPlan": "ride plan",
+  "syncItemPlanItem": "packed food",
+  "syncItemRide": "ride",
+  "syncItemCue": "reminder",
+  "syncItemIntake": "eating or drinking log",
+  "syncItemWeight": "weight",
+  "syncItemRoute": "GPS route",
   "settingsAbout": "About FuelCue",
   "settingsSources": "Targets follow published sports nutrition guidance (Jeukendrup 2014; NATA 2017) and PAGASA heat index bands. They are conservative starting points, not a prescription."
 }

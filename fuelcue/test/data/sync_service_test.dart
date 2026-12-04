@@ -6,6 +6,7 @@ import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fuelcue/data/db/database.dart';
+import 'package:fuelcue/data/repository.dart';
 import 'package:fuelcue/data/sync/remote_store.dart';
 import 'package:fuelcue/data/sync/sync_service.dart';
 
@@ -33,15 +34,7 @@ const serverOwned = {'user_id', 'synced_at'};
 const localOnly = <String, Set<String>>{
   'profiles': {'id'},
   'foods': {'built_in'},
-  'rides': {
-    'name',
-    'setup_json',
-    'engine_json',
-    'carbs_g',
-    'fluid_ml',
-    'carb_g_per_h',
-    'fully_fueled',
-  },
+  'rides': {'setup_json', 'engine_json'},
   'cues': {'engine_id'},
 };
 
@@ -71,7 +64,13 @@ class RemoteCall {
   int returned = 0;
 }
 
-/// Behaves like the server does for one signed-in rider.
+/// Behaves like the server does for one signed-in rider ([userId]). [as]
+/// gives a view of the same server signed in as someone else, and row-level
+/// security keeps them apart as the migration does: each sees and writes only
+/// their own rows (and the built-in foods), an upsert onto another rider's
+/// id is refused (42501), a child must point at its own rider's parent
+/// (23503), and a food reference must be to a food the rider can see
+/// (42501).
 ///
 ///  * Rows are kept per table under the table's primary key, which is the only
 ///    conflict target it accepts.
@@ -88,7 +87,24 @@ class RemoteCall {
 ///  * What comes back is in the server's form: `…+00:00` timestamps, rounded
 ///    numerics, real booleans, decoded jsonb.
 class FakeRemoteStore implements RemoteStore {
-  static const userId = '11111111-1111-4111-8111-111111111111';
+  FakeRemoteStore() : _shared = _SharedServer(), user = riderId;
+  FakeRemoteStore._view(this._shared, this.user);
+
+  /// The same server, signed in as [someone] (null: signed out).
+  FakeRemoteStore as(String? someone) =>
+      FakeRemoteStore._view(_shared, someone);
+
+  static const riderId = '11111111-1111-4111-8111-111111111111';
+  static const otherRiderId = '22222222-2222-4222-8222-222222222222';
+
+  final _SharedServer _shared;
+
+  /// Who this view is signed in as. Change it to sign out, or in as someone
+  /// else, mid-test.
+  String? user;
+
+  @override
+  String? get userId => user;
 
   static const _primaryKeys = {
     'profiles': ['user_id'],
@@ -104,8 +120,10 @@ class FakeRemoteStore implements RemoteStore {
     'ride_samples': {'ride_id': 'rides'},
   };
 
-  DateTime clock = DateTime.utc(2026, 12, 3, 15, 26, 37, 223, 456);
-  Duration step = const Duration(seconds: 1);
+  DateTime get clock => _shared.clock;
+  set clock(DateTime value) => _shared.clock = value;
+  Duration get step => _shared.step;
+  set step(Duration value) => _shared.step = value;
 
   /// Return an error from here to make that request fail before it has any
   /// effect.
@@ -119,6 +137,10 @@ class FakeRemoteStore implements RemoteStore {
   /// the server has stored anything.
   Future<void> Function(String table)? onUpsert;
 
+  /// Runs while a pull is "in flight": after the server has read the page,
+  /// before the phone has it.
+  Future<void> Function(String table)? onRead;
+
   /// When set, integers come back as doubles (70.0) and whole numerics as
   /// integers (70), as a JSON decoder is free to hand them over.
   bool awkwardNumbers = false;
@@ -128,8 +150,7 @@ class FakeRemoteStore implements RemoteStore {
   /// Why requests were refused, for a failing test's output.
   final rejections = <String>[];
 
-  final _tables = <String, Map<String, Map<String, Object?>>>{};
-  var _reads = 0;
+  Map<String, Map<String, Map<String, Object?>>> get _tables => _shared.tables;
 
   // -- Inspection -------------------------------------------------------------
 
@@ -152,11 +173,11 @@ class FakeRemoteStore implements RemoteStore {
 
   /// Stores [rows] as one statement by another device (or a migration) would:
   /// no last-write-wins check, one shared stamp. Rows are given in the form
-  /// the server would return them; `user_id` defaults to the rider.
+  /// the server would return them; `user_id` defaults to this view's rider.
   void put(String table, List<Map<String, Object?>> rows, {DateTime? stamp}) {
     final at = pgTimestamp(stamp ?? _tick());
     for (final row in rows) {
-      final stored = {'user_id': userId, ...row, 'synced_at': at};
+      final stored = {'user_id': user, ...row, 'synced_at': at};
       (_tables[table] ??= {})[_keyOf(table, stored)] = stored;
     }
   }
@@ -188,7 +209,7 @@ class FakeRemoteStore implements RemoteStore {
     for (final row in accepted) {
       final existing = _tables[table]?[_keyOf(table, row)];
       if (existing != null) {
-        if (existing['user_id'] == null) {
+        if (existing['user_id'] != user) {
           _refuse('42501', 'row-level security: not the owner');
         }
         final mine = DateTime.parse(existing['updated_at'] as String);
@@ -243,7 +264,8 @@ class FakeRemoteStore implements RemoteStore {
 
     final matching = [
       for (final row in [...?_tables[table]?.values])
-        if (since == null || stampOf(row).isAfter(since)) row,
+        if (_visible(row) && (since == null || stampOf(row).isAfter(since)))
+          row,
     ];
     // "Ordered by synced_at" says nothing about rows that share a stamp, so
     // their order changes from one request to the next.
@@ -251,14 +273,16 @@ class FakeRemoteStore implements RemoteStore {
     for (final row in matching) {
       byStamp.putIfAbsent(stampOf(row), () => []).add(row);
     }
-    final reversed = (_reads++).isOdd;
+    final reversed = (_shared.reads++).isOdd;
     final ordered = [
       for (final stamp in byStamp.keys.toList()..sort())
         ...(reversed ? byStamp[stamp]!.reversed : byStamp[stamp]!),
     ];
     final page = ordered.take(limit).toList();
     call.returned = page.length;
-    return _emit(table, page);
+    final answer = _emit(table, page);
+    await onRead?.call(table);
+    return answer;
   }
 
   @override
@@ -266,8 +290,13 @@ class FakeRemoteStore implements RemoteStore {
     final call = RemoteCall('deleteAccount', '');
     calls.add(call);
     _maybeFail(call);
+    if (user == null) _refuse('28000', 'not signed in');
+    if (!_shared.deleted.add(user!)) {
+      // Already deleted: delete_my_account() finds no auth.users row.
+      _refuse('P0002', 'no account was deleted');
+    }
     for (final table in _tables.values) {
-      table.removeWhere((_, row) => row['user_id'] == userId);
+      table.removeWhere((_, row) => row['user_id'] == user);
     }
   }
 
@@ -284,6 +313,9 @@ class FakeRemoteStore implements RemoteStore {
     final error = failWith?.call(call);
     if (error != null) throw error;
   }
+
+  bool _visible(Map<String, Object?> row) =>
+      row['user_id'] == null || row['user_id'] == user;
 
   Never _refuse(String code, String why) {
     rejections.add('$code $why');
@@ -317,7 +349,11 @@ class FakeRemoteStore implements RemoteStore {
       if (!_setEquals(row.keys.toSet(), rows.first.keys.toSet())) {
         _refuse('PGRST102', '$table: rows of one batch have different keys');
       }
-      final stored = <String, Object?>{'user_id': userId};
+      if (user == null) _refuse('42501', 'permission denied: signed out');
+      if (_shared.deleted.contains(user)) {
+        _refuse('23503', 'the account no longer exists');
+      }
+      final stored = <String, Object?>{'user_id': user};
       for (final MapEntry(key: name, :value) in row.entries) {
         if (forbidden.contains(name)) {
           _refuse('42501', '$table.$name must not be sent');
@@ -337,7 +373,16 @@ class FakeRemoteStore implements RemoteStore {
       for (final MapEntry(key: column, value: parent)
           in (_foreignKeys[table] ?? const {}).entries) {
         final id = stored[column];
-        if (id != null && !(_tables[parent]?.containsKey(id) ?? false)) {
+        if (id == null) continue;
+        final found = _tables[parent]?[id];
+        if (parent == 'foods') {
+          // The policy: only a food its author can see. A missing one is
+          // refused the same way, so as not to reveal whose an id is.
+          if (found == null || !_visible(found)) {
+            _refuse('42501', '$table.$column: not a food this rider can see');
+          }
+        } else if (found == null || found['user_id'] != user) {
+          // (parent_id, user_id) composite keys.
           _refuse('23503', '$table.$column points at a missing row of $parent');
         }
       }
@@ -427,6 +472,17 @@ class FakeRemoteStore implements RemoteStore {
 
   static bool _setEquals(Set<String> a, Set<String> b) =>
       a.length == b.length && a.containsAll(b);
+}
+
+/// What every view of one [FakeRemoteStore] shares.
+class _SharedServer {
+  final tables = <String, Map<String, Map<String, Object?>>>{};
+  DateTime clock = DateTime.utc(2026, 12, 3, 15, 26, 37, 223, 456);
+  Duration step = const Duration(seconds: 1);
+  var reads = 0;
+
+  /// Accounts deleted with delete_my_account().
+  final deleted = <String>{};
 }
 
 /// A timestamp the way PostgREST prints a timestamptz: `+00:00`, and no more
@@ -936,7 +992,7 @@ void main() {
         );
       }
 
-      await refused({...good, 'user_id': FakeRemoteStore.userId});
+      await refused({...good, 'user_id': FakeRemoteStore.riderId});
       await refused({...good, 'synced_at': '2026-05-10T06:30:00.000Z'});
       await refused({...good, 'dirty': 1});
       await refused({...good, 'weight_kg': null});
@@ -1093,7 +1149,10 @@ void main() {
           );
         }
       }
-      expect(server.rows('profiles').single['user_id'], FakeRemoteStore.userId);
+      expect(
+        server.rows('profiles').single['user_id'],
+        FakeRemoteStore.riderId,
+      );
       expect(server.rows('cues'), hasLength(2));
       expect(server.rows('weight_logs'), hasLength(2));
       // The stamp stored locally is the server's, to the microsecond.
@@ -1157,10 +1216,12 @@ void main() {
         });
       }
       // And none of the engine's working state is in anything that was sent.
+      // (The ride's name is not working state: it is part of the ride's
+      // results, and goes up with them since 0003_ride_results.sql.)
       final everything = jsonEncode([
         for (final call in server.calls) call.rows,
       ]);
-      expect(everything, isNot(contains('barkada')));
+      expect(server.sent('rides').single['name'], 'Sunday with the barkada');
       expect(everything, isNot(contains('riderKg')));
       expect(everything, isNot(contains('c12')));
     });
@@ -1346,6 +1407,11 @@ void main() {
           'stomach_trouble': null,
           'lesson': 'drink_earlier',
           'status': 'finished',
+          'name': null,
+          'carbs_g': 165.5,
+          'fluid_ml': 1950, // a numeric that happens to be whole
+          'carb_g_per_h': 58.0, // an integer that arrives as a double
+          'fully_fueled': true,
           'updated_at': '2026-05-10T09:31:00+00:00',
           'deleted_at': null,
         },
@@ -1413,12 +1479,16 @@ void main() {
       expect(ride['stomach_trouble'], isNull);
       expect(ride['ended_at'], '2026-05-10T09:30:00.123456Z');
       expect(ride['status'], 'finished');
-      // New to this phone: the phone-only columns take their defaults.
+      // The ride's results come with it; a ride with no name of its own has
+      // the phone's "no name", ''.
       expect(ride['name'], '');
+      expect(ride['carbs_g'], 165.5);
+      expect(ride['fluid_ml'], 1950.0);
+      expect(ride['carb_g_per_h'], 58);
+      expect(ride['fully_fueled'], 1);
+      // New to this phone: the phone-only columns take their defaults.
       expect(ride['setup_json'], isNull);
       expect(ride['engine_json'], isNull);
-      expect(ride['carbs_g'], 0.0);
-      expect(ride['fully_fueled'], 0);
       expect(
         (await phone.db.select(phone.db.rides).getSingle()).ranOutOfEnergy,
         isTrue,
@@ -1803,8 +1873,12 @@ void main() {
       await a.addCue(cue1, ride1);
       await a.sync();
       await b.sync();
-      // On B the ride is new: defaults.
-      expect((await b.one('rides', ride1))['name'], '');
+      // On B the ride is new: its results come along, the engine's working
+      // state takes its defaults.
+      final onB = await b.one('rides', ride1);
+      expect(onB['name'], 'Sunday with the barkada');
+      expect(onB['carbs_g'], 165.5);
+      expect(onB['setup_json'], isNull);
       expect((await b.one('cues', cue1))['engine_id'], '');
 
       await b.edit('rides', ride1, {
@@ -2292,16 +2366,20 @@ void main() {
       await phone.addCue(cue1, ride1);
       expect((await phone.sync()).pushed, 0);
 
-      // A plan item whose plan is missing: the server's foreign key refuses it.
+      // A plan item whose plan is missing: the server's foreign key refuses
+      // it. That holds back the one row, named by table, key and code only;
+      // the sync runs on.
       await phone.addFood(food1, name: 'Sikreto ni Lola');
       await phone.addPlanItem(item1, plan1, food1);
       final report = await phone.service.sync();
-      expect(
-        report.error,
-        'Sync stopped while sending plan_items: the server refused it, code 23503.',
-      );
+      expect(report.error, isNull);
+      expect(report.refused, [RefusedRow('plan_items', item1, '23503')]);
       expect(report.pushed, 1);
       expect((await phone.one('plan_items', item1))['dirty'], 1);
+      expect(
+        await phone.setting(SyncService.refusedKey),
+        isNot(contains('Sikreto')),
+      );
 
       // Whatever the failure says about itself is not repeated.
       server.failWith = (call) =>
@@ -2424,5 +2502,477 @@ void main() {
         );
       },
     );
+  });
+
+  // -------------------------------------------------------------------------
+  group('one phone, two accounts', () {
+    late FakeRemoteStore serverB;
+    late Phone phone;
+
+    /// A has backed up a profile, a plan and a weight from this phone, then
+    /// weighed in again offline. B has a profile and a weight of their own
+    /// from another phone.
+    setUp(() async {
+      serverB = server.as(FakeRemoteStore.otherRiderId);
+      putBuiltInFood(server);
+      phone = Phone(server);
+      await phone.addProfile(weightKg: 55);
+      await phone.addPlan(plan1, name: 'A synced plan');
+      await phone.addWeight('2026-11-20', 55);
+      await phone.sync();
+      await phone.addWeight(
+        '2026-12-02',
+        54.5,
+        at: t0.add(const Duration(days: 1)),
+      );
+
+      serverB.put('profiles', [
+        {
+          'weight_kg': 82.0,
+          'birth_year': 1980,
+          'experience_level': 'intermediate',
+          'max_heart_rate': null,
+          'units': 'metric',
+          'language': 'en',
+          'high_carb_enabled': false,
+          'cue_confirmation': 'assume_done',
+          'route_backup': false,
+          'consent_version': 1,
+          'consented_at': '2026-11-01T00:00:00+00:00',
+          'updated_at': '2026-11-01T00:00:00+00:00',
+          'deleted_at': null,
+        },
+      ], stamp: DateTime.utc(2026, 11, 1));
+      serverB.put('weight_logs', [
+        serverWeight('2026-11-01', 82, '2026-11-01T00:00:00+00:00'),
+      ], stamp: DateTime.utc(2026, 11, 1));
+    });
+
+    List<Map<String, Object?>> rowsOf(String table, String owner) => [
+      for (final row in server.rows(table))
+        if (row['user_id'] == owner) row,
+    ];
+
+    test('signed in as B, the sync sends and fetches nothing until the '
+        'rider chooses', () async {
+      final asB = SyncService(phone.db, serverB);
+      expect(await asB.holdsOtherAccountData(), isTrue);
+      final report = await asB.sync();
+      expect(report.otherOwner, isTrue);
+      expect(report.ok, isFalse);
+      expect(report.pushed, 0);
+      expect(serverB.calls, isEmpty, reason: 'not even a pull');
+      expect(
+        [
+          for (final row in rowsOf('weight_logs', FakeRemoteStore.otherRiderId))
+            row['logged_on'],
+        ],
+        ['2026-11-01'],
+        reason: 'A\'s weight did not reach B\'s account',
+      );
+      expect(
+        rowsOf('profiles', FakeRemoteStore.otherRiderId).single['weight_kg'],
+        82.0,
+      );
+      // A's own phone data is untouched, and A can still back it up.
+      expect(await phone.count('weight_logs', '"dirty" = 1'), 1);
+      expect((await phone.sync()).pushed, 1);
+    });
+
+    test('removing this phone\'s data starts B from nothing: B\'s whole '
+        'backup comes down, and the built-in foods stay', () async {
+      await Repository(phone.db).wipe();
+      expect(await phone.count('foods', '"built_in" = 1'), 1);
+      expect(await phone.setting(SyncService.cursorKey('profiles')), isNull);
+
+      final asB = SyncService(phone.db, serverB);
+      final report = await asB.sync();
+      expect(report.error, isNull);
+      expect(report.pushed, 0);
+      // No cursor carried over from A: every table is read from the start,
+      // so B's rows stamped long before A's last pull arrive.
+      final firstReads = <String, String?>{};
+      for (final call in serverB.callsTo('changedSince')) {
+        firstReads.putIfAbsent(call.table, () => call.after);
+      }
+      expect(firstReads.values, everyElement(isNull));
+      final profile = (await phone.select('SELECT * FROM "profiles"')).single;
+      expect(profile['weight_kg'], 82.0);
+      expect(profile['birth_year'], 1980);
+      expect(await phone.count('ride_plans'), 0);
+      expect(
+        [
+          for (final row in await phone.select(
+            'SELECT "logged_on" FROM "weight_logs"',
+          ))
+            row['logged_on'],
+        ],
+        ['2026-11-01'],
+      );
+      expect(
+        await phone.setting(SyncService.ownerKey),
+        FakeRemoteStore.otherRiderId,
+      );
+      expect(rowsOf('weight_logs', FakeRemoteStore.otherRiderId), hasLength(1));
+    });
+
+    test('adding this phone\'s data to B renames it and sends all of it to '
+        'B; A\'s copy is left as it was', () async {
+      await phone.addFood(food1);
+      await phone.addPlanItem(item1, plan1, food1);
+      await phone.addRide(ride1, planId: plan1);
+      await phone.addCue(cue1, ride1);
+      await phone.addIntake(intake1, ride1, foodId: food1);
+      await phone.addRide(ride2, status: 'active', planId: plan1);
+      await phone.addSamples(ride1, 2);
+      await phone.sync();
+      final aBefore = jsonEncode([
+        for (final table in AppDatabase.syncedTables)
+          rowsOf(table, FakeRemoteStore.riderId),
+      ]);
+
+      final asB = SyncService(phone.db, serverB);
+      await asB.adoptLocalData();
+      expect(await asB.holdsOtherAccountData(), isFalse);
+      expect(await phone.setting(SyncService.cursorKey('profiles')), isNull);
+      final report = await asB.sync();
+      expect(report.error, isNull, reason: server.rejections.join('\n'));
+      expect(report.refused, isEmpty);
+
+      final plan = (await phone.select('SELECT "id" FROM "ride_plans"'))
+          .single['id'];
+      final ride = (await phone.select(
+        'SELECT "id", "plan_id" FROM "rides" WHERE "status" = \'finished\'',
+      )).single;
+      final food = (await phone.select(
+        'SELECT "id" FROM "foods" WHERE "built_in" = 0',
+      )).single['id'];
+      expect(plan, isNot(plan1));
+      expect(ride['id'], isNot(ride1));
+      expect(food, isNot(food1));
+      // Every reference followed its row.
+      expect(ride['plan_id'], plan);
+      expect(
+        (await phone.one(
+          'plan_items',
+          (await phone.select('SELECT "id" FROM "plan_items"')).single['id']
+              as String,
+        ))['plan_id'],
+        plan,
+      );
+      expect(
+        (await phone.select('SELECT "food_id" FROM "plan_items"'))
+            .single['food_id'],
+        food,
+      );
+      expect(
+        (await phone.select('SELECT DISTINCT "ride_id" FROM "cues"'))
+            .single['ride_id'],
+        ride['id'],
+      );
+      expect(
+        (await phone.select('SELECT "ride_id", "food_id" FROM "intake_logs"'))
+            .single,
+        {'ride_id': ride['id'], 'food_id': food},
+      );
+      expect(
+        (await phone.select('SELECT DISTINCT "ride_id" FROM "ride_samples"'))
+            .single['ride_id'],
+        ride['id'],
+      );
+      // The ride in progress keeps its id: its live session still uses it.
+      expect(await phone.count('rides', '"id" = \'$ride2\''), 1);
+      expect((await phone.one('rides', ride2))['plan_id'], plan);
+
+      // All of it is now B's, on the server, and A's account is untouched.
+      for (final table in [
+        'ride_plans',
+        'plan_items',
+        'foods',
+        'rides',
+        'cues',
+        'intake_logs',
+      ]) {
+        expect(
+          rowsOf(table, FakeRemoteStore.otherRiderId),
+          hasLength(1),
+          reason: table,
+        );
+      }
+      expect(rowsOf('weight_logs', FakeRemoteStore.otherRiderId), hasLength(3));
+      expect(
+        jsonEncode([
+          for (final table in AppDatabase.syncedTables)
+            rowsOf(table, FakeRemoteStore.riderId),
+        ]),
+        aBefore,
+      );
+      // Nothing is left to send but the ride in progress, which never is.
+      for (final table in AppDatabase.syncedTables) {
+        expect(
+          await phone.count(
+            table,
+            table == 'rides'
+                ? '"dirty" = 1 AND "status" <> \'active\''
+                : '"dirty" = 1',
+          ),
+          0,
+          reason: table,
+        );
+      }
+    });
+
+    test('a sync stops if the account changes while it runs', () async {
+      await phone.addPlan(plan1.replaceFirst('201', '202'), name: 'Second');
+      server.failAfterStoring = (call) {
+        // Signed out of A and into B while the answer to the first request
+        // (A's profile, stored in A's account) was on its way back.
+        if (call.table == 'profiles') {
+          server.user = FakeRemoteStore.otherRiderId;
+        }
+        return null;
+      };
+      await phone.edit('profiles', 'me', {
+        'weight_kg': 56.0,
+      }, t0.add(const Duration(days: 2)));
+      final report = await phone.service.sync();
+      expect(report.error, contains('the account changed'));
+      expect(rowsOf('ride_plans', FakeRemoteStore.otherRiderId), isEmpty);
+      expect(rowsOf('weight_logs', FakeRemoteStore.otherRiderId), hasLength(1));
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  group('rows the server refuses for good', () {
+    test('one refused row is held back and named; every other table still '
+        'goes up and comes down', () async {
+      putBuiltInFood(server);
+      server.put('weight_logs', [
+        serverWeight('2026-05-01', 71, '2026-05-01T06:30:00+00:00'),
+      ]);
+      final phone = Phone(server);
+      await phone.addEverything();
+      await phone.addFood(food2, name: 'Refused');
+      server.failWith = (call) =>
+          call.op == 'upsert' &&
+              call.table == 'foods' &&
+              call.rows.any((row) => row['id'] == food2)
+          ? const RemoteStoreException('42501')
+          : null;
+
+      final report = await phone.service.sync();
+      expect(report.error, isNull);
+      expect(report.refused, [RefusedRow('foods', food2, '42501')]);
+      expect(report.pushed, Phone.everythingPushed);
+      expect(server.row('foods', food1), isNotNull);
+      expect(server.rows('weight_logs'), hasLength(3));
+      expect(
+        {for (final call in server.callsTo('changedSince')) call.table},
+        AppDatabase.syncedTables.toSet(),
+        reason: 'the pull ran for every table',
+      );
+      expect(await phone.count('weight_logs'), 3);
+      expect(await phone.setting(SyncService.lastSyncKey), isNotNull);
+      expect((await phone.one('foods', food2))['dirty'], 1);
+
+      // Held back: not offered again while it is unchanged...
+      server.calls.clear();
+      final again = await phone.service.sync();
+      expect(again.refused, [RefusedRow('foods', food2, '42501')]);
+      expect(server.callsTo('upsert', 'foods'), isEmpty);
+
+      // ...and tried again once the rider edits it.
+      server.failWith = null;
+      await phone.edit('foods', food2, {
+        'name': 'Fixed',
+      }, t0.add(const Duration(hours: 1)));
+      final edited = await phone.service.sync();
+      expect(edited.refused, isEmpty);
+      expect(server.row('foods', food2)!['name'], 'Fixed');
+      expect(
+        SyncService.refusedIn(await phone.setting(SyncService.refusedKey)),
+        isEmpty,
+      );
+    });
+
+    test('a GPS track the server refuses does not stop the sync or the '
+        'other tracks', () async {
+      final phone = Phone(server);
+      await phone.addProfile(routeBackup: true);
+      await phone.addRide(ride1);
+      await phone.addRide(ride2);
+      await phone.addSamples(ride1, 3);
+      await phone.addSamples(ride2, 3);
+      server.failWith = (call) =>
+          call.op == 'insert' && call.rows.any((row) => row['ride_id'] == ride1)
+          ? const RemoteStoreException('23503')
+          : null;
+      final report = await phone.service.sync();
+      expect(report.error, isNull);
+      expect(report.refused, [RefusedRow('ride_samples', ride1, '23503')]);
+      expect(server.rows('ride_samples').map((row) => row['ride_id']).toSet(), {
+        ride2,
+      });
+      expect(await phone.count('ride_samples', '"uploaded" = 0'), 3);
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  group('restoring on a new phone', () {
+    Map<String, Object?> backedUpProfile() => {
+      'weight_kg': 61.5,
+      'birth_year': 1990,
+      'experience_level': 'intermediate',
+      'max_heart_rate': 182,
+      'units': 'metric',
+      'language': 'tl',
+      'high_carb_enabled': true,
+      'cue_confirmation': 'tap_required',
+      'route_backup': true,
+      'consent_version': 1,
+      'consented_at': '2026-11-01T00:00:00+00:00',
+      'updated_at': '2026-11-01T00:00:00+00:00',
+      'deleted_at': null,
+    };
+
+    test(
+      'onboarding\'s answers do not overwrite the backed-up profile',
+      () async {
+        server.put('profiles', [backedUpProfile()]);
+        final phone = Phone(server);
+        // What onboarding does on the new phone, today.
+        await Repository(
+          phone.db,
+          now: () => DateTime.utc(2026, 12, 4, 8),
+        ).createProfile(
+          weightKg: 68,
+          birthYear: 2003,
+          experienceLevel: 'beginner',
+          language: 'en',
+          consentVersion: 1,
+        );
+        await phone.sync();
+
+        final onServer = server.rows('profiles').single;
+        final onPhone = (await phone.select('SELECT * FROM "profiles"')).single;
+        for (final (column, value) in [
+          ('experience_level', 'intermediate'),
+          ('max_heart_rate', 182),
+          ('language', 'tl'),
+          ('high_carb_enabled', true),
+          ('cue_confirmation', 'tap_required'),
+          ('route_backup', true),
+          ('weight_kg', 61.5),
+        ]) {
+          expect(onServer[column], value, reason: 'server $column');
+          expect(
+            onPhone[column],
+            value is bool ? (value ? 1 : 0) : value,
+            reason: 'phone $column',
+          );
+        }
+        expect(onPhone['dirty'], 0);
+      },
+    );
+
+    test(
+      'with nothing backed up yet, the onboarding profile goes up',
+      () async {
+        final phone = Phone(server);
+        await Repository(phone.db).createProfile(
+          weightKg: 68,
+          birthYear: 2003,
+          experienceLevel: 'beginner',
+          language: 'en',
+          consentVersion: 1,
+        );
+        await phone.sync();
+        expect(server.rows('profiles').single['weight_kg'], 68.0);
+      },
+    );
+
+    test('a restored ride keeps its totals, name, fully-fueled badge and '
+        'its place in the streak', () async {
+      final old = Phone(server);
+      await old.addRide(ride1);
+      await old.sync();
+
+      final fresh = Phone(server);
+      await fresh.sync();
+      final ride = await fresh.db.select(fresh.db.rides).getSingle();
+      expect(ride.name, 'Sunday with the barkada');
+      expect(ride.carbsG, 165.5);
+      expect(ride.fluidMl, 1950.0);
+      expect(ride.carbGPerH, 58);
+      expect(ride.fullyFueled, isTrue);
+      final past = Repository.pastRides([ride]).single;
+      expect(past.fullyFueled, isTrue);
+      expect(past.carbGramsPerHour, 58);
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  group('closing', () {
+    test('a page that arrives after "Delete everything" is not written '
+        'back', () async {
+      server.put('profiles', [
+        {
+          'weight_kg': 61.5,
+          'birth_year': 1990,
+          'experience_level': 'beginner',
+          'max_heart_rate': null,
+          'units': 'metric',
+          'language': 'en',
+          'high_carb_enabled': false,
+          'cue_confirmation': 'assume_done',
+          'route_backup': false,
+          'consent_version': 1,
+          'consented_at': '2026-11-01T00:00:00+00:00',
+          'updated_at': '2026-11-01T00:00:00+00:00',
+          'deleted_at': null,
+        },
+      ]);
+      final phone = Phone(server);
+      await phone.addPlan(plan1);
+      final held = Completer<void>();
+      final reading = Completer<void>();
+      server.onRead = (table) async {
+        if (table != 'profiles') return;
+        reading.complete();
+        await held.future;
+      };
+
+      final running = phone.service.sync();
+      await reading.future;
+      // What Settings does: stop the sync, delete the account, wipe.
+      final closed = phone.service.close();
+      await server.deleteAccount();
+      await Repository(phone.db).wipe();
+      held.complete();
+      await closed;
+
+      final report = await running;
+      expect(report.ok, isFalse);
+      expect(report.error, contains('cancelled'));
+      expect(await phone.count('profiles'), 0);
+      expect(await phone.count('ride_plans'), 0);
+      expect(await phone.count('settings'), 0);
+
+      // And it stays closed.
+      final later = await phone.service.sync();
+      expect(later.ok, isFalse);
+      expect(await phone.count('profiles'), 0);
+    });
+
+    test('a second delete after a lost answer is told the account is already '
+        'gone (P0002)', () async {
+      await server.deleteAccount();
+      await expectLater(
+        server.deleteAccount(),
+        throwsA(
+          isA<RemoteStoreException>().having((e) => e.code, 'code', 'P0002'),
+        ),
+      );
+    });
   });
 }

@@ -194,13 +194,37 @@ the phone's own settings list.
   matched, cannot stop the sync. Plans go up to 600 km (rides are recorded to
   1000 km); a longer GPX route is planned as 600 km and the planner says so.
 - Sync is optional. The app runs fully without an account or a server.
+- Signed in, it backs up by itself when the app starts, when the rider signs
+  in and whenever FuelCue comes back to the foreground (at most every
+  10 minutes, never while a ride is open; `lib/app/auto_sync.dart`), as well
+  as after each ride and on "Back up now". An offline attempt just fails
+  quietly and is tried again next time.
+- The phone's data belongs to one account: the first one that syncs it
+  (`sync.owner`). Signed in as anyone else, nothing is sent or fetched until
+  the rider chooses, in Settings, to remove this phone's data (that account's
+  backup then comes down) or to add it to the new account (every row gets a
+  new id and goes up there; the old account keeps its copy). Signing out
+  offers "Also remove this phone's data", for a phone that changes hands.
+  Pull cursors are cleared whenever the owner changes.
+- A row the server refuses for good (a CHECK, row-level security, a missing
+  parent, a malformed value) no longer stops the sync: that batch is retried
+  one row at a time, the refused rows stay on the phone, out of later syncs
+  until they are edited, and "Back up now" says which kinds of item they are.
+- Restoring on a new phone: onboarding's profile is stamped as older than
+  any real edit, so the backed-up profile replaces it rather than the other
+  way round. A ride's name, what was eaten and drunk, the rate managed and
+  the fully-fueled badge sync with it (`0003_ride_results.sql`), so history,
+  the streak and the 90 g/h unlock come back too.
 - GPS samples stay on the phone unless the rider switches on route backup.
 - The weather lookup sends coordinates rounded to 0.1° (about 11 km) and
   nothing else.
 - On the server every table has row-level security, enabled and forced, and a
   test proving a second user is refused. See `supabase/README.md`.
 - Settings has "Export my data" and "Delete everything" (server account
-  first, then the phone).
+  first, then the phone). A running sync is stopped first so nothing it
+  fetches is written back after the wipe, and if the answer to an earlier
+  delete was lost, the server's "already deleted" (P0002) is taken as done.
+  The built-in food list stays on the phone.
 
 ## Running it
 
@@ -297,8 +321,13 @@ Verified by automated tests, here and in CI:
   of SharedPreferences (in the plugins' in-memory test stores), and every
   server CHECK matched by the forms and by what sync sends: the fake server
   in `test/data/sync_service_test.dart` enforces each CHECK it reads from
-  the migration (331 tests).
-- The Postgres schema and its row-level security (481 assertions).
+  the migration (350 tests). Also: two accounts on one phone (nothing moves
+  until the rider chooses; removing or adding the phone's data; a sync that
+  stops when the account changes under it), refused rows held back while
+  the rest syncs, a restore that keeps the backed-up profile and rides'
+  results, a page that arrives after "Delete everything" being dropped, and
+  automatic backup on start and on return.
+- The Postgres schema and its row-level security (493 assertions).
 
 Not verified — needs a person with a phone, or a real project:
 

@@ -1,5 +1,6 @@
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fuelcue/app/app.dart';
 import 'package:fuelcue/app/device.dart';
@@ -65,6 +66,7 @@ Future<Harness> pumpFuelCue(
   String language = 'en',
   Account? account,
   Size size = const Size(412, 915),
+  List<Override> overrides = const [],
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -114,6 +116,7 @@ Future<Harness> pumpFuelCue(
           }),
         ),
       ),
+      ...overrides,
     ],
   );
   harness = Harness(db, repo, container);
@@ -142,7 +145,11 @@ Future<void> rideFor(
   final session = harness.container.read(rideSessionProvider)!;
   final from = session.state.value.view.wall;
   final speed = kmh / 3.6;
-  for (var t = from + const Duration(seconds: 1); t <= from + time; t += const Duration(seconds: 1)) {
+  for (
+    var t = from + const Duration(seconds: 1);
+    t <= from + time;
+    t += const Duration(seconds: 1)
+  ) {
     session.tickAt(t, Motion(speedMps: speed, distanceDeltaM: speed, grade: 0));
   }
   await tester.runAsync(session.settled);
@@ -165,5 +172,4 @@ extension Taps on WidgetTester {
   }
 }
 
-Finder fieldLabelled(String label) =>
-    find.widgetWithText(TextFormField, label);
+Finder fieldLabelled(String label) => find.widgetWithText(TextFormField, label);

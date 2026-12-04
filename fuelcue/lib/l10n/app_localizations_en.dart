@@ -1295,6 +1295,102 @@ class L10nEn extends L10n {
       'That did not work. Check the email or the code and try again.';
 
   @override
+  String get settingsOtherAccountTitle =>
+      'This phone has another account\'s data';
+
+  @override
+  String get settingsOtherAccountBody =>
+      'The rides, plans and health data on this phone were backed up to a different account. Nothing is sent to this account until you choose what to do with them.';
+
+  @override
+  String get settingsOtherAccountKeep => 'Add it to this account';
+
+  @override
+  String settingsOtherAccountKeepTitle(String email) {
+    return 'Add this phone\'s data to $email?';
+  }
+
+  @override
+  String get settingsOtherAccountKeepBody =>
+      'Everything on this phone, including what was recorded for the other account, will be backed up to this account. Only do this if it is all yours.';
+
+  @override
+  String get settingsOtherAccountKeepConfirm => 'Add it';
+
+  @override
+  String get settingsOtherAccountRemove => 'Remove this phone\'s data';
+
+  @override
+  String get settingsRemoveTitle => 'Remove this phone\'s data?';
+
+  @override
+  String get settingsRemoveBody =>
+      'Your profile, rides, plans, foods and weight are deleted from this phone. Backups stay in their accounts. This account\'s backup then comes down to this phone.';
+
+  @override
+  String get settingsRemoveConfirm => 'Remove';
+
+  @override
+  String get settingsSignOutTitle => 'Sign out?';
+
+  @override
+  String get settingsSignOutBody => 'Your backup stays in your account.';
+
+  @override
+  String get settingsSignOutRemove => 'Also remove this phone\'s data';
+
+  @override
+  String get settingsSignOutRemoveNote =>
+      'Do this if someone else will use this phone.';
+
+  @override
+  String settingsSyncRefused(String items) {
+    return 'Backed up, except what the server would not accept. It stays on this phone: $items.';
+  }
+
+  @override
+  String settingsSyncHeldBack(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count items are kept only on this phone: the server would not accept them.',
+      one: '1 item is kept only on this phone: the server would not accept it.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncItemProfile => 'profile';
+
+  @override
+  String get syncItemSweatTest => 'sweat test';
+
+  @override
+  String get syncItemFood => 'food';
+
+  @override
+  String get syncItemPlan => 'ride plan';
+
+  @override
+  String get syncItemPlanItem => 'packed food';
+
+  @override
+  String get syncItemRide => 'ride';
+
+  @override
+  String get syncItemCue => 'reminder';
+
+  @override
+  String get syncItemIntake => 'eating or drinking log';
+
+  @override
+  String get syncItemWeight => 'weight';
+
+  @override
+  String get syncItemRoute => 'GPS route';
+
+  @override
   String get settingsAbout => 'About FuelCue';
 
   @override

@@ -1303,6 +1303,102 @@ class L10nTl extends L10n {
       'Hindi gumana. Tingnan ang email o ang code at subukan ulit.';
 
   @override
+  String get settingsOtherAccountTitle =>
+      'May data ng ibang account sa phone na ito';
+
+  @override
+  String get settingsOtherAccountBody =>
+      'Naka-backup sa ibang account ang mga ride, plano at health data sa phone na ito. Walang ipapadala sa account na ito hangga\'t hindi ka pumipili kung ano ang gagawin sa mga ito.';
+
+  @override
+  String get settingsOtherAccountKeep => 'Idagdag sa account na ito';
+
+  @override
+  String settingsOtherAccountKeepTitle(String email) {
+    return 'Idagdag ang data ng phone na ito sa $email?';
+  }
+
+  @override
+  String get settingsOtherAccountKeepBody =>
+      'Ib-backup sa account na ito ang lahat ng nasa phone na ito, pati ang naitala para sa ibang account. Gawin lang ito kung sa iyo lahat ng ito.';
+
+  @override
+  String get settingsOtherAccountKeepConfirm => 'Idagdag';
+
+  @override
+  String get settingsOtherAccountRemove => 'Burahin ang data sa phone na ito';
+
+  @override
+  String get settingsRemoveTitle => 'Burahin ang data sa phone na ito?';
+
+  @override
+  String get settingsRemoveBody =>
+      'Mabubura sa phone na ito ang profile, mga ride, plano, pagkain at timbang mo. Mananatili ang mga backup sa kani-kanilang account. Pagkatapos, ida-download sa phone na ito ang backup ng account na ito.';
+
+  @override
+  String get settingsRemoveConfirm => 'Burahin';
+
+  @override
+  String get settingsSignOutTitle => 'Mag-sign out?';
+
+  @override
+  String get settingsSignOutBody => 'Mananatili ang backup mo sa account mo.';
+
+  @override
+  String get settingsSignOutRemove => 'Burahin din ang data sa phone na ito';
+
+  @override
+  String get settingsSignOutRemoveNote =>
+      'Gawin ito kung may ibang gagamit ng phone na ito.';
+
+  @override
+  String settingsSyncRefused(String items) {
+    return 'Na-backup na, maliban sa hindi tinanggap ng server. Nasa phone na ito lang iyon: $items.';
+  }
+
+  @override
+  String settingsSyncHeldBack(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'May $count item na nasa phone na ito lang: hindi tinanggap ng server ang mga ito.',
+      one: 'May 1 item na nasa phone na ito lang: hindi ito tinanggap ng server.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncItemProfile => 'profile';
+
+  @override
+  String get syncItemSweatTest => 'sweat test';
+
+  @override
+  String get syncItemFood => 'pagkain';
+
+  @override
+  String get syncItemPlan => 'plano ng ride';
+
+  @override
+  String get syncItemPlanItem => 'baong pagkain';
+
+  @override
+  String get syncItemRide => 'ride';
+
+  @override
+  String get syncItemCue => 'paalala';
+
+  @override
+  String get syncItemIntake => 'tala ng kinain o ininom';
+
+  @override
+  String get syncItemWeight => 'timbang';
+
+  @override
+  String get syncItemRoute => 'GPS route';
+
+  @override
   String get settingsAbout => 'Tungkol sa FuelCue';
 
   @override

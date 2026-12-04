@@ -294,10 +294,17 @@ class AppDatabase extends _$AppDatabase {
     'weight_logs',
   ];
 
-  /// Removes everything the rider ever entered. Used by "Delete my data".
+  /// Removes everything the rider ever entered, and every setting (sync
+  /// bookkeeping included). Used by "Delete my data" and by removing this
+  /// phone's data at sign-out. The built-in food library is not the rider's
+  /// and stays, so the Baon is not empty until the app restarts.
   Future<void> wipe() => transaction(() async {
     for (final table in allTables) {
-      await delete(table).go();
+      if (table == foods) {
+        await (delete(foods)..where((f) => f.builtIn.equals(false))).go();
+      } else {
+        await delete(table).go();
+      }
     }
   });
 }

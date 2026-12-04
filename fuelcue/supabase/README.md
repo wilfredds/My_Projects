@@ -13,6 +13,7 @@ matters is enforced in the database and proven by a test.
 |---|---|
 | `migrations/0001_init.sql` | Ten tables, their CHECK constraints, the sync triggers, Row Level Security, grants, and `delete_my_account()`. |
 | `migrations/0002_seed_builtin_foods.sql` | The built-in food library. **Generated** — do not edit; see [Changing the built-in foods](#changing-the-built-in-foods). |
+| `migrations/0003_ride_results.sql` | A ride's name, carbohydrate eaten, fluid drunk, rate managed and fully-fueled badge, so a restored phone has them. Apply it **before** shipping a build that syncs them: that build reads these columns on every pull. |
 | `tests/rls_test.sql` | The policy, constraint and sync tests. Plain SQL run by `psql`. Not pgTAP — do not run it with `supabase test db`. |
 | `local/00-supabase-shim.sql` | Stands in for Supabase's `auth` schema, `auth.uid()`, roles and default privileges on a plain Postgres. **Testing only. Never run it on Supabase.** |
 | `../tool/db-test.sh` | Creates a throwaway database, applies shim → migrations → tests, drops it. |

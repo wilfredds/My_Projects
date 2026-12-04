@@ -1,8 +1,8 @@
 /// What the server's CHECK constraints accept, mirrored on the phone.
 ///
-/// supabase/migrations/0001_init.sql is the source of truth. Everything here
-/// is a copy of it, and `test/data/server_rules_test.dart` reads the migration
-/// and fails if the two disagree in any way: a range, a stored precision, a
+/// supabase/migrations/ is the source of truth. Everything here is a copy of
+/// it, and `test/data/server_rules_test.dart` reads the migrations and fails
+/// if the two disagree in any way: a range, a stored precision, a
 /// text length, an allowed word, or a CHECK this file does not know about.
 ///
 /// Two things use it:
@@ -164,6 +164,10 @@ abstract final class ServerRules {
       'carb_target_g': NumberRule(0, 2200),
       'fluid_target_ml': NumberRule(0, 24000),
       'fueling_score': NumberRule(0, 100),
+      // 0003_ride_results.sql
+      'carbs_g': NumberRule(0, 10000, scale: 1),
+      'fluid_ml': NumberRule(0, 50000, scale: 1),
+      'carb_g_per_h': NumberRule(0, 300),
     },
     'cues': {
       'ride_clock_s': NumberRule(0, 172800),
@@ -197,7 +201,15 @@ abstract final class ServerRules {
       'portion_label_tl': 40,
     },
     'ride_plans': {'name': 80},
+    'rides': {'name': 80},
     'cues': {'text': 300},
+  };
+
+  /// The free-text columns of [texts] that may be NULL. One that is blank
+  /// once cleaned is sent as NULL rather than as [blankText].
+  static const optionalTexts = <String, Set<String>>{
+    'foods': {'name_tl', 'portion_label_tl'},
+    'rides': {'name'},
   };
 
   /// Table -> column -> the only words allowed.
@@ -285,8 +297,7 @@ abstract final class ServerRules {
       final cleaned = cleanText(value, max: max);
       out[column] = cleaned.isNotEmpty
           ? cleaned
-          // Only the Tagalog names are optional, and only built-ins have them.
-          : column.endsWith('_tl')
+          : (optionalTexts[table]?.contains(column) ?? false)
           ? null
           : blankText;
     }

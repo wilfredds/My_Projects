@@ -9,6 +9,7 @@ import '../features/review/history_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../l10n/app_localizations.dart';
 import '../ui/widgets.dart';
+import 'auto_sync.dart';
 import 'device.dart';
 import 'providers.dart';
 import 'theme.dart';
@@ -18,6 +19,8 @@ class FuelCueApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Backs up on start, on sign-in and on coming back to the app.
+    ref.watch(autoSyncProvider);
     return MaterialApp(
       onGenerateTitle: (context) => L10n.of(context).appName,
       debugShowCheckedModeBanner: false,

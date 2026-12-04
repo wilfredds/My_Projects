@@ -39,9 +39,7 @@ final rideKeepAliveProvider = Provider<RideKeepAlive>(
 
 /// What the pre-ride check asks of the phone: location, notifications,
 /// battery. Tests override this with a fake.
-final phoneReadinessProvider = Provider<PhoneReadiness>(
-  (ref) => PhoneChecks(),
-);
+final phoneReadinessProvider = Provider<PhoneReadiness>((ref) => PhoneChecks());
 
 /// Voice, vibration and notifications. One for the life of the app.
 final cueOutputProvider = Provider<CueOutput>((ref) {
@@ -132,9 +130,10 @@ final rideAutoTickProvider = Provider<bool>((ref) => true);
 /// Flutter engine outlives its window (MainActivity.kt keeps it cached), so
 /// "this run" lasts until Android ends the process, not until the window
 /// closes.
-final rideSessionProvider = NotifierProvider<RideSessionController, RideSession?>(
-  RideSessionController.new,
-);
+final rideSessionProvider =
+    NotifierProvider<RideSessionController, RideSession?>(
+      RideSessionController.new,
+    );
 
 final class RideSessionController extends Notifier<RideSession?> {
   /// Kept beside [state] because a provider may not read its own state
@@ -246,12 +245,31 @@ final class RideSessionController extends Notifier<RideSession?> {
 
 /// Copies the rider's data to their account and back. Null when there is
 /// no server or nobody is signed in.
+///
+/// A new one is made whenever the account changes, and the old one is closed
+/// then: a sync that started for one account stops instead of carrying on
+/// under the next.
 final syncServiceProvider = Provider<SyncService?>((ref) {
   final account = ref.watch(accountProvider);
   if (account == null) return null;
-  ref.watch(accountEmailProvider);
-  if (account.email == null) return null;
-  return SyncService(ref.watch(databaseProvider), account.remote);
+  // Rebuilt only when who is signed in changes, not on every auth event (a
+  // refreshed token, the first event of the stream): rebuilding closes the
+  // sync that is running.
+  final email = ref.watch(accountEmailProvider.select((_) => account.email));
+  if (email == null) return null;
+  final service = SyncService(ref.watch(databaseProvider), account.remote);
+  ref.onDispose(service.close);
+  return service;
+});
+
+/// Whether the data on this phone belongs to another account than the one
+/// signed in, so that nothing syncs until the rider has chosen what to do
+/// with it (Settings asks).
+final otherAccountDataProvider = Provider<bool>((ref) {
+  final service = ref.watch(syncServiceProvider);
+  if (service == null) return false;
+  final owner = ref.watch(settingsProvider).value?[SyncService.ownerKey];
+  return owner != null && owner != service.remote.userId;
 });
 
 final accountEmailProvider = StreamProvider<String?>((ref) async* {

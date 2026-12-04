@@ -2203,6 +2203,162 @@ abstract class L10n {
   /// **'That did not work. Check the email or the code and try again.'**
   String get settingsAuthFailed;
 
+  /// No description provided for @settingsOtherAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone has another account\'s data'**
+  String get settingsOtherAccountTitle;
+
+  /// No description provided for @settingsOtherAccountBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The rides, plans and health data on this phone were backed up to a different account. Nothing is sent to this account until you choose what to do with them.'**
+  String get settingsOtherAccountBody;
+
+  /// No description provided for @settingsOtherAccountKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Add it to this account'**
+  String get settingsOtherAccountKeep;
+
+  /// No description provided for @settingsOtherAccountKeepTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add this phone\'s data to {email}?'**
+  String settingsOtherAccountKeepTitle(String email);
+
+  /// No description provided for @settingsOtherAccountKeepBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything on this phone, including what was recorded for the other account, will be backed up to this account. Only do this if it is all yours.'**
+  String get settingsOtherAccountKeepBody;
+
+  /// No description provided for @settingsOtherAccountKeepConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Add it'**
+  String get settingsOtherAccountKeepConfirm;
+
+  /// No description provided for @settingsOtherAccountRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this phone\'s data'**
+  String get settingsOtherAccountRemove;
+
+  /// No description provided for @settingsRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this phone\'s data?'**
+  String get settingsRemoveTitle;
+
+  /// No description provided for @settingsRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile, rides, plans, foods and weight are deleted from this phone. Backups stay in their accounts. This account\'s backup then comes down to this phone.'**
+  String get settingsRemoveBody;
+
+  /// No description provided for @settingsRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get settingsRemoveConfirm;
+
+  /// No description provided for @settingsSignOutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out?'**
+  String get settingsSignOutTitle;
+
+  /// No description provided for @settingsSignOutBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your backup stays in your account.'**
+  String get settingsSignOutBody;
+
+  /// No description provided for @settingsSignOutRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Also remove this phone\'s data'**
+  String get settingsSignOutRemove;
+
+  /// No description provided for @settingsSignOutRemoveNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Do this if someone else will use this phone.'**
+  String get settingsSignOutRemoveNote;
+
+  /// No description provided for @settingsSyncRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Backed up, except what the server would not accept. It stays on this phone: {items}.'**
+  String settingsSyncRefused(String items);
+
+  /// No description provided for @settingsSyncHeldBack.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item is kept only on this phone: the server would not accept it.} other{{count} items are kept only on this phone: the server would not accept them.}}'**
+  String settingsSyncHeldBack(int count);
+
+  /// No description provided for @syncItemProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'profile'**
+  String get syncItemProfile;
+
+  /// No description provided for @syncItemSweatTest.
+  ///
+  /// In en, this message translates to:
+  /// **'sweat test'**
+  String get syncItemSweatTest;
+
+  /// No description provided for @syncItemFood.
+  ///
+  /// In en, this message translates to:
+  /// **'food'**
+  String get syncItemFood;
+
+  /// No description provided for @syncItemPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'ride plan'**
+  String get syncItemPlan;
+
+  /// No description provided for @syncItemPlanItem.
+  ///
+  /// In en, this message translates to:
+  /// **'packed food'**
+  String get syncItemPlanItem;
+
+  /// No description provided for @syncItemRide.
+  ///
+  /// In en, this message translates to:
+  /// **'ride'**
+  String get syncItemRide;
+
+  /// No description provided for @syncItemCue.
+  ///
+  /// In en, this message translates to:
+  /// **'reminder'**
+  String get syncItemCue;
+
+  /// No description provided for @syncItemIntake.
+  ///
+  /// In en, this message translates to:
+  /// **'eating or drinking log'**
+  String get syncItemIntake;
+
+  /// No description provided for @syncItemWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'weight'**
+  String get syncItemWeight;
+
+  /// No description provided for @syncItemRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS route'**
+  String get syncItemRoute;
+
   /// No description provided for @settingsAbout.
   ///
   /// In en, this message translates to:

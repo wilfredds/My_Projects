@@ -58,9 +58,15 @@ overview; `supabase/README.md` has the database rules.
 - Every new table needs an RLS policy and a test that a second user is denied.
 - Raw GPS stays on the phone unless the rider has switched on route backup.
 - Every server CHECK is mirrored in `lib/data/server_rules.dart`;
-  `test/data/server_rules_test.dart` parses the migration and fails on any
+  `test/data/server_rules_test.dart` parses every migration (in order,
+  `create table` and `alter table ... add column`) and fails on any
   difference. A form limit (`Limits`) may be stricter than the server, never
   looser. Sync sends every row through `ServerRules.serverSafe`.
+- The phone's data belongs to the account in the `sync.owner` setting.
+  `SyncService` refuses to run for any other account until the rider has
+  chosen (Settings); never bypass that check, and clear the pull cursors
+  whenever the owner changes. Close the `SyncService` (`stopSync` in
+  `settings_screen.dart`) before wiping the database.
 - The Supabase session lives in flutter_secure_storage
   (`secureAuthOptions` in `lib/data/sync/secure_session_storage.dart`).
   Never call `Supabase.initialize` without it.

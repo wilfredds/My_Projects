@@ -9,7 +9,7 @@ name: FuelCue CI
 #             unit and widget tests (encrypted database, sync, GPX, weather,
 #             the ride session, and the screens driven end to end).
 #   database  supabase/: every migration applied to a throwaway Postgres, then
-#             the 481 row-level-security assertions. No Supabase project is
+#             the 493 row-level-security assertions. No Supabase project is
 #             involved; supabase/local/00-supabase-shim.sql stands in for it.
 #   android   builds the APKs (the release one obfuscated, and checked to
 #             be) and uploads them, and the Dart symbols, as artifacts. This
@@ -117,7 +117,7 @@ jobs:
       PGPASSWORD: postgres
     steps:
       - uses: actions/checkout@v4
-      - name: Migrations and 481 policy assertions
+      - name: Migrations and 493 policy assertions
         run: fuelcue/tool/db-test.sh
 
   android:

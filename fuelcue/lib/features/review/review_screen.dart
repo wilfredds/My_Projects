@@ -35,7 +35,8 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     super.initState();
     if (widget.fresh) {
       // Best effort. If there is no signal the ride is already safe on the
-      // phone and goes up with the next backup.
+      // phone, and goes up the next time FuelCue is opened or comes back to
+      // the foreground with a connection (lib/app/auto_sync.dart).
       Future.microtask(() async {
         try {
           await ref.read(syncServiceProvider)?.sync();

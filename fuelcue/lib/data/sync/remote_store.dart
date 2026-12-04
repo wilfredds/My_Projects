@@ -3,6 +3,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// The server, as the sync code sees it. One implementation talks to Supabase;
 /// tests use a fake.
 abstract interface class RemoteStore {
+  /// The id of the account signed in now, or null when signed out. The sync
+  /// checks it against the account the phone's data belongs to.
+  String? get userId;
+
   /// Upserts [rows] into [table], resolving conflicts on [onConflict]
   /// (comma-separated column list).
   ///
@@ -72,6 +76,9 @@ final class SupabaseRemoteStore implements RemoteStore {
   const SupabaseRemoteStore(this._client);
 
   final SupabaseClient _client;
+
+  @override
+  String? get userId => _client.auth.currentUser?.id;
 
   @override
   Future<List<Map<String, Object?>>> upsert(

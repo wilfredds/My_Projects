@@ -9,6 +9,8 @@ import '../../app/theme.dart';
 import '../../data/db/database.dart';
 import '../../data/repository.dart';
 import '../../data/sync/account.dart';
+import '../../data/sync/remote_store.dart';
+import '../../data/sync/sync_service.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/widgets.dart';
 
@@ -196,13 +198,29 @@ class SettingsScreen extends ConsumerWidget {
 
     final messenger = ScaffoldMessenger.of(context);
     final account = ref.read(accountProvider);
+    // A sync still running (the review's, or an automatic one) is stopped
+    // first, so nothing it pulls can be written back after the wipe.
+    await stopSync(ref);
     if (account != null && account.email != null) {
-      try {
-        await account.remote.deleteAccount();
-      } on Object {
+      void failed() {
+        ref.invalidate(syncServiceProvider);
         messenger.showSnackBar(
           SnackBar(content: Text(l10n.settingsDeleteFailed)),
         );
+      }
+
+      try {
+        await account.remote.deleteAccount();
+      } on RemoteStoreException catch (error) {
+        // P0002, "no account was deleted": it is already gone. That is what
+        // a retry sees when the answer to an earlier, successful delete was
+        // lost on the way back, so carry on and finish the job on the phone.
+        if (error.code != 'P0002') {
+          failed();
+          return;
+        }
+      } on Object {
+        failed();
         return;
       }
       try {
@@ -211,12 +229,58 @@ class SettingsScreen extends ConsumerWidget {
         // The account no longer exists; a failed sign-out changes nothing.
       }
     }
-    await ref.read(rideSessionProvider)?.detach();
-    ref.invalidate(rideSessionProvider);
-    await ref.read(repositoryProvider).wipe();
+    await removePhoneData(ref);
     messenger.showSnackBar(SnackBar(content: Text(l10n.settingsDeleted)));
     // With the profile gone, the app returns to onboarding by itself.
   }
+}
+
+/// Stops the running sync, if any, for good (a new one is made when
+/// needed). A sync waiting on a slow network is not waited for long: once
+/// stopped it cannot write to the phone any more anyway.
+Future<void> stopSync(WidgetRef ref) async {
+  final sync = ref.read(syncServiceProvider);
+  if (sync == null) return;
+  await sync.close().timeout(const Duration(seconds: 10), onTimeout: () {});
+}
+
+/// Removes the rider's data from this phone: ends the ride this run is
+/// driving and wipes the database (the built-in foods stay). Call
+/// [stopSync] first.
+Future<void> removePhoneData(WidgetRef ref) async {
+  await stopSync(ref);
+  await ref.read(rideSessionProvider)?.detach();
+  ref.invalidate(rideSessionProvider);
+  await ref.read(repositoryProvider).wipe();
+  ref.invalidate(syncServiceProvider);
+}
+
+/// The kinds of the rows in [refused], in the rider's words, without
+/// repeats: "ride, weight".
+String refusedItems(L10n l10n, List<RefusedRow> refused) {
+  final kinds = <String>{
+    for (final row in refused)
+      switch (row.table) {
+        'profiles' => l10n.syncItemProfile,
+        'sweat_tests' => l10n.syncItemSweatTest,
+        'foods' => l10n.syncItemFood,
+        'ride_plans' => l10n.syncItemPlan,
+        'plan_items' => l10n.syncItemPlanItem,
+        'rides' => l10n.syncItemRide,
+        'cues' => l10n.syncItemCue,
+        'intake_logs' => l10n.syncItemIntake,
+        'weight_logs' => l10n.syncItemWeight,
+        _ => l10n.syncItemRoute,
+      },
+  };
+  return kinds.join(', ');
+}
+
+/// What to tell the rider after a sync they asked for.
+String syncMessage(L10n l10n, SyncReport? report) {
+  if (report == null || !report.ok) return l10n.settingsSyncFailed;
+  if (report.refused.isEmpty) return l10n.settingsSyncOk;
+  return l10n.settingsSyncRefused(refusedItems(l10n, report.refused));
 }
 
 /// The way back to the pre-ride check's battery explanation, which is
@@ -387,7 +451,9 @@ class _AccountCardState extends ConsumerState<_AccountCard> {
                       await account.verify(_email.text, _code.text);
                       _code.clear();
                       if (mounted) setState(() => _codeSent = false);
-                      // Bring down whatever this account already holds.
+                      // Bring down whatever this account already holds. If
+                      // this phone holds another account's data, nothing
+                      // moves, and the card asks what to do with it.
                       await ref.read(syncServiceProvider)?.sync();
                     }, failure: l10n.settingsAuthFailed),
               child: Text(l10n.settingsVerify),
@@ -398,40 +464,219 @@ class _AccountCardState extends ConsumerState<_AccountCard> {
     ],
   ];
 
-  List<Widget> _signedIn(L10n l10n, Account account, String email) => [
-    Text(l10n.settingsSignedIn(email)),
-    const SizedBox(height: Gap.m),
-    Row(
-      children: [
-        Expanded(
-          child: FilledButton.icon(
-            onPressed: _busy
-                ? null
-                : () => _run(() async {
-                    final messenger = ScaffoldMessenger.of(context);
-                    final report = await ref.read(syncServiceProvider)?.sync();
-                    messenger.showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          report != null && report.ok
-                              ? l10n.settingsSyncOk
-                              : l10n.settingsSyncFailed,
-                        ),
-                      ),
-                    );
-                  }, failure: l10n.settingsSyncFailed),
-            icon: const Icon(Icons.cloud_upload_outlined),
-            label: Text(l10n.settingsSyncNow),
+  List<Widget> _signedIn(L10n l10n, Account account, String email) {
+    final theme = Theme.of(context);
+    final otherAccount = ref.watch(otherAccountDataProvider);
+    final heldBack = SyncService.refusedIn(
+      ref.watch(settingsProvider).value?[SyncService.refusedKey],
+    ).length;
+    final danger = OutlinedButton.styleFrom(
+      foregroundColor: theme.colorScheme.error,
+      side: BorderSide(color: theme.colorScheme.error, width: 1.5),
+    );
+    return [
+      Text(l10n.settingsSignedIn(email)),
+      const SizedBox(height: Gap.m),
+      if (otherAccount) ...[
+        Row(
+          children: [
+            Icon(Icons.warning_amber_outlined, color: theme.colorScheme.error),
+            const SizedBox(width: Gap.s),
+            Expanded(
+              child: Text(
+                l10n.settingsOtherAccountTitle,
+                style: theme.textTheme.titleSmall,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: Gap.s),
+        Text(l10n.settingsOtherAccountBody),
+        const SizedBox(height: Gap.m),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            onPressed: _busy ? null : () => _keepPhoneData(l10n, email),
+            child: Text(l10n.settingsOtherAccountKeep),
           ),
         ),
-        const SizedBox(width: Gap.s),
-        Expanded(
+        const SizedBox(height: Gap.s),
+        SizedBox(
+          width: double.infinity,
           child: OutlinedButton(
-            onPressed: _busy ? null : () => _run(account.signOut),
+            style: danger,
+            onPressed: _busy ? null : () => _removeForThisAccount(l10n),
+            child: Text(l10n.settingsOtherAccountRemove),
+          ),
+        ),
+        const SizedBox(height: Gap.s),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton(
+            onPressed: _busy ? null : () => _signOut(l10n, account),
             child: Text(l10n.settingsSignOut),
           ),
         ),
+      ] else ...[
+        if (heldBack > 0) ...[
+          Text(
+            l10n.settingsSyncHeldBack(heldBack),
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: Gap.s),
+        ],
+        Row(
+          children: [
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: _busy
+                    ? null
+                    : () => _run(() async {
+                        final messenger = ScaffoldMessenger.of(context);
+                        final report = await ref
+                            .read(syncServiceProvider)
+                            ?.sync();
+                        messenger.showSnackBar(
+                          SnackBar(content: Text(syncMessage(l10n, report))),
+                        );
+                      }, failure: l10n.settingsSyncFailed),
+                icon: const Icon(Icons.cloud_upload_outlined),
+                label: Text(l10n.settingsSyncNow),
+              ),
+            ),
+            const SizedBox(width: Gap.s),
+            Expanded(
+              child: OutlinedButton(
+                onPressed: _busy ? null : () => _signOut(l10n, account),
+                child: Text(l10n.settingsSignOut),
+              ),
+            ),
+          ],
+        ),
       ],
-    ),
-  ];
+    ];
+  }
+
+  /// Signing out keeps the phone's data unless the rider also asks for it
+  /// to go, which is what to do before handing the phone to someone else.
+  Future<void> _signOut(L10n l10n, Account account) async {
+    var remove = false;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text(l10n.settingsSignOutTitle),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l10n.settingsSignOutBody),
+              const SizedBox(height: Gap.s),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: remove,
+                onChanged: (v) => setDialogState(() => remove = v ?? false),
+                title: Text(l10n.settingsSignOutRemove),
+                subtitle: Text(l10n.settingsSignOutRemoveNote),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(l10n.actionCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(l10n.settingsSignOut),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await _run(() async {
+      await stopSync(ref);
+      await account.signOut();
+      ref.invalidate(syncServiceProvider);
+      if (remove) await removePhoneData(ref);
+    });
+  }
+
+  /// The rider says the other account's data on this phone is theirs too:
+  /// it is renamed into this account and backed up there.
+  Future<void> _keepPhoneData(L10n l10n, String email) async {
+    final ok = await _confirm(
+      title: l10n.settingsOtherAccountKeepTitle(email),
+      body: l10n.settingsOtherAccountKeepBody,
+      confirm: l10n.settingsOtherAccountKeepConfirm,
+    );
+    if (!ok || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    await _run(() async {
+      final service = ref.read(syncServiceProvider);
+      if (service == null) return;
+      await service.adoptLocalData();
+      final report = await service.sync();
+      messenger.showSnackBar(
+        SnackBar(content: Text(syncMessage(l10n, report))),
+      );
+    }, failure: l10n.settingsSyncFailed);
+  }
+
+  /// Clears the other account's data off this phone, then brings this
+  /// account's backup down.
+  Future<void> _removeForThisAccount(L10n l10n) async {
+    final ok = await _confirm(
+      title: l10n.settingsRemoveTitle,
+      body: l10n.settingsRemoveBody,
+      confirm: l10n.settingsRemoveConfirm,
+      danger: true,
+    );
+    if (!ok || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    await _run(() async {
+      await removePhoneData(ref);
+      final report = await ref.read(syncServiceProvider)?.sync();
+      messenger.showSnackBar(
+        SnackBar(content: Text(syncMessage(l10n, report))),
+      );
+    }, failure: l10n.settingsSyncFailed);
+  }
+
+  Future<bool> _confirm({
+    required String title,
+    required String body,
+    required String confirm,
+    bool danger = false,
+  }) async {
+    final answer = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        final scheme = Theme.of(context).colorScheme;
+        return AlertDialog(
+          title: Text(title),
+          content: Text(body),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(L10n.of(context).actionCancel),
+            ),
+            FilledButton(
+              style: danger
+                  ? FilledButton.styleFrom(
+                      backgroundColor: scheme.error,
+                      foregroundColor: scheme.onError,
+                    )
+                  : null,
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(confirm),
+            ),
+          ],
+        );
+      },
+    );
+    return answer == true;
+  }
 }

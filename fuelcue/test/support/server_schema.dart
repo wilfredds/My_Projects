@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-// The server's schema, read from the real migration
-// (supabase/migrations/0001_init.sql): every table's columns, and every
+// The server's schema, read from the real migrations
+// (supabase/migrations/*.sql, in order): every table's columns, and every
 // CHECK constraint, parsed into a form a fake server can enforce and a test
 // can compare with the app's own copy (lib/data/server_rules.dart).
 //
@@ -143,75 +143,122 @@ ServerSchema parseServerSchema(String sql) {
   );
   for (final match in createTable.allMatches(sql)) {
     final table = match.group(1)!;
-    final body = match
-        .group(2)!
-        .split('\n')
-        .map((line) => line.replaceFirst(RegExp(r'--.*$'), ''))
-        .join('\n');
     final columns = <String, ServerColumn>{};
-    for (final piece in _splitTopLevel(body)) {
-      final definition = piece.trim().replaceAll(RegExp(r'\s+'), ' ');
-      if (definition.isEmpty) continue;
-      final space = definition.indexOf(' ');
-      final first = definition.substring(0, space).toLowerCase();
-      if (first == 'constraint') {
-        final named = RegExp(r'^constraint (\w+) check \((.*)\)$')
-            .firstMatch(definition);
-        if (named != null) {
-          checks.add(_check(table, named.group(1), named.group(2)!.trim()));
-        }
-        continue;
-      }
-      if (const {'primary', 'unique', 'foreign', 'check'}.contains(first)) {
-        if (first == 'check') {
-          throw StateError('unnamed table CHECK in $table: $definition');
-        }
-        continue;
-      }
-      final name = first.replaceAll('"', '');
-      final rest = definition.substring(space + 1).toLowerCase();
-      final numeric = RegExp(r'^numeric\(\d+,(\d+)\)').firstMatch(rest);
-      final type = switch (rest) {
-        _ when numeric != null => PgType.numeric,
-        _ when rest.startsWith('uuid') => PgType.uuid,
-        _ when rest.startsWith('text') => PgType.text,
-        _ when rest.startsWith('timestamptz') => PgType.timestamptz,
-        _ when rest.startsWith('date') => PgType.date,
-        _ when rest.startsWith('smallint') || rest.startsWith('integer') =>
-          PgType.integer,
-        _ when rest.startsWith('double precision') || rest.startsWith('real') =>
-          PgType.float,
-        _ when rest.startsWith('boolean') => PgType.boolean,
-        _ when rest.startsWith('jsonb') => PgType.jsonb,
-        _ => throw StateError(
-          'unrecognised column type in $table: $definition',
-        ),
-      };
-      columns[name] = ServerColumn(
-        name,
-        type,
-        scale: numeric == null ? null : int.parse(numeric.group(1)!),
-        notNull: rest.contains('not null') || rest.contains('primary key'),
-      );
-      // A column CHECK: `... check (expr)`, possibly followed by nothing.
-      final original = definition.substring(space + 1);
-      final at = original.toLowerCase().indexOf('check (');
-      if (at >= 0) {
-        final open = at + 'check '.length;
-        final close = _closing(original, open);
-        checks.add(
-          _check(table, null, original.substring(open + 1, close).trim()),
-        );
-      }
+    for (final piece in _splitTopLevel(_withoutComments(match.group(2)!))) {
+      _definition(table, piece, columns, checks);
     }
     tables[table] = columns;
+  }
+  // Later migrations: `alter table public.x` on a line of its own, then one
+  // `add column ...` or `add constraint ... check (...)` per comma.
+  final alterTable = RegExp(
+    r'^alter table public\.(\w+)\n(.*?);',
+    multiLine: true,
+    dotAll: true,
+  );
+  for (final match in alterTable.allMatches(sql)) {
+    final table = match.group(1)!;
+    final columns = tables[table];
+    if (columns == null) {
+      throw StateError('alter table of an unknown table: $table');
+    }
+    for (final piece in _splitTopLevel(_withoutComments(match.group(2)!))) {
+      final definition = piece.trim().replaceAll(RegExp(r'\s+'), ' ');
+      if (definition.isEmpty) continue;
+      final lower = definition.toLowerCase();
+      if (lower.startsWith('add column ')) {
+        _definition(table, definition.substring(11), columns, checks);
+      } else if (lower.startsWith('add constraint ')) {
+        _definition(table, definition.substring(4), columns, checks);
+      } else {
+        throw StateError('unrecognised alter table in $table: $definition');
+      }
+    }
   }
   return ServerSchema(tables, checks);
 }
 
-final ServerSchema serverSchemaFile = parseServerSchema(
-  File('supabase/migrations/0001_init.sql').readAsStringSync(),
-);
+String _withoutComments(String body) => body
+    .split('\n')
+    .map((line) => line.replaceFirst(RegExp(r'--.*$'), ''))
+    .join('\n');
+
+/// One column or table constraint of [table], added to [columns] and
+/// [checks].
+void _definition(
+  String table,
+  String piece,
+  Map<String, ServerColumn> columns,
+  List<ServerCheck> checks,
+) {
+  final definition = piece.trim().replaceAll(RegExp(r'\s+'), ' ');
+  if (definition.isEmpty) return;
+  final space = definition.indexOf(' ');
+  final first = definition.substring(0, space).toLowerCase();
+  if (first == 'constraint') {
+    final named = RegExp(r'^constraint (\w+) check \((.*)\)$')
+        .firstMatch(definition);
+    if (named != null) {
+      checks.add(_check(table, named.group(1), named.group(2)!.trim()));
+    }
+    return;
+  }
+  if (const {'primary', 'unique', 'foreign', 'check'}.contains(first)) {
+    if (first == 'check') {
+      throw StateError('unnamed table CHECK in $table: $definition');
+    }
+    return;
+  }
+  final name = first.replaceAll('"', '');
+  final rest = definition.substring(space + 1).toLowerCase();
+  final numeric = RegExp(r'^numeric\(\d+,(\d+)\)').firstMatch(rest);
+  final type = switch (rest) {
+    _ when numeric != null => PgType.numeric,
+    _ when rest.startsWith('uuid') => PgType.uuid,
+    _ when rest.startsWith('text') => PgType.text,
+    _ when rest.startsWith('timestamptz') => PgType.timestamptz,
+    _ when rest.startsWith('date') => PgType.date,
+    _ when rest.startsWith('smallint') || rest.startsWith('integer') =>
+      PgType.integer,
+    _ when rest.startsWith('double precision') || rest.startsWith('real') =>
+      PgType.float,
+    _ when rest.startsWith('boolean') => PgType.boolean,
+    _ when rest.startsWith('jsonb') => PgType.jsonb,
+    _ => throw StateError('unrecognised column type in $table: $definition'),
+  };
+  if (columns.containsKey(name)) {
+    throw StateError('$table.$name is defined twice');
+  }
+  columns[name] = ServerColumn(
+    name,
+    type,
+    scale: numeric == null ? null : int.parse(numeric.group(1)!),
+    notNull: rest.contains('not null') || rest.contains('primary key'),
+  );
+  // A column CHECK: `... check (expr)`, possibly followed by nothing.
+  final original = definition.substring(space + 1);
+  final at = original.toLowerCase().indexOf('check (');
+  if (at >= 0) {
+    final open = at + 'check '.length;
+    final close = _closing(original, open);
+    checks.add(_check(table, null, original.substring(open + 1, close).trim()));
+  }
+}
+
+/// Every migration, in the order they are applied (by file name), as one
+/// text.
+String migrationsSql() {
+  final files =
+      Directory('supabase/migrations')
+          .listSync()
+          .whereType<File>()
+          .where((file) => file.path.endsWith('.sql'))
+          .toList()
+        ..sort((a, b) => a.path.compareTo(b.path));
+  return [for (final file in files) file.readAsStringSync()].join('\n');
+}
+
+final ServerSchema serverSchemaFile = parseServerSchema(migrationsSql());
 
 ServerCheck _check(String table, String? name, String expression) {
   const number = r'(-?\d+(?:\.\d+)?)';

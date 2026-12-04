@@ -181,9 +181,18 @@ final class Repository {
     db.profiles,
   )..where((p) => p.deletedAt.isNull())).getSingleOrNull();
 
+  /// The `updated_at` of a profile no one has edited since onboarding.
+  ///
+  /// Older than any real edit, so the newest-edit-wins sync treats it as
+  /// such: on a new phone, the profile restored from the rider's account
+  /// replaces onboarding's answers instead of being overwritten by them, and
+  /// on a first backup, with nothing in the account yet, it goes up as it is.
+  /// The first real edit (the profile screen, a weigh-in) stamps the time.
+  static final untouchedProfile = DateTime.utc(1970);
+
   /// Creates the profile at the end of onboarding. Recording consent here,
   /// with its version and time, is what lets the rider's agreement be shown
-  /// later.
+  /// later. See [untouchedProfile] for its `updated_at`.
   Future<void> createProfile({
     required double weightKg,
     required int birthYear,
@@ -203,7 +212,7 @@ final class Repository {
             language: Value(language),
             consentVersion: Value(consentVersion),
             consentedAt: Value(now),
-            updatedAt: now,
+            updatedAt: untouchedProfile,
           ),
         );
     await logWeight(now, weightKg);
@@ -774,8 +783,10 @@ final class Repository {
       fuelingScore: Value(review.score),
       heatBand: Value(summary.peakBand.wire),
       lesson: Value(review.lesson.wire),
-      carbsG: Value(summary.carbsG),
-      fluidMl: Value(summary.fluidMl),
+      // Kept as the server keeps them (0.1 g, 0.1 mL), so a synced ride
+      // reads the same on every phone.
+      carbsG: Value(roundTo(summary.carbsG, 1)),
+      fluidMl: Value(roundTo(summary.fluidMl, 1)),
       carbGPerH: Value(summary.carbGramsPerHour),
       fullyFueled: Value(review.fullyFueled),
       // The snapshot has done its job. Dropping it keeps the row small.
@@ -895,6 +906,7 @@ final class Repository {
     };
   }
 
-  /// Removes everything from this phone.
+  /// Removes everything the rider entered from this phone, and every setting.
+  /// The built-in food library stays.
   Future<void> wipe() => db.wipe();
 }

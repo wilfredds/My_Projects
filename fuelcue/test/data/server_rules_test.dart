@@ -8,7 +8,7 @@ import 'package:fuelcue/data/server_rules.dart';
 import '../support/server_schema.dart';
 
 // Every value the app can save must be one the server accepts. These walk
-// every CHECK constraint in supabase/migrations/0001_init.sql (parsed in
+// every CHECK constraint in supabase/migrations/*.sql (parsed in
 // test/support/server_schema.dart) and compare it with the app's copy
 // (ServerRules) and with the limits the forms validate against (Limits).
 
@@ -65,6 +65,22 @@ void main() {
       expect(
         ServerRules.jsonArrays,
         byTable<JsonArrayCheck, int>((c) => c.maxChars, (c) => c.column),
+      );
+    });
+
+    test('the free-text columns that may be empty are the nullable ones', () {
+      final nullable = <String, Set<String>>{};
+      for (final check in schema.checks.whereType<TextCheck>()) {
+        if (!schema.columns[check.table]![check.column]!.notNull) {
+          (nullable[check.table] ??= {}).add(check.column);
+        }
+      }
+      expect(ServerRules.optionalTexts, nullable);
+      // Blank, they go up as NULL; a required one gets a placeholder.
+      expect(ServerRules.serverSafe('rides', {'name': ' <> '})['name'], isNull);
+      expect(
+        ServerRules.serverSafe('ride_plans', {'name': ' <> '})['name'],
+        ServerRules.blankText,
       );
     });
 

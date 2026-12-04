@@ -1161,6 +1161,53 @@ select test.expect('constraint: a legitimate ride edit is accepted',
             lesson = 'eat_earlier', fueling_score = 72, status = 'finished', updated_at = '2026-11-02T08:00:00Z'
       where id = 'a0000000-0000-4000-8000-000000000501'$q$, 'rows=1');
 
+-- A ride's own results (0003_ride_results.sql): its name, what was eaten and
+-- drunk, the rate managed and the fully-fueled badge.
+select test.expect('constraint: a ride name containing markup is refused',
+  $q$update public.rides set name = 'Loop <script>', updated_at = '2027-01-01'
+      where id = 'a0000000-0000-4000-8000-000000000501'$q$, 'error:23514:rides_name_safe');
+select test.expect('constraint: a ride name that is only spaces is refused',
+  $q$update public.rides set name = '   ', updated_at = '2027-01-01'
+      where id = 'a0000000-0000-4000-8000-000000000501'$q$, 'error:23514:rides_name_safe');
+select test.expect('constraint: an 81-character ride name is refused',
+  $q$update public.rides set name = repeat('x', 81), updated_at = '2027-01-01'
+      where id = 'a0000000-0000-4000-8000-000000000501'$q$, 'error:23514:rides_name_safe');
+select test.expect('constraint: 20 kg of carbohydrate eaten on one ride is refused',
+  $q$update public.rides set carbs_g = 20000, updated_at = '2027-01-01'
+      where id = 'a0000000-0000-4000-8000-000000000501'$q$, 'error:23514:rides_carbs_g_check');
+select test.expect('constraint: a negative amount eaten is refused',
+  $q$update public.rides set carbs_g = -1, updated_at = '2027-01-01'
+      where id = 'a0000000-0000-4000-8000-000000000501'$q$, 'error:23514:rides_carbs_g_check');
+select test.expect('constraint: 60 L drunk on one ride is refused',
+  $q$update public.rides set fluid_ml = 60000, updated_at = '2027-01-01'
+      where id = 'a0000000-0000-4000-8000-000000000501'$q$, 'error:23514:rides_fluid_ml_check');
+select test.expect('constraint: 301 g of carbohydrate per hour is refused',
+  $q$update public.rides set carb_g_per_h = 301, updated_at = '2027-01-01'
+      where id = 'a0000000-0000-4000-8000-000000000501'$q$, 'error:23514:rides_carb_g_per_h_check');
+select test.expect('constraint: a ride''s results are accepted',
+  $q$update public.rides set name = 'Sunday with the barkada', carbs_g = 165.5, fluid_ml = 1950,
+            carb_g_per_h = 58, fully_fueled = true, updated_at = '2026-11-02T09:00:00Z'
+      where id = 'a0000000-0000-4000-8000-000000000501'$q$, 'rows=1');
+
+reset role;
+
+select test.ok('rides: a ride''s results are stored as sent',
+  (select name = 'Sunday with the barkada' and carbs_g = 165.5 and fluid_ml = 1950
+          and carb_g_per_h = 58 and fully_fueled
+     from public.rides where id = 'a0000000-0000-4000-8000-000000000501'));
+-- seed() inserts rides the way an older build does, without these columns.
+select test.ok('rides: a ride written without its results gets the defaults',
+  (select name is null and carbs_g = 0 and fluid_ml = 0 and carb_g_per_h = 0 and not fully_fueled
+     from public.rides where id = 'b0000000-0000-4000-8000-000000000501'));
+
+set role authenticated;
+set request.jwt.claims = '{"sub":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","role":"authenticated"}';
+select test.expect('rides: B cannot read the name or results of A''s ride',
+  $q$select name, carbs_g, fully_fueled from public.rides
+      where id = 'a0000000-0000-4000-8000-000000000501'$q$, 'rows=0');
+select test.expect('rides: B cannot set the results of A''s ride',
+  $q$update public.rides set name = 'pwned', fully_fueled = true, updated_at = '2099-01-01'
+      where id = 'a0000000-0000-4000-8000-000000000501'$q$, 'rows=0');
 reset role;
 
 
