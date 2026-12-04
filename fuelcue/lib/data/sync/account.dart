@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'remote_store.dart';
+import 'secure_session_storage.dart';
 
 /// The rider's optional account. FuelCue works fully without one; signing in
 /// only adds a copy of their data on the server so it can be restored.
@@ -60,6 +61,11 @@ final class SupabaseAccount implements Account {
       final supabase = await Supabase.initialize(
         url: ServerConfig.url,
         publishableKey: ServerConfig.publicKey,
+        // Tokens in the Android Keystore, not in SharedPreferences.
+        authOptions: secureAuthOptions(ServerConfig.url),
+      );
+      await SecurePkceStorage.forgetLegacy(
+        SharedPreferencesGotrueAsyncStorage(),
       );
       return SupabaseAccount._(supabase.client);
     } on Object {

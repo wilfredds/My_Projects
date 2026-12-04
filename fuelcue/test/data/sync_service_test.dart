@@ -9,124 +9,20 @@ import 'package:fuelcue/data/db/database.dart';
 import 'package:fuelcue/data/sync/remote_store.dart';
 import 'package:fuelcue/data/sync/sync_service.dart';
 
+import '../support/server_schema.dart';
+
 // The sync logic is tested here against [FakeRemoteStore], a stand-in for the
-// server whose column list, types and NOT NULL rules are read from the real
-// migration (supabase/migrations/0001_init.sql). Nothing in this file talks to
+// server whose column list, types, NOT NULL rules and CHECK constraints are
+// read from the real migration (supabase/migrations/0001_init.sql). Nothing in this file talks to
 // Supabase: SupabaseRemoteStore is not exercised at all.
 
 // ---------------------------------------------------------------------------
-//  The server's schema, read from the migration
+//  The server's schema and CHECKs, read from the migration
 // ---------------------------------------------------------------------------
 
-enum PgType {
-  uuid,
-  text,
-  date,
-  timestamptz,
-  numeric,
-  integer,
-  float,
-  boolean,
-  jsonb,
-}
-
-class ServerColumn {
-  ServerColumn(this.name, this.type, {this.scale, required this.notNull});
-
-  final String name;
-  final PgType type;
-
-  /// Decimal places of a `numeric(p,s)`.
-  final int? scale;
-  final bool notNull;
-}
-
-/// Table → column → definition, for every `create table public.x (...)`.
-Map<String, Map<String, ServerColumn>> parseServerSchema(String sql) {
-  final tables = <String, Map<String, ServerColumn>>{};
-  final createTable = RegExp(
-    r'^create table public\.(\w+) \(\n(.*?)\n\);',
-    multiLine: true,
-    dotAll: true,
-  );
-  for (final match in createTable.allMatches(sql)) {
-    final body = match
-        .group(2)!
-        .split('\n')
-        .map((line) => line.replaceFirst(RegExp(r'--.*$'), ''))
-        .join('\n');
-    final columns = <String, ServerColumn>{};
-    for (final piece in _splitTopLevel(body)) {
-      final definition = piece.trim().replaceAll(RegExp(r'\s+'), ' ');
-      if (definition.isEmpty) continue;
-      final space = definition.indexOf(' ');
-      final first = definition.substring(0, space).toLowerCase();
-      if (const {
-        'constraint',
-        'primary',
-        'unique',
-        'foreign',
-        'check',
-      }.contains(first)) {
-        continue;
-      }
-      final name = first.replaceAll('"', '');
-      final rest = definition.substring(space + 1).toLowerCase();
-      final numeric = RegExp(r'^numeric\(\d+,(\d+)\)').firstMatch(rest);
-      final type = switch (rest) {
-        _ when numeric != null => PgType.numeric,
-        _ when rest.startsWith('uuid') => PgType.uuid,
-        _ when rest.startsWith('text') => PgType.text,
-        _ when rest.startsWith('timestamptz') => PgType.timestamptz,
-        _ when rest.startsWith('date') => PgType.date,
-        _ when rest.startsWith('smallint') || rest.startsWith('integer') =>
-          PgType.integer,
-        _ when rest.startsWith('double precision') || rest.startsWith('real') =>
-          PgType.float,
-        _ when rest.startsWith('boolean') => PgType.boolean,
-        _ when rest.startsWith('jsonb') => PgType.jsonb,
-        _ => throw StateError(
-          'unrecognised column type in ${match.group(1)}: $definition',
-        ),
-      };
-      columns[name] = ServerColumn(
-        name,
-        type,
-        scale: numeric == null ? null : int.parse(numeric.group(1)!),
-        notNull: rest.contains('not null') || rest.contains('primary key'),
-      );
-    }
-    tables[match.group(1)!] = columns;
-  }
-  return tables;
-}
-
-/// Splits on commas that are outside parentheses and string literals.
-List<String> _splitTopLevel(String body) {
-  final pieces = <String>[];
-  final current = StringBuffer();
-  var depth = 0;
-  var inString = false;
-  for (final char in body.split('')) {
-    if (char == "'") inString = !inString;
-    if (!inString) {
-      if (char == '(') depth++;
-      if (char == ')') depth--;
-      if (char == ',' && depth == 0) {
-        pieces.add(current.toString());
-        current.clear();
-        continue;
-      }
-    }
-    current.write(char);
-  }
-  pieces.add(current.toString());
-  return pieces;
-}
-
-final Map<String, Map<String, ServerColumn>> serverSchema = parseServerSchema(
-  File('supabase/migrations/0001_init.sql').readAsStringSync(),
-);
+// Parsed in test/support/server_schema.dart.
+final Map<String, Map<String, ServerColumn>> serverSchema =
+    serverSchemaFile.columns;
 
 /// Columns the server writes itself. A client must never send them.
 const serverOwned = {'user_id', 'synced_at'};
@@ -186,8 +82,9 @@ class RemoteCall {
 ///    same stamp (`now()` is the transaction's start time).
 ///  * A payload containing `user_id`, `synced_at`, `dirty`, a phone-only
 ///    column, or anything else the migration does not define is refused, and
-///    so is a value of the wrong JSON type, a null in a NOT NULL column, or a
-///    row whose parent is missing (the foreign keys).
+///    so is a value of the wrong JSON type, a null in a NOT NULL column, a
+///    row that breaks one of the migration's CHECKs (23514), or a row whose
+///    parent is missing (the foreign keys).
 ///  * What comes back is in the server's form: `…+00:00` timestamps, rounded
 ///    numerics, real booleans, decoded jsonb.
 class FakeRemoteStore implements RemoteStore {
@@ -431,6 +328,12 @@ class FakeRemoteStore implements RemoteStore {
         }
         stored[name] = _accept(table, column, value);
       }
+      // Every CHECK in the migration, as Postgres would apply it to the
+      // stored (rounded) row.
+      final broken = brokenChecks(serverSchemaFile, table, stored);
+      if (broken.isNotEmpty) {
+        _refuse('23514', '$table violates ${broken.join(', ')}');
+      }
       for (final MapEntry(key: column, value: parent)
           in (_foreignKeys[table] ?? const {}).entries) {
         final id = stored[column];
@@ -475,7 +378,7 @@ class FakeRemoteStore implements RemoteStore {
         return pgTimestamp(parsed);
       case PgType.numeric:
         if (value is! num) bad('not a number');
-        return double.parse(value.toStringAsFixed(column.scale!));
+        return pgNumeric(value, column.scale!);
       case PgType.integer:
         if (value is! int) bad('not an integer');
         return value;
@@ -1093,6 +996,63 @@ void main() {
         ], onConflict: 'ride_id,t_s'),
         throwsA(isA<RemoteStoreException>()),
       );
+
+      // The migration's CHECKs, with Postgres's rounding before them.
+      Future<void> breaks(String table, Map<String, Object?> row) {
+        return expectLater(
+          server.upsert(table, [row], onConflict: 'id'),
+          throwsA(
+            isA<RemoteStoreException>().having((e) => e.code, 'code', '23514'),
+          ),
+          reason: '$row',
+        );
+      }
+
+      final food = {
+        'id': food2,
+        'name': 'Turon',
+        'name_tl': null,
+        'portion_label': '1 piece',
+        'portion_label_tl': null,
+        'carbs_g': 30.0,
+        'sodium_mg': 0,
+        'fluid_ml': 0,
+        'is_drink': false,
+        'updated_at': '2026-05-10T06:30:00.000Z',
+        'deleted_at': null,
+      };
+      await breaks('foods', {...food, 'name': 'x' * 61});
+      await breaks('foods', {...food, 'name': 'a <b> c'});
+      await breaks('foods', {...food, 'name': 'tab\u0085'});
+      await breaks('foods', {...food, 'name': '   '});
+      await breaks('foods', {...food, 'portion_label': 'y' * 41});
+      await breaks('foods', {...food, 'carbs_g': 200.06});
+      await breaks('foods', {
+        ...food,
+        'id': 'f00d0000-0000-4000-8000-000000000099',
+      });
+      await server.upsert('foods', [
+        {...food, 'name': 'x' * 60, 'carbs_g': 200.04},
+      ], onConflict: 'id');
+
+      final sweat = {
+        'id': sweat1,
+        'tested_at': '2026-05-10T06:30:00.000Z',
+        'weight_before_kg': 70.255,
+        'weight_after_kg': 69.004,
+        'fluid_drunk_ml': 500,
+        'urine_ml': 0,
+        'duration_min': 30,
+        'heat_index_c': null,
+        'sweat_rate_l_per_h': 3.5,
+        'updated_at': '2026-05-10T06:30:00.000Z',
+        'deleted_at': null,
+      };
+      // Stored as 70.26 and 69.00, which make 3.52 L/h, not 3.50.
+      await breaks('sweat_tests', sweat);
+      await server.upsert('sweat_tests', [
+        {...sweat, 'sweat_rate_l_per_h': 3.52},
+      ], onConflict: 'id');
     });
   });
 
@@ -1215,7 +1175,9 @@ void main() {
       expect(profile['high_carb_enabled'], isTrue);
       expect(profile['route_backup'], isFalse);
       expect(profile['birth_year'], 2003);
-      expect(profile['weight_kg'], 70.456);
+      // Rounded to the server's numeric(5,2) before it goes, so what is sent
+      // is what is stored.
+      expect(profile['weight_kg'], 70.46);
       expect(profile['updated_at'], '2026-05-10T06:30:00.000Z');
       expect(profile['consented_at'], '2026-05-09T06:30:00.000Z');
       expect(profile['deleted_at'], isNull);
@@ -2122,6 +2084,89 @@ void main() {
   });
 
   // -------------------------------------------------------------------------
+  group('rows the server would refuse', () {
+    late FakeRemoteStore server;
+    setUp(() => server = FakeRemoteStore());
+
+    test('rows saved before the app matched the server go up inside its '
+        'rules, and every table after them still syncs', () async {
+      final phone = Phone(server);
+      await phone.addProfile();
+      // What earlier versions let a rider save: an 80-character name with
+      // markup in it, a 46-character portion, a 650 km brevet plan, and a
+      // sweat test weighed to three decimals.
+      const longName =
+          'Homemade rice cake with peanut butter and honey, wrapped x <2 pcs>';
+      await phone.addFood(food1, name: longName);
+      await phone.edit('foods', food1, {
+        'portion_label': 'one wrapped square slice, about a palm in size',
+      }, t0);
+      await phone.addPlan(plan1, name: 'Brevet <600>');
+      await phone.edit('ride_plans', plan1, {'distance_km': 650.0}, t0);
+      await phone.addPlanItem(item1, plan1, food1);
+      await phone.db.customStatement(
+        'INSERT INTO "sweat_tests" ("id", "tested_at", "weight_before_kg", '
+        '"weight_after_kg", "fluid_drunk_ml", "urine_ml", "duration_min", '
+        '"sweat_rate_l_per_h", "updated_at", "dirty") '
+        'VALUES (?, ?, 70.255, 69.004, 500, 0, 30, 3.5, ?, 1)',
+        [sweat1, t0.toIso8601String(), t0.toIso8601String()],
+      );
+      await phone.addRide(ride1, planId: plan1);
+      await phone.addCue(cue1, ride1);
+      await phone.edit('cues', cue1, {'text': 'Eat one $longName now.'}, t0);
+      await phone.addWeight('2026-05-10', 70.1);
+
+      await phone.sync();
+      expect(server.rejections, isEmpty);
+
+      final food = server.row('foods', food1)!;
+      expect((food['name']! as String).length, lessThanOrEqualTo(60));
+      expect(food['name'], isNot(contains(RegExp('[<>]'))));
+      expect(food['name'], startsWith('Homemade rice cake with peanut butter'));
+      expect((food['portion_label']! as String).length, lessThanOrEqualTo(40));
+      final plan = server.row('ride_plans', plan1)!;
+      expect(plan['distance_km'], 600.0);
+      expect(plan['name'], 'Brevet 600');
+      final sweat = server.row('sweat_tests', sweat1)!;
+      expect(sweat['weight_before_kg'], 70.26);
+      expect(sweat['weight_after_kg'], 69.0);
+      expect(sweat['sweat_rate_l_per_h'], 3.52);
+      expect(server.row('cues', cue1)!['text'], isNot(contains('<')));
+      // Everything after the refused tables went up too.
+      expect(server.row('plan_items', item1), isNotNull);
+      expect(server.row('rides', ride1), isNotNull);
+      expect(server.rows('weight_logs'), hasLength(1));
+
+      // The phone settles on the server's copy and has nothing left to send.
+      final local = await phone.one('foods', food1);
+      expect(local['name'], food['name']);
+      expect(local['portion_label'], food['portion_label']);
+      expect((await phone.one('ride_plans', plan1))['distance_km'], 600.0);
+      expect(
+        (await phone.one('sweat_tests', sweat1))['sweat_rate_l_per_h'],
+        3.52,
+      );
+      for (final table in AppDatabase.syncedTables) {
+        expect(await phone.count(table, '"dirty" = 1'), 0, reason: table);
+      }
+      final calls = server.calls.length;
+      await phone.sync();
+      expect(server.callsTo('upsert').skip(calls), isEmpty);
+    });
+
+    test('a GPS sample faster than the server allows still goes up', () async {
+      final phone = Phone(server);
+      await phone.addProfile(routeBackup: true);
+      await phone.addRide(ride1);
+      await phone.addSamples(ride1, 2);
+      await phone.db.customStatement(
+        'UPDATE "ride_samples" SET "speed_mps" = 55.0 WHERE "t_s" = 0',
+      );
+      await phone.sync();
+      expect(server.rows('ride_samples'), hasLength(2));
+    });
+  });
+
   group('a second phone', () {
     test('a fresh phone ends up with the same synced columns as the phone that pushed', () async {
       putBuiltInFood(server);

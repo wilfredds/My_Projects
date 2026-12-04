@@ -338,6 +338,7 @@ Future<void> showWeightDialog(BuildContext context, WidgetRef ref) async {
           min: Limits.weightKgMin,
           max: Limits.weightKgMax,
           decimal: true,
+          decimals: Limits.weightDecimals,
           textInputAction: TextInputAction.done,
         ),
       ),

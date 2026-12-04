@@ -57,9 +57,9 @@ class BaonScreen extends ConsumerWidget {
     );
   }
 
-  void _edit(BuildContext context, FoodRow? food) => Navigator.of(context).push(
-    MaterialPageRoute<void>(builder: (_) => FoodEditorScreen(food: food)),
-  );
+  void _edit(BuildContext context, FoodRow? food) => Navigator.of(
+    context,
+  ).push(MaterialPageRoute<void>(builder: (_) => FoodEditorScreen(food: food)));
 }
 
 class _FoodTile extends StatelessWidget {
@@ -83,7 +83,9 @@ class _FoodTile extends StatelessWidget {
       subtitle: Text(
         l10n.baonCarbsLine(
           Fmt.number(food.carbsG),
-          tagalog ? food.portionLabelTl ?? food.portionLabel : food.portionLabel,
+          tagalog
+              ? food.portionLabelTl ?? food.portionLabel
+              : food.portionLabel,
         ),
       ),
       trailing: onTap == null ? null : const Icon(Icons.edit_outlined),
@@ -129,15 +131,17 @@ class _FoodEditorScreenState extends ConsumerState<FoodEditorScreen> {
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
     final navigator = Navigator.of(context);
-    await ref.read(repositoryProvider).saveFood(
-      id: widget.food?.id,
-      name: _name.text,
-      portionLabel: _portion.text,
-      carbsG: Fmt.parse(_carbs.text)!,
-      sodiumMg: int.tryParse(_sodium.text) ?? 0,
-      fluidMl: int.tryParse(_fluid.text) ?? 0,
-      isDrink: _isDrink,
-    );
+    await ref
+        .read(repositoryProvider)
+        .saveFood(
+          id: widget.food?.id,
+          name: _name.text,
+          portionLabel: _portion.text,
+          carbsG: Fmt.parse(_carbs.text)!,
+          sodiumMg: int.tryParse(_sodium.text) ?? 0,
+          fluidMl: int.tryParse(_fluid.text) ?? 0,
+          isDrink: _isDrink,
+        );
     navigator.pop();
   }
 
@@ -150,8 +154,13 @@ class _FoodEditorScreenState extends ConsumerState<FoodEditorScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
-    String? required(String? text) =>
-        cleanText(text ?? '').isEmpty ? l10n.fieldRequired : null;
+    // The server stores no '<' or '>' in a name. Saying so beats quietly
+    // changing what the rider typed.
+    String? required(String? text) => hasRefusedCharacters(text ?? '')
+        ? l10n.fieldNoAngleBrackets
+        : cleanText(text ?? '', max: Limits.foodNameMax).isEmpty
+        ? l10n.fieldRequired
+        : null;
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.food == null ? l10n.baonAdd : l10n.baonEdit),
@@ -171,7 +180,7 @@ class _FoodEditorScreenState extends ConsumerState<FoodEditorScreen> {
           children: [
             TextFormField(
               controller: _name,
-              maxLength: Limits.textMax,
+              maxLength: Limits.foodNameMax,
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.next,
               validator: required,
@@ -182,7 +191,7 @@ class _FoodEditorScreenState extends ConsumerState<FoodEditorScreen> {
             ),
             TextFormField(
               controller: _portion,
-              maxLength: Limits.textMax,
+              maxLength: Limits.portionLabelMax,
               textInputAction: TextInputAction.next,
               validator: required,
               decoration: InputDecoration(
@@ -196,6 +205,7 @@ class _FoodEditorScreenState extends ConsumerState<FoodEditorScreen> {
               min: 0,
               max: Limits.foodCarbsMax,
               decimal: true,
+              decimals: Limits.carbsDecimals,
             ),
             NumberField(
               controller: _sodium,

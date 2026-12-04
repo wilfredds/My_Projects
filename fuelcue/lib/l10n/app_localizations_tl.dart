@@ -64,6 +64,20 @@ class L10nTl extends L10n {
   }
 
   @override
+  String fieldDecimals(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Hanggang $count numero lang pagkatapos ng tuldok',
+      one: 'Hanggang 1 numero lang pagkatapos ng tuldok',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fieldNoAngleBrackets => 'Huwag gamitin ang < at >';
+
+  @override
   String unitMinutes(String n) {
     return '$n min';
   }
@@ -309,6 +323,11 @@ class L10nTl extends L10n {
   @override
   String planGpxLoaded(String km, String climb) {
     return '$km km na may $climb m na ahon';
+  }
+
+  @override
+  String planGpxTooLong(String max) {
+    return 'Hanggang $max km lang ang kayang i-plano ng FuelCue, kaya $max km ang gamit ng plan na ito.';
   }
 
   @override

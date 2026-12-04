@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:fuelcue/data/db/database.dart';
+import 'package:fuelcue/data/server_rules.dart';
 import 'package:fuelcue/data/sync/remote_store.dart';
 
 // ---------------------------------------------------------------------------
@@ -580,7 +581,11 @@ final class SyncService {
         final local = row.data;
         afterKey = fixedKey ?? (local[key] as String);
         sent[afterKey] = local['updated_at'] as String;
-        payload.add(table.toRemote(local));
+        // Brought inside the server's CHECKs on the way: a row saved before
+        // the app's limits matched them would otherwise be refused on every
+        // sync, and stop every table after it. The server's copy then comes
+        // back down and replaces the phone's.
+        payload.add(ServerRules.serverSafe(name, table.toRemote(local)));
       }
 
       final stored = await remote.upsert(
@@ -839,10 +844,10 @@ final class SyncService {
       if (rows.isEmpty) return;
       await remote.insertIgnoringDuplicates(_sampleTable, [
         for (final row in rows)
-          {
+          ServerRules.serverSafe(_sampleTable, {
             for (final column in _sampleColumns)
               column.name: column.toRemote(row.data[column.name]),
-          },
+          }),
       ], onConflict: 'ride_id,t_s');
       await db.batch((batch) {
         for (final row in rows) {

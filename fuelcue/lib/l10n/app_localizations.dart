@@ -199,6 +199,18 @@ abstract class L10n {
   /// **'Enter a value from {min} to {max}'**
   String fieldRange(String min, String max);
 
+  /// No description provided for @fieldDecimals.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Use at most 1 digit after the point} other{Use at most {count} digits after the point}}'**
+  String fieldDecimals(int count);
+
+  /// No description provided for @fieldNoAngleBrackets.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave out the < and > signs'**
+  String get fieldNoAngleBrackets;
+
   /// No description provided for @unitMinutes.
   ///
   /// In en, this message translates to:
@@ -618,6 +630,12 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'{km} km with {climb} m of climbing'**
   String planGpxLoaded(String km, String climb);
+
+  /// No description provided for @planGpxTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'FuelCue plans rides up to {max} km, so this plan uses {max} km.'**
+  String planGpxTooLong(String max);
 
   /// No description provided for @planGpxFailed.
   ///

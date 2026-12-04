@@ -120,7 +120,13 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
   /// The chosen time today, or tomorrow when that time has already gone.
   DateTime get _startTime {
     final now = DateTime.now();
-    var start = DateTime(now.year, now.month, now.day, _start.hour, _start.minute);
+    var start = DateTime(
+      now.year,
+      now.month,
+      now.day,
+      _start.hour,
+      _start.minute,
+    );
     if (start.isBefore(now.subtract(const Duration(minutes: 30)))) {
       start = start.add(const Duration(days: 1));
     }
@@ -133,17 +139,25 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
     try {
       final route = await ref.read(gpxPickerProvider)();
       if (route == null || !mounted) return;
-      final km = math.min(route.distanceKm, Limits.distanceKmMax);
+      final km = roundTo(
+        math.min(route.distanceKm, Limits.planDistanceKmMax),
+        Limits.distanceDecimals,
+      );
+      final tooLong = route.distanceKm > Limits.planDistanceKmMax;
       final climb = math.min(route.climbM.round(), Limits.climbMMax);
       setState(() {
         _route = route.profile;
         _distance.text = Fmt.number(km);
         _climb.text = climb.toString();
         if (_name.text.trim().isEmpty && route.name != null) {
-          _name.text = cleanText(route.name!);
+          _name.text = cleanText(route.name!, max: Limits.planNameMax);
         }
         _routeFailed = false;
-        _routeNote = l10n.planGpxLoaded(Fmt.number(km), climb.toString());
+        _routeNote = [
+          l10n.planGpxLoaded(Fmt.number(km), climb.toString()),
+          if (tooLong)
+            l10n.planGpxTooLong(Fmt.number(Limits.planDistanceKmMax)),
+        ].join(' ');
       });
     } on GpxException {
       if (mounted) {
@@ -173,12 +187,14 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
       final duration = _duration.inMinutes >= Limits.durationMinMin
           ? _duration
           : const Duration(hours: 2);
-      final points = await ref.read(weatherClientProvider).heatForecast(
-        latitude: place.latitude,
-        longitude: place.longitude,
-        start: _startTime,
-        duration: duration,
-      );
+      final points = await ref
+          .read(weatherClientProvider)
+          .heatForecast(
+            latitude: place.latitude,
+            longitude: place.longitude,
+            start: _startTime,
+            duration: duration,
+          );
       if (!mounted) return;
       final peak = Heat.peakBetween(points, Duration.zero, duration);
       setState(() {
@@ -212,7 +228,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
 
     final l10n = L10n.of(context);
     final manualHeat = Fmt.parse(_heatManual.text);
-    final name = cleanText(_name.text);
+    final name = cleanText(_name.text, max: Limits.planNameMax);
     final draft = PlanDraft(
       id: _planId,
       name: name.isEmpty ? l10n.planNameDefault : name,
@@ -236,9 +252,9 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
       weatherLat: manualHeat != null ? null : _weatherLat,
       weatherLon: manualHeat != null ? null : _weatherLon,
     );
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => BriefScreen(draft: draft)),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => BriefScreen(draft: draft)));
   }
 
   @override
@@ -268,9 +284,13 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
           children: [
             TextFormField(
               controller: _name,
-              maxLength: Limits.textMax,
+              maxLength: Limits.planNameMax,
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.next,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
+              validator: (text) => hasRefusedCharacters(text ?? '')
+                  ? l10n.fieldNoAngleBrackets
+                  : null,
               decoration: InputDecoration(
                 labelText: l10n.planName,
                 hintText: l10n.planNameDefault,
@@ -289,8 +309,9 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
                         controller: _distance,
                         label: l10n.planDistance,
                         min: 1,
-                        max: Limits.distanceKmMax,
+                        max: Limits.planDistanceKmMax,
                         decimal: true,
+                        decimals: Limits.distanceDecimals,
                       ),
                     ),
                     const SizedBox(width: Gap.s),
@@ -423,6 +444,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
                   min: Limits.heatIndexMin,
                   max: Limits.heatIndexMax,
                   decimal: true,
+                  decimals: Limits.heatDecimals,
                   optional: true,
                   textInputAction: TextInputAction.done,
                 ),
@@ -480,7 +502,9 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  tagalog ? food.nameTl ?? food.name : food.name,
+                                  tagalog
+                                      ? food.nameTl ?? food.name
+                                      : food.name,
                                   style: theme.textTheme.bodyLarge,
                                 ),
                                 Text(
@@ -499,6 +523,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
                           CountStepper(
                             label: food.name,
                             value: _packed[food.id] ?? 0,
+                            max: Limits.packedQuantityMax,
                             onChanged: (v) =>
                                 setState(() => _packed[food.id] = v),
                           ),

@@ -42,8 +42,14 @@ class SettingsScreen extends ConsumerWidget {
                 child: SegmentedButton<String>(
                   showSelectedIcon: false,
                   segments: [
-                    ButtonSegment(value: 'en', label: Text(l10n.languageEnglish)),
-                    ButtonSegment(value: 'tl', label: Text(l10n.languageTagalog)),
+                    ButtonSegment(
+                      value: 'en',
+                      label: Text(l10n.languageEnglish),
+                    ),
+                    ButtonSegment(
+                      value: 'tl',
+                      label: Text(l10n.languageTagalog),
+                    ),
                   ],
                   selected: {language == 'tl' ? 'tl' : 'en'},
                   onSelectionChanged: (choice) => repo.updateProfile(
@@ -267,6 +273,11 @@ class _BatteryTileState extends ConsumerState<_BatteryTile> {
   }
 }
 
+/// Whether [text] is worth sending a code to: something@something.tld, with
+/// no spaces. The server makes the real check.
+bool looksLikeEmail(String text) =>
+    RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(text.trim());
+
 class _AccountCard extends ConsumerStatefulWidget {
   const _AccountCard();
 
@@ -330,11 +341,14 @@ class _AccountCardState extends ConsumerState<_AccountCard> {
       autocorrect: false,
       enabled: !_codeSent,
       decoration: InputDecoration(labelText: l10n.settingsEmail),
+      // The button below is worked out from what is typed here, so every
+      // keystroke has to rebuild this card.
+      onChanged: (_) => setState(() {}),
     ),
     const SizedBox(height: Gap.s),
     if (!_codeSent)
       FilledButton(
-        onPressed: _busy || !_email.text.contains('@')
+        onPressed: _busy || !looksLikeEmail(_email.text)
             ? null
             : () => _run(() async {
                 await account.sendCode(_email.text);

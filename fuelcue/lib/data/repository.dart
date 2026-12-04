@@ -5,54 +5,74 @@ import 'package:fuel_engine/fuel_engine.dart';
 import 'package:uuid/uuid.dart';
 
 import 'db/database.dart';
+import 'server_rules.dart';
+
+export 'server_rules.dart' show cleanText, hasRefusedCharacters, roundTo;
 
 typedef Now = DateTime Function();
 
 DateTime utcNow() => DateTime.now().toUtc();
 
-/// The limits the app validates against before anything is saved. They are
-/// the same numbers the server's CHECK constraints use
-/// (supabase/migrations/0001_init.sql), so a value the app accepts is a
-/// value the server accepts.
+/// The limits the app validates against before anything is saved.
+///
+/// Each one is either the same number as the server's CHECK constraint for
+/// that column (supabase/migrations/0001_init.sql, mirrored in
+/// [ServerRules]) or a stricter one chosen for the rider, so a value the app
+/// accepts is always a value the server accepts.
+/// `test/data/server_rules_test.dart` pairs every limit with its CHECK and
+/// fails if one drifts.
 abstract final class Limits {
   static const weightKgMin = 30.0;
   static const weightKgMax = 250.0;
+
+  /// Body weight is stored to 0.01 kg (numeric(5,2)).
+  static const weightDecimals = 2;
   static const birthYearMin = 1900;
   static const maxHeartRateMin = 100;
   static const maxHeartRateMax = 230;
-  static const distanceKmMax = 1000.0;
+
+  /// The longest ride that can be planned. Rides themselves are recorded up
+  /// to [rideDistanceKmMax]. 600 km also fits the longest plannable time
+  /// ([durationMinMax], 12 hours).
+  static const planDistanceKmMax = 600.0;
+  static const rideDistanceKmMax = 1000.0;
+
+  /// A plan's distance is stored to 0.01 km (numeric(6,2)).
+  static const distanceDecimals = 2;
   static const climbMMax = 15000;
   static const durationMinMin = 15;
   static const durationMinMax = 720;
   static const bottlesMax = 6;
   static const bottleMlMin = 250;
   static const bottleMlMax = 1500;
+
+  /// How many of one food the planner's stepper can pack.
+  static const packedQuantityMax = 20.0;
   static const foodCarbsMax = 200.0;
+
+  /// Carbohydrate is stored to 0.1 g (numeric(5,1)).
+  static const carbsDecimals = 1;
   static const foodSodiumMax = 5000;
   static const foodFluidMax = 2000;
+  static const foodNameMax = 60;
+  static const portionLabelMax = 40;
+  static const planNameMax = 80;
+
+  /// Text that never leaves the phone (a ride's name).
   static const textMax = 80;
   static const sweatDurationMinMin = 30;
   static const sweatDurationMinMax = 360;
   static const sweatFluidMlMax = 5000;
+  static const sweatUrineMlMax = 3000;
   static const heatIndexMin = 10.0;
   static const heatIndexMax = 60.0;
+
+  /// A heat index is stored to 0.1 °C (numeric(4,1)).
+  static const heatDecimals = 1;
 
   /// The minimum age to use the app. A decision for the owner to confirm
   /// with whoever reviews the privacy notice.
   static const minimumAge = 18;
-}
-
-/// Trims, collapses whitespace and removes control characters, then cuts to
-/// the stored length. Every free-text field passes through this.
-String cleanText(String input, {int max = Limits.textMax}) {
-  final collapsed = input
-      .replaceAll(
-        RegExp(r'[\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069]'),
-        ' ',
-      )
-      .replaceAll(RegExp(r'\s+'), ' ')
-      .trim();
-  return collapsed.length <= max ? collapsed : collapsed.substring(0, max).trim();
 }
 
 /// A food chosen in the planner, with how many the rider is bringing.
@@ -134,8 +154,9 @@ final class Repository {
   static const settingLastSync = 'sync.last_ok';
 
   Future<String?> setting(String key) async {
-    final row = await (db.select(db.settings)
-      ..where((s) => s.key.equals(key))).getSingleOrNull();
+    final row = await (db.select(
+      db.settings,
+    )..where((s) => s.key.equals(key))).getSingleOrNull();
     return row?.value;
   }
 
@@ -152,11 +173,13 @@ final class Repository {
   // Profile
   // ---------------------------------------------------------------------------
 
-  Stream<ProfileRow?> watchProfile() => (db.select(db.profiles)
-    ..where((p) => p.deletedAt.isNull())).watchSingleOrNull();
+  Stream<ProfileRow?> watchProfile() => (db.select(
+    db.profiles,
+  )..where((p) => p.deletedAt.isNull())).watchSingleOrNull();
 
-  Future<ProfileRow?> profile() => (db.select(db.profiles)
-    ..where((p) => p.deletedAt.isNull())).getSingleOrNull();
+  Future<ProfileRow?> profile() => (db.select(
+    db.profiles,
+  )..where((p) => p.deletedAt.isNull())).getSingleOrNull();
 
   /// Creates the profile at the end of onboarding. Recording consent here,
   /// with its version and time, is what lets the rider's agreement be shown
@@ -169,17 +192,20 @@ final class Repository {
     required int consentVersion,
   }) async {
     final now = _now();
-    await db.into(db.profiles).insertOnConflictUpdate(
-      ProfilesCompanion.insert(
-        weightKg: weightKg,
-        birthYear: birthYear,
-        experienceLevel: Value(experienceLevel),
-        language: Value(language),
-        consentVersion: Value(consentVersion),
-        consentedAt: Value(now),
-        updatedAt: now,
-      ),
-    );
+    weightKg = roundTo(weightKg, Limits.weightDecimals);
+    await db
+        .into(db.profiles)
+        .insertOnConflictUpdate(
+          ProfilesCompanion.insert(
+            weightKg: weightKg,
+            birthYear: birthYear,
+            experienceLevel: Value(experienceLevel),
+            language: Value(language),
+            consentVersion: Value(consentVersion),
+            consentedAt: Value(now),
+            updatedAt: now,
+          ),
+        );
     await logWeight(now, weightKg);
   }
 
@@ -200,48 +226,58 @@ final class Repository {
 
   Future<void> logWeight(DateTime day, double kg) async {
     final now = _now();
-    await db.into(db.weightLogs).insertOnConflictUpdate(
-      WeightLogsCompanion.insert(
-        loggedOn: dayKey(day),
-        weightKg: kg,
-        updatedAt: now,
-        deletedAt: const Value(null),
-        dirty: const Value(true),
-      ),
-    );
+    // Stored as the server stores it (0.01 kg), so the two copies agree.
+    kg = roundTo(kg, Limits.weightDecimals);
+    await db
+        .into(db.weightLogs)
+        .insertOnConflictUpdate(
+          WeightLogsCompanion.insert(
+            loggedOn: dayKey(day),
+            weightKg: kg,
+            updatedAt: now,
+            deletedAt: const Value(null),
+            dirty: const Value(true),
+          ),
+        );
     final profile = await this.profile();
     if (profile != null && profile.weightKg != kg) {
       await updateProfile(ProfilesCompanion(weightKg: Value(kg)));
     }
   }
 
-  Stream<List<WeightEntry>> watchWeights() => (db.select(db.weightLogs)
-        ..where((w) => w.deletedAt.isNull())
-        ..orderBy([(w) => OrderingTerm.desc(w.loggedOn)])
-        ..limit(60))
-      .watch()
-      .map(
-        (rows) => [
-          for (final r in rows)
-            WeightEntry(DateTime.parse('${r.loggedOn}T00:00:00Z'), r.weightKg),
-        ],
-      );
+  Stream<List<WeightEntry>> watchWeights() =>
+      (db.select(db.weightLogs)
+            ..where((w) => w.deletedAt.isNull())
+            ..orderBy([(w) => OrderingTerm.desc(w.loggedOn)])
+            ..limit(60))
+          .watch()
+          .map(
+            (rows) => [
+              for (final r in rows)
+                WeightEntry(
+                  DateTime.parse('${r.loggedOn}T00:00:00Z'),
+                  r.weightKg,
+                ),
+            ],
+          );
 
   // ---------------------------------------------------------------------------
   // Sweat tests
   // ---------------------------------------------------------------------------
 
-  Stream<List<SweatTestRow>> watchSweatTests() => (db.select(db.sweatTests)
-        ..where((t) => t.deletedAt.isNull())
-        ..orderBy([(t) => OrderingTerm.desc(t.testedAt)]))
-      .watch();
+  Stream<List<SweatTestRow>> watchSweatTests() =>
+      (db.select(db.sweatTests)
+            ..where((t) => t.deletedAt.isNull())
+            ..orderBy([(t) => OrderingTerm.desc(t.testedAt)]))
+          .watch();
 
   /// The rider's tests in the engine's form, oldest first.
   Future<List<SweatTest>> sweatTests() async {
-    final rows = await (db.select(db.sweatTests)
-          ..where((t) => t.deletedAt.isNull())
-          ..orderBy([(t) => OrderingTerm.asc(t.testedAt)]))
-        .get();
+    final rows =
+        await (db.select(db.sweatTests)
+              ..where((t) => t.deletedAt.isNull())
+              ..orderBy([(t) => OrderingTerm.asc(t.testedAt)]))
+            .get();
     return [
       for (final r in rows)
         SweatTest(
@@ -257,25 +293,43 @@ final class Repository {
 
   /// Saves a sweat test. Only a usable one may be saved: a weighing slip
   /// must never become a drinking target.
-  Future<void> addSweatTest(SweatTest test) async {
+  ///
+  /// The inputs are first rounded to what the server keeps (weights to
+  /// 0.01 kg, millilitres and minutes to whole numbers), and the rate is
+  /// worked out from those. The server checks that the stored rate agrees
+  /// with the stored inputs to 0.01 L/h; a rate from the unrounded weights
+  /// can be 0.02 L/h off on a 30-minute test, and would be refused.
+  Future<void> addSweatTest(SweatTest typed) async {
+    final test = SweatTest(
+      weightBeforeKg: roundTo(typed.weightBeforeKg, Limits.weightDecimals),
+      weightAfterKg: roundTo(typed.weightAfterKg, Limits.weightDecimals),
+      fluidDrunkMl: typed.fluidDrunkMl.roundToDouble(),
+      urineMl: typed.urineMl.roundToDouble(),
+      duration: Duration(minutes: typed.duration.inMinutes),
+      heatIndexC: typed.heatIndexC == null
+          ? null
+          : roundTo(typed.heatIndexC!, Limits.heatDecimals),
+    );
     if (!test.isUsable) {
       throw ArgumentError('This sweat test is not plausible enough to save.');
     }
     final now = _now();
-    await db.into(db.sweatTests).insert(
-      SweatTestsCompanion.insert(
-        id: newId(),
-        testedAt: now,
-        weightBeforeKg: test.weightBeforeKg,
-        weightAfterKg: test.weightAfterKg,
-        fluidDrunkMl: test.fluidDrunkMl.round(),
-        urineMl: Value(test.urineMl.round()),
-        durationMin: test.duration.inMinutes,
-        heatIndexC: Value(test.heatIndexC),
-        sweatRateLPerH: double.parse(test.rateLPerH.toStringAsFixed(2)),
-        updatedAt: now,
-      ),
-    );
+    await db
+        .into(db.sweatTests)
+        .insert(
+          SweatTestsCompanion.insert(
+            id: newId(),
+            testedAt: now,
+            weightBeforeKg: test.weightBeforeKg,
+            weightAfterKg: test.weightAfterKg,
+            fluidDrunkMl: test.fluidDrunkMl.round(),
+            urineMl: Value(test.urineMl.round()),
+            durationMin: test.duration.inMinutes,
+            heatIndexC: Value(test.heatIndexC),
+            sweatRateLPerH: roundTo(test.rateLPerH, 2),
+            updatedAt: now,
+          ),
+        );
   }
 
   Future<void> deleteSweatTest(String id) =>
@@ -291,14 +345,15 @@ final class Repository {
   // Baon library
   // ---------------------------------------------------------------------------
 
-  Stream<List<FoodRow>> watchFoods() => (db.select(db.foods)
-        ..where((f) => f.deletedAt.isNull())
-        ..orderBy([
-          (f) => OrderingTerm.asc(f.builtIn),
-          (f) => OrderingTerm.asc(f.isDrink),
-          (f) => OrderingTerm.asc(f.name),
-        ]))
-      .watch();
+  Stream<List<FoodRow>> watchFoods() =>
+      (db.select(db.foods)
+            ..where((f) => f.deletedAt.isNull())
+            ..orderBy([
+              (f) => OrderingTerm.asc(f.builtIn),
+              (f) => OrderingTerm.asc(f.isDrink),
+              (f) => OrderingTerm.asc(f.name),
+            ]))
+          .watch();
 
   Future<List<FoodRow>> foods() =>
       (db.select(db.foods)..where((f) => f.deletedAt.isNull())).get();
@@ -314,9 +369,11 @@ final class Repository {
   }) async {
     final now = _now();
     final companion = FoodsCompanion(
-      name: Value(cleanText(name)),
-      portionLabel: Value(cleanText(portionLabel)),
-      carbsG: Value(carbsG.clamp(0, Limits.foodCarbsMax).toDouble()),
+      name: Value(cleanText(name, max: Limits.foodNameMax)),
+      portionLabel: Value(cleanText(portionLabel, max: Limits.portionLabelMax)),
+      carbsG: Value(
+        roundTo(carbsG.clamp(0, Limits.foodCarbsMax), Limits.carbsDecimals),
+      ),
       sodiumMg: Value(sodiumMg.clamp(0, Limits.foodSodiumMax)),
       fluidMl: Value(fluidMl.clamp(0, Limits.foodFluidMax)),
       isDrink: Value(isDrink),
@@ -324,27 +381,30 @@ final class Repository {
       dirty: const Value(true),
     );
     if (id == null) {
-      await db.into(db.foods).insert(
-        companion.copyWith(id: Value(newId()), builtIn: const Value(false)),
-      );
+      await db
+          .into(db.foods)
+          .insert(
+            companion.copyWith(id: Value(newId()), builtIn: const Value(false)),
+          );
     } else {
       // Built-in foods are read-only: the filter makes that a fact, not a
       // convention the screens have to remember.
       await (db.update(db.foods)
-        ..where((f) => f.id.equals(id) & f.builtIn.equals(false))).write(
-        companion,
-      );
+            ..where((f) => f.id.equals(id) & f.builtIn.equals(false)))
+          .write(companion);
     }
   }
 
-  Future<void> deleteFood(String id) => (db.update(db.foods)
-    ..where((f) => f.id.equals(id) & f.builtIn.equals(false))).write(
-    FoodsCompanion(
-      deletedAt: Value(_now()),
-      updatedAt: Value(_now()),
-      dirty: const Value(true),
-    ),
-  );
+  Future<void> deleteFood(String id) =>
+      (db.update(
+        db.foods,
+      )..where((f) => f.id.equals(id) & f.builtIn.equals(false))).write(
+        FoodsCompanion(
+          deletedAt: Value(_now()),
+          updatedAt: Value(_now()),
+          dirty: const Value(true),
+        ),
+      );
 
   // ---------------------------------------------------------------------------
   // Plans
@@ -385,39 +445,45 @@ final class Repository {
     final now = _now();
     final id = draft.id ?? newId();
     await db.transaction(() async {
-      await db.into(db.ridePlans).insertOnConflictUpdate(
-        RidePlansCompanion.insert(
-          id: id,
-          name: cleanText(draft.name),
-          distanceKm: draft.distanceKm,
-          climbM: draft.climbM,
-          plannedDurationMin: draft.duration.inMinutes,
-          startTime: draft.startTime.toUtc(),
-          intensity: draft.intensity.wire,
-          bottles: draft.bottles,
-          bottleMl: draft.bottleMl,
-          heatIndexC: Value(brief.heatKnown ? brief.peakHeatIndexC : null),
-          heatBand: Value(brief.heatKnown ? brief.peakBand.wire : null),
-          carbTargetGPerH: brief.carb.gramsPerHour,
-          fluidTargetMlPerH: brief.fluid.mlPerHour,
-          weatherLat: Value(draft.weatherLat),
-          weatherLon: Value(draft.weatherLon),
-          heatForecast: Value(
-            draft.heat.isEmpty
-                ? null
-                : jsonEncode([for (final p in draft.heat) p.toJson()]),
-          ),
-          routeProfile: Value(
-            draft.route == null ? null : jsonEncode(draft.route!.toJson()),
-          ),
-          updatedAt: now,
-          deletedAt: const Value(null),
-          dirty: const Value(true),
-        ),
-      );
+      await db
+          .into(db.ridePlans)
+          .insertOnConflictUpdate(
+            RidePlansCompanion.insert(
+              id: id,
+              name: cleanText(draft.name, max: Limits.planNameMax),
+              distanceKm: roundTo(
+                draft.distanceKm.clamp(0.01, Limits.planDistanceKmMax),
+                Limits.distanceDecimals,
+              ),
+              climbM: draft.climbM,
+              plannedDurationMin: draft.duration.inMinutes,
+              startTime: draft.startTime.toUtc(),
+              intensity: draft.intensity.wire,
+              bottles: draft.bottles,
+              bottleMl: draft.bottleMl,
+              heatIndexC: Value(brief.heatKnown ? brief.peakHeatIndexC : null),
+              heatBand: Value(brief.heatKnown ? brief.peakBand.wire : null),
+              carbTargetGPerH: brief.carb.gramsPerHour,
+              fluidTargetMlPerH: brief.fluid.mlPerHour,
+              weatherLat: Value(draft.weatherLat),
+              weatherLon: Value(draft.weatherLon),
+              heatForecast: Value(
+                draft.heat.isEmpty
+                    ? null
+                    : jsonEncode([for (final p in draft.heat) p.toJson()]),
+              ),
+              routeProfile: Value(
+                draft.route == null ? null : jsonEncode(draft.route!.toJson()),
+              ),
+              updatedAt: now,
+              deletedAt: const Value(null),
+              dirty: const Value(true),
+            ),
+          );
       // Replace the packing list: soft-delete what was there, add what is.
-      await (db.update(db.planItems)
-        ..where((i) => i.planId.equals(id) & i.deletedAt.isNull())).write(
+      await (db.update(
+        db.planItems,
+      )..where((i) => i.planId.equals(id) & i.deletedAt.isNull())).write(
         PlanItemsCompanion(
           deletedAt: Value(now),
           updatedAt: Value(now),
@@ -426,33 +492,38 @@ final class Repository {
       );
       for (final item in draft.packed) {
         if (item.quantity <= 0) continue;
-        await db.into(db.planItems).insert(
-          PlanItemsCompanion.insert(
-            id: newId(),
-            planId: id,
-            foodId: item.food.id,
-            quantity: item.quantity,
-            updatedAt: now,
-          ),
-        );
+        await db
+            .into(db.planItems)
+            .insert(
+              PlanItemsCompanion.insert(
+                id: newId(),
+                planId: id,
+                foodId: item.food.id,
+                quantity: item.quantity,
+                updatedAt: now,
+              ),
+            );
       }
     });
     return id;
   }
 
-  Stream<List<RidePlanRow>> watchPlans() => (db.select(db.ridePlans)
-        ..where((p) => p.deletedAt.isNull())
-        ..orderBy([(p) => OrderingTerm.desc(p.updatedAt)])
-        ..limit(20))
-      .watch();
+  Stream<List<RidePlanRow>> watchPlans() =>
+      (db.select(db.ridePlans)
+            ..where((p) => p.deletedAt.isNull())
+            ..orderBy([(p) => OrderingTerm.desc(p.updatedAt)])
+            ..limit(20))
+          .watch();
 
   /// Loads a saved plan back into the form the planner edits.
   Future<PlanDraft?> planDraft(String id) async {
-    final plan = await (db.select(db.ridePlans)
-      ..where((p) => p.id.equals(id))).getSingleOrNull();
+    final plan = await (db.select(
+      db.ridePlans,
+    )..where((p) => p.id.equals(id))).getSingleOrNull();
     if (plan == null) return null;
-    final items = await (db.select(db.planItems)
-      ..where((i) => i.planId.equals(id) & i.deletedAt.isNull())).get();
+    final items = await (db.select(
+      db.planItems,
+    )..where((i) => i.planId.equals(id) & i.deletedAt.isNull())).get();
     final foodById = {for (final f in await foods()) f.id: f};
     return PlanDraft(
       id: plan.id,
@@ -517,32 +588,36 @@ final class Repository {
     String? planId,
   }) async {
     final id = newId();
-    await db.into(db.rides).insert(
-      RidesCompanion.insert(
-        id: id,
-        planId: Value(planId),
-        startedAt: startedAt.toUtc(),
-        name: Value(cleanText(name)),
-        setupJson: Value(jsonEncode(setup.toJson())),
-        carbGPerH: Value(setup.carb.gramsPerHour),
-        updatedAt: _now(),
-      ),
-    );
+    await db
+        .into(db.rides)
+        .insert(
+          RidesCompanion.insert(
+            id: id,
+            planId: Value(planId),
+            startedAt: startedAt.toUtc(),
+            name: Value(cleanText(name, max: Limits.textMax)),
+            setupJson: Value(jsonEncode(setup.toJson())),
+            carbGPerH: Value(setup.carb.gramsPerHour),
+            updatedAt: _now(),
+          ),
+        );
     return id;
   }
 
   /// The ride that was in progress when the app last ran, if any.
-  Future<RideRow?> activeRide() => (db.select(db.rides)
-        ..where((r) => r.status.equals('active') & r.deletedAt.isNull())
-        ..orderBy([(r) => OrderingTerm.desc(r.startedAt)])
-        ..limit(1))
-      .getSingleOrNull();
+  Future<RideRow?> activeRide() =>
+      (db.select(db.rides)
+            ..where((r) => r.status.equals('active') & r.deletedAt.isNull())
+            ..orderBy([(r) => OrderingTerm.desc(r.startedAt)])
+            ..limit(1))
+          .getSingleOrNull();
 
-  Stream<RideRow?> watchActiveRide() => (db.select(db.rides)
-        ..where((r) => r.status.equals('active') & r.deletedAt.isNull())
-        ..orderBy([(r) => OrderingTerm.desc(r.startedAt)])
-        ..limit(1))
-      .watchSingleOrNull();
+  Stream<RideRow?> watchActiveRide() =>
+      (db.select(db.rides)
+            ..where((r) => r.status.equals('active') & r.deletedAt.isNull())
+            ..orderBy([(r) => OrderingTerm.desc(r.startedAt)])
+            ..limit(1))
+          .watchSingleOrNull();
 
   static RideSetup? setupOf(RideRow ride) {
     final json = ride.setupJson;
@@ -581,34 +656,38 @@ final class Repository {
   }) => db.transaction(() async {
     // A ride that has been finished or discarded is history: a late write
     // from a session that should not be running must not reopen it.
-    final status = await (db.selectOnly(db.rides)
-          ..addColumns([db.rides.status])
-          ..where(db.rides.id.equals(rideId)))
-        .map((row) => row.read(db.rides.status))
-        .getSingleOrNull();
+    final status =
+        await (db.selectOnly(db.rides)
+              ..addColumns([db.rides.status])
+              ..where(db.rides.id.equals(rideId)))
+            .map((row) => row.read(db.rides.status))
+            .getSingleOrNull();
     if (status != 'active') return;
     final now = _now();
     for (final event in events) {
       switch (event) {
         case CueIssued(:final cue):
-          await db.into(db.cues).insertOnConflictUpdate(
-            CuesCompanion.insert(
-              id: cueRowId(rideId, cue.id),
-              rideId: rideId,
-              rideClockS: cue.rideClock.inSeconds,
-              issuedAt: startedAt.add(cue.wall).toUtc(),
-              kind: cue.kind.wire,
-              priority: cue.priority.name,
-              cueText: wording(cue),
-              carbsG: Value(cue.carbsG),
-              fluidMl: Value(cue.fluidMl.round()),
-              engineId: Value(cue.id),
-              updatedAt: now,
-            ),
-          );
+          await db
+              .into(db.cues)
+              .insertOnConflictUpdate(
+                CuesCompanion.insert(
+                  id: cueRowId(rideId, cue.id),
+                  rideId: rideId,
+                  rideClockS: cue.rideClock.inSeconds,
+                  issuedAt: startedAt.add(cue.wall).toUtc(),
+                  kind: cue.kind.wire,
+                  priority: cue.priority.name,
+                  cueText: wording(cue),
+                  carbsG: Value(cue.carbsG),
+                  fluidMl: Value(cue.fluidMl.round()),
+                  engineId: Value(cue.id),
+                  updatedAt: now,
+                ),
+              );
         case CueClosed(:final cue, :final status, :final assumed):
-          await (db.update(db.cues)
-            ..where((c) => c.id.equals(cueRowId(rideId, cue.id)))).write(
+          await (db.update(
+            db.cues,
+          )..where((c) => c.id.equals(cueRowId(rideId, cue.id)))).write(
             CuesCompanion(
               status: Value(status.name),
               assumed: Value(assumed),
@@ -617,20 +696,22 @@ final class Repository {
             ),
           );
         case IntakeLogged(:final record):
-          await db.into(db.intakeLogs).insertOnConflictUpdate(
-            IntakeLogsCompanion.insert(
-              id: _intakeRowId(rideId, record),
-              rideId: rideId,
-              at: startedAt.add(record.wall).toUtc(),
-              rideClockS: record.rideClock.inSeconds,
-              foodId: Value(record.foodId),
-              carbsG: Value(record.carbsG),
-              fluidMl: Value(record.fluidMl.round()),
-              sodiumMg: Value(record.sodiumMg.round()),
-              source: record.source.wire,
-              updatedAt: now,
-            ),
-          );
+          await db
+              .into(db.intakeLogs)
+              .insertOnConflictUpdate(
+                IntakeLogsCompanion.insert(
+                  id: _intakeRowId(rideId, record),
+                  rideId: rideId,
+                  at: startedAt.add(record.wall).toUtc(),
+                  rideClockS: record.rideClock.inSeconds,
+                  foodId: Value(record.foodId),
+                  carbsG: Value(record.carbsG),
+                  fluidMl: Value(record.fluidMl.round()),
+                  sodiumMg: Value(record.sodiumMg.round()),
+                  source: record.source.wire,
+                  updatedAt: now,
+                ),
+              );
         case BottlesRefilled() || CatchUpOpened() || CatchUpClosed():
           break;
       }
@@ -656,17 +737,19 @@ final class Repository {
     required double lon,
     double? altitudeM,
     double? speedMps,
-  }) => db.into(db.rideSamples).insert(
-    RideSamplesCompanion.insert(
-      rideId: rideId,
-      tS: tS,
-      lat: lat,
-      lon: lon,
-      altitudeM: Value(altitudeM),
-      speedMps: Value(speedMps),
-    ),
-    mode: InsertMode.insertOrIgnore,
-  );
+  }) => db
+      .into(db.rideSamples)
+      .insert(
+        RideSamplesCompanion.insert(
+          rideId: rideId,
+          tS: tS,
+          lat: lat,
+          lon: lon,
+          altitudeM: Value(altitudeM),
+          speedMps: Value(speedMps),
+        ),
+        mode: InsertMode.insertOrIgnore,
+      );
 
   /// Closes a ride and stores its review.
   Future<void> finishRide({
@@ -721,32 +804,38 @@ final class Repository {
     bool? stomachTrouble,
   }) => (db.update(db.rides)..where((r) => r.id.equals(rideId))).write(
     RidesCompanion(
-      ranOutOfEnergy:
-          ranOutOfEnergy == null ? const Value.absent() : Value(ranOutOfEnergy),
-      stomachTrouble:
-          stomachTrouble == null ? const Value.absent() : Value(stomachTrouble),
+      ranOutOfEnergy: ranOutOfEnergy == null
+          ? const Value.absent()
+          : Value(ranOutOfEnergy),
+      stomachTrouble: stomachTrouble == null
+          ? const Value.absent()
+          : Value(stomachTrouble),
       updatedAt: Value(_now()),
       dirty: const Value(true),
     ),
   );
 
-  Stream<List<RideRow>> watchRides() => (db.select(db.rides)
-        ..where((r) => r.status.equals('finished') & r.deletedAt.isNull())
-        ..orderBy([(r) => OrderingTerm.desc(r.startedAt)]))
-      .watch();
+  Stream<List<RideRow>> watchRides() =>
+      (db.select(db.rides)
+            ..where((r) => r.status.equals('finished') & r.deletedAt.isNull())
+            ..orderBy([(r) => OrderingTerm.desc(r.startedAt)]))
+          .watch();
 
   Future<RideDetail?> rideDetail(String id) async {
-    final ride = await (db.select(db.rides)
-      ..where((r) => r.id.equals(id))).getSingleOrNull();
+    final ride = await (db.select(
+      db.rides,
+    )..where((r) => r.id.equals(id))).getSingleOrNull();
     if (ride == null) return null;
-    final cues = await (db.select(db.cues)
-          ..where((c) => c.rideId.equals(id) & c.deletedAt.isNull())
-          ..orderBy([(c) => OrderingTerm.asc(c.rideClockS)]))
-        .get();
-    final intake = await (db.select(db.intakeLogs)
-          ..where((i) => i.rideId.equals(id) & i.deletedAt.isNull())
-          ..orderBy([(i) => OrderingTerm.asc(i.rideClockS)]))
-        .get();
+    final cues =
+        await (db.select(db.cues)
+              ..where((c) => c.rideId.equals(id) & c.deletedAt.isNull())
+              ..orderBy([(c) => OrderingTerm.asc(c.rideClockS)]))
+            .get();
+    final intake =
+        await (db.select(db.intakeLogs)
+              ..where((i) => i.rideId.equals(id) & i.deletedAt.isNull())
+              ..orderBy([(i) => OrderingTerm.asc(i.rideClockS)]))
+            .get();
     return RideDetail(ride, cues, intake);
   }
 
@@ -771,10 +860,15 @@ final class Repository {
   /// GPS track is included, because it is theirs.
   Future<Map<String, Object?>> exportAll() async {
     const hidden = {'dirty', 'synced_at', 'engine_json', 'setup_json'};
-    Future<List<Map<String, Object?>>> dump(String table, {String? where}) async {
-      final rows = await db.customSelect(
-        'SELECT * FROM $table${where == null ? '' : ' WHERE $where'}',
-      ).get();
+    Future<List<Map<String, Object?>>> dump(
+      String table, {
+      String? where,
+    }) async {
+      final rows = await db
+          .customSelect(
+            'SELECT * FROM $table${where == null ? '' : ' WHERE $where'}',
+          )
+          .get();
       return [
         for (final row in rows)
           {

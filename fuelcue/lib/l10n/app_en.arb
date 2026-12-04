@@ -27,6 +27,15 @@
       }
     }
   },
+  "fieldDecimals": "{count, plural, =1{Use at most 1 digit after the point} other{Use at most {count} digits after the point}}",
+  "@fieldDecimals": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fieldNoAngleBrackets": "Leave out the < and > signs",
   "unitMinutes": "{n} min",
   "@unitMinutes": {
     "placeholders": {
@@ -162,6 +171,14 @@
         "type": "String"
       },
       "climb": {
+        "type": "String"
+      }
+    }
+  },
+  "planGpxTooLong": "FuelCue plans rides up to {max} km, so this plan uses {max} km.",
+  "@planGpxTooLong": {
+    "placeholders": {
+      "max": {
         "type": "String"
       }
     }

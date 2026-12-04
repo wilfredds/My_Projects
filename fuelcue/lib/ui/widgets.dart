@@ -15,6 +15,7 @@ class NumberField extends StatelessWidget {
     required this.max,
     this.helper,
     this.decimal = false,
+    this.decimals,
     this.optional = false,
     this.onChanged,
     this.textInputAction = TextInputAction.next,
@@ -26,6 +27,10 @@ class NumberField extends StatelessWidget {
   final num max;
   final String? helper;
   final bool decimal;
+
+  /// The most digits allowed after the decimal point, when the value is
+  /// stored with that precision. Null for no limit.
+  final int? decimals;
   final bool optional;
   final ValueChanged<String>? onChanged;
   final TextInputAction textInputAction;
@@ -54,6 +59,13 @@ class NumberField extends StatelessWidget {
         if (value == null) return l10n.fieldNumber;
         if (value < min || value > max) {
           return l10n.fieldRange(Fmt.number(min), Fmt.number(max));
+        }
+        final places = decimals;
+        if (places != null) {
+          final fraction = text.trim().replaceAll(',', '.').split('.');
+          if (fraction.length > 1 && fraction.last.length > places) {
+            return l10n.fieldDecimals(places);
+          }
         }
         return null;
       },

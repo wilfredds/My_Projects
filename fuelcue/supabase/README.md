@@ -34,6 +34,11 @@ matters is enforced in the database and proven by a test.
 - **Bad input is refused even from the owner**: ranges, enums, "no `<`, `>` or
   control characters" on typed text, and the engine's hard caps (90 g
   carbohydrate and 1000 mL fluid per hour) repeated as constraints.
+  The app mirrors every one of these CHECKs in `lib/data/server_rules.dart`
+  and `test/data/server_rules_test.dart` reads this migration and fails if the
+  two differ, so **changing a CHECK means changing that file too** (and the
+  form limits in `Limits`, `lib/data/repository.dart`, if they would then
+  accept more than the server).
 - **`delete_my_account()`** removes the caller's account and every row they
   own. It is the "delete all my data" control in the privacy notice.
 

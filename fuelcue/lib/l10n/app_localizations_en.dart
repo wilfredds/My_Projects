@@ -64,6 +64,20 @@ class L10nEn extends L10n {
   }
 
   @override
+  String fieldDecimals(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Use at most $count digits after the point',
+      one: 'Use at most 1 digit after the point',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fieldNoAngleBrackets => 'Leave out the < and > signs';
+
+  @override
   String unitMinutes(String n) {
     return '$n min';
   }
@@ -309,6 +323,11 @@ class L10nEn extends L10n {
   @override
   String planGpxLoaded(String km, String climb) {
     return '$km km with $climb m of climbing';
+  }
+
+  @override
+  String planGpxTooLong(String max) {
+    return 'FuelCue plans rides up to $max km, so this plan uses $max km.';
   }
 
   @override

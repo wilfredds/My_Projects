@@ -46,13 +46,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     if (!_form.currentState!.validate() || _saving) return;
     setState(() => _saving = true);
     final language = Localizations.localeOf(context).languageCode;
-    await ref.read(repositoryProvider).createProfile(
-      weightKg: Fmt.parse(_weight.text)!,
-      birthYear: int.parse(_birthYear.text),
-      experienceLevel: _experience,
-      language: supportedLanguages.contains(language) ? language : 'en',
-      consentVersion: consentVersion,
-    );
+    await ref
+        .read(repositoryProvider)
+        .createProfile(
+          weightKg: Fmt.parse(_weight.text)!,
+          birthYear: int.parse(_birthYear.text),
+          experienceLevel: _experience,
+          language: supportedLanguages.contains(language) ? language : 'en',
+          consentVersion: consentVersion,
+        );
     // The profile stream now has a row, and the app moves on by itself.
   }
 
@@ -95,9 +97,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             ButtonSegment(value: 'tl', label: Text(l10n.languageTagalog)),
           ],
           selected: {language == 'tl' ? 'tl' : 'en'},
-          onSelectionChanged: (choice) => ref
-              .read(languageOverrideProvider.notifier)
-              .choose(choice.first),
+          onSelectionChanged: (choice) =>
+              ref.read(languageOverrideProvider.notifier).choose(choice.first),
         ),
         SectionCard(
           title: l10n.disclaimerTitle,
@@ -170,6 +171,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             min: Limits.weightKgMin,
             max: Limits.weightKgMax,
             decimal: true,
+            decimals: Limits.weightDecimals,
           ),
           NumberField(
             controller: _birthYear,
@@ -189,7 +191,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               const SizedBox(height: Gap.s),
               RadioGroup<String>(
                 groupValue: _experience,
-                onChanged: (v) => setState(() => _experience = v ?? _experience),
+                onChanged: (v) =>
+                    setState(() => _experience = v ?? _experience),
                 child: Column(
                   children: [
                     RadioListTile(

@@ -181,6 +181,18 @@ the phone's own settings list.
 
 - The local database is encrypted (SQLite3 Multiple Ciphers). The key is
   generated on the phone and kept in the Android Keystore.
+- The account's session (access and refresh token) is kept in the Android
+  Keystore too, through flutter_secure_storage
+  (`lib/data/sync/secure_session_storage.dart`), not in SharedPreferences,
+  supabase_flutter's default. A session an earlier build left in
+  SharedPreferences is moved over once and deleted there.
+- Everything the app saves is something the server accepts. The forms use the
+  server's own CHECK limits (`Limits` in `lib/data/repository.dart`, mirrored
+  from the migration in `lib/data/server_rules.dart`, compared by
+  `test/data/server_rules_test.dart`), and every row is brought inside those
+  rules on its way up, so a row saved by an earlier build, before the limits
+  matched, cannot stop the sync. Plans go up to 600 km (rides are recorded to
+  1000 km); a longer GPX route is planned as 600 km and the planner says so.
 - Sync is optional. The app runs fully without an account or a server.
 - GPS samples stay on the phone unless the rider switches on route backup.
 - The weather lookup sends coordinates rounded to 0.1° (about 11 km) and
@@ -281,7 +293,11 @@ Verified by automated tests, here and in CI:
   notifications; the battery explanation shown once), the ride saying why
   GPS is off, GPS asked for every 3 s with distance and slope still right,
   the battery estimate and its warning, and the screen kept on only when
-  the rider chose it (263 tests).
+  the rider chose it, signing in with an emailed code, the session kept out
+  of SharedPreferences (in the plugins' in-memory test stores), and every
+  server CHECK matched by the forms and by what sync sends: the fake server
+  in `test/data/sync_service_test.dart` enforces each CHECK it reads from
+  the migration (331 tests).
 - The Postgres schema and its row-level security (481 assertions).
 
 Not verified — needs a person with a phone, or a real project:
@@ -324,7 +340,8 @@ On a phone, check at least this before a release:
    screen off, and correct `lib/ride/battery_estimate.dart`.
 - Battery use over a long ride, and behaviour on phones that kill background
   apps aggressively.
-- Sign-in and sync against a live Supabase project.
+- Sign-in and sync against a live Supabase project, and the session in the
+  real Keystore (flutter_secure_storage on a phone).
 - The live Open-Meteo response (the parser is tested against the documented
   shape only).
 
