@@ -2,7 +2,7 @@ name: FuelCue CI
 
 # Verifies FuelCue, the ride fueling coach, in four independent jobs:
 #
-#   engine    packages/fuel_engine: analyze + 113 tests. Pure Dart, no Flutter
+#   engine    packages/fuel_engine: analyze + 145 tests. Pure Dart, no Flutter
 #             needed to reason about it, but the Flutter SDK's Dart is used so
 #             there is one toolchain version to pin.
 #   app       the Flutter app: generated code is up to date, analyze, and the
