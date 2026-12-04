@@ -67,6 +67,10 @@ void main() {
     expect(Repository.setupOf(row)!.plannedDuration, const Duration(hours: 3));
     expect(sensors.started, isTrue);
     expect(output.language, 'en');
+    // The location stream is open, but there is no fix yet: until there is,
+    // the engine is a timer and the screen must say so.
+    expect(session.state.value.gps, isFalse);
+    session.tickAt(const Duration(seconds: 1), _riding);
     expect(session.state.value.gps, isTrue);
   });
 
@@ -324,5 +328,299 @@ void main() {
     final row = await repo.activeRide();
     expect(row!.status, 'active');
     expect(row.movingSeconds, 12 * 60);
+  });
+
+  group('GPS status', () {
+    test('the screen says GPS is off whenever the engine is guessing', () async {
+      final session = await start();
+      // Location is on, but no fix has come yet (or none ever will, as with
+      // "approximate location" only).
+      ride(session, Duration.zero, const Duration(minutes: 1), m: Motion.none);
+      expect(session.state.value.gps, isFalse);
+
+      ride(session, const Duration(minutes: 1), const Duration(minutes: 2));
+      expect(session.state.value.gps, isTrue);
+
+      // Lost again mid-ride (a tunnel, tree cover).
+      ride(
+        session,
+        const Duration(minutes: 2),
+        const Duration(minutes: 3),
+        m: Motion.none,
+      );
+      expect(session.state.value.gps, isFalse);
+      await session.settled();
+    });
+  });
+
+  group('notification buttons match the screen', () {
+    test('an eating or drinking cue offers Done, Later and Skip', () async {
+      final session = await start();
+      ride(session, Duration.zero, const Duration(minutes: 21));
+      await session.settled();
+      final first = output.presented.first;
+      expect(first.cue.kind.isIntake, isTrue);
+      expect(first.answers, [
+        CueResponse.done,
+        CueResponse.later,
+        CueResponse.skip,
+      ]);
+      expect(first.actions.map((a) => a.label), ['Done', 'Later', 'Skip']);
+    });
+
+    test('a cue that came back cannot be put off again', () async {
+      final session = await start();
+      ride(session, Duration.zero, const Duration(minutes: 21));
+      final cue = session.state.value.view.activeCue!;
+      session.respond(CueResponse.skip, cueId: cue.id);
+      ride(session, const Duration(minutes: 21), const Duration(minutes: 45));
+      await session.settled();
+      final back = output.presented.firstWhere((p) => p.cue.returned);
+      expect(back.answers, [CueResponse.done, CueResponse.skip]);
+    });
+
+    test('a heat or cool-down notice can only be acknowledged', () async {
+      final session = await start();
+      ride(session, Duration.zero, const Duration(minutes: 3));
+      session.reportSymptom();
+      await session.settled();
+      final notice = output.presented.last;
+      expect(notice.cue.kind, CueKind.coolDown);
+      expect(notice.answers, [CueResponse.done]);
+    });
+  });
+
+  test('Voice and Vibration switched off mid-ride count from the next cue', () async {
+    final session = await start();
+    ride(session, Duration.zero, const Duration(minutes: 21));
+    await session.settled();
+    expect(output.presented.last.voice, isTrue);
+    expect(output.presented.last.vibration, isTrue);
+    final before = output.presented.length;
+
+    await repo.setSetting(Repository.settingVoice, 'off');
+    await repo.setSetting(Repository.settingVibration, 'off');
+    ride(session, const Duration(minutes: 21), const Duration(minutes: 50));
+    await session.settled();
+    expect(output.presented.length, greaterThan(before));
+    for (final later in output.presented.skip(before)) {
+      expect(later.voice, isFalse);
+      expect(later.vibration, isFalse);
+    }
+
+    await repo.setSetting(Repository.settingVoice, 'on');
+    ride(session, const Duration(minutes: 50), const Duration(minutes: 80));
+    await session.settled();
+    expect(output.presented.last.voice, isTrue);
+    expect(output.presented.last.vibration, isFalse);
+  });
+
+  group('the catch-up card at a stop', () {
+    const stopped = Motion(speedMps: 0, distanceDeltaM: 0, grade: 0);
+
+    RideSetup ignored() => testSetup(
+      confirmation: CueConfirmation.tapRequired,
+      packed: const [
+        PackedFood(id: _banana, carbsPerPortionG: 23, quantity: 8),
+      ],
+    );
+
+    test('is spoken, vibrated and posted, and Done there does it all', () async {
+      final session = await start(setup: ignored());
+      // The rider lets every cue go by, then stops for a minute.
+      ride(session, Duration.zero, const Duration(minutes: 40), m: _riding);
+      ride(
+        session,
+        const Duration(minutes: 40),
+        const Duration(minutes: 41),
+        m: stopped,
+      );
+      await session.settled();
+
+      final card = session.state.value.view.catchUp!;
+      final told = output.catchUps.single;
+      expect(told.card.items.map((i) => i.kind), card.items.map((i) => i.kind));
+      expect(told.voice, isTrue);
+      expect(told.vibration, isTrue);
+      expect(told.title, 'While you are stopped');
+      expect(told.sentence, session.text.catchUpSentence(card));
+      expect(told.sentence, startsWith('While you are stopped: '));
+      for (final item in card.items) {
+        expect(told.sentence, contains(session.text.catchUp(item)));
+      }
+      expect(told.done.response, CueResponse.done);
+      expect(told.done.label, 'All done');
+
+      // Done on the notification completes every line of the card.
+      output.answers.add((cueId: told.id, response: CueResponse.done));
+      await pumpEventQueue();
+      await session.settled();
+      expect(session.state.value.view.catchUp, isNull);
+      expect(output.catchUpsCleared, 1);
+      final detail = (await repo.rideDetail(session.rideId))!;
+      expect(
+        detail.intake.where((i) => i.source == IntakeSource.catchUp.wire),
+        isNotEmpty,
+      );
+    });
+
+    test('is said in Tagalog to a Tagalog rider', () async {
+      final session = await start(
+        setup: ignored(),
+        options: const RideOptions(
+          languageCode: 'tl',
+          foodNames: {_banana: 'saging'},
+        ),
+      );
+      ride(session, Duration.zero, const Duration(minutes: 40));
+      ride(
+        session,
+        const Duration(minutes: 40),
+        const Duration(minutes: 41),
+        m: stopped,
+      );
+      await session.settled();
+      final told = output.catchUps.single;
+      expect(told.title, 'Habang nakahinto ka');
+      expect(told.sentence, startsWith('Habang nakahinto ka: '));
+      expect(told.done.label, 'Tapos na lahat');
+    });
+
+    test('goes away when the rider rolls on', () async {
+      final session = await start(setup: ignored());
+      ride(session, Duration.zero, const Duration(minutes: 40));
+      ride(
+        session,
+        const Duration(minutes: 40),
+        const Duration(minutes: 41),
+        m: stopped,
+      );
+      ride(session, const Duration(minutes: 41), const Duration(minutes: 42));
+      await session.settled();
+      expect(output.catchUps, hasLength(1));
+      expect(output.catchUpsCleared, 1);
+      // An old tap on its notification does nothing now.
+      output.answers.add(
+        (cueId: output.catchUps.single.id, response: CueResponse.done),
+      );
+      await pumpEventQueue();
+      await session.settled();
+      expect(session.state.value.view.carbsLoggedG, 0);
+    });
+  });
+
+  group('resuming', () {
+    Future<RideSession?> resumeAt(Duration later, {required bool autoTick}) {
+      clock.advance(later);
+      return RideSession.resume(
+        repo: repo,
+        sensors: sensors,
+        output: FakeOutput(),
+        options: const RideOptions(languageCode: 'en'),
+        now: clock.call,
+        autoTick: autoTick,
+      );
+    }
+
+    test('a ride picked up hours later does not book the hours as riding', () async {
+      final session = await start();
+      ride(session, Duration.zero, const Duration(minutes: 40));
+      await session.settled();
+      final before = session.state.value.view;
+      // The app is killed and the ride is picked up next morning.
+      sensors.next = _riding;
+      final resumed = await resumeAt(
+        const Duration(hours: 14),
+        autoTick: true,
+      );
+      addTearDown(() => resumed?.detach());
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
+      final after = resumed!.state.value.view;
+      expect(after.wall - before.wall, lessThan(const Duration(seconds: 5)));
+      expect(after.rideClock - before.rideClock, lessThan(const Duration(seconds: 5)));
+      expect(after.distanceKm - before.distanceKm, lessThan(0.05));
+      await resumed.settled();
+      final row = (await repo.activeRide())!;
+      expect(row.movingSeconds, lessThan(41 * 60));
+    });
+
+    test('a ride picked up minutes later counts the gap as ridden', () async {
+      final session = await start();
+      ride(session, Duration.zero, const Duration(minutes: 40));
+      await session.settled();
+      sensors.next = _riding;
+      final resumed = await resumeAt(
+        const Duration(minutes: 50),
+        autoTick: true,
+      );
+      addTearDown(() => resumed?.detach());
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
+      expect(
+        resumed!.state.value.view.rideClock,
+        greaterThanOrEqualTo(const Duration(minutes: 50)),
+      );
+    });
+
+    test('a ride whose end was cut short is finished, not coached', () async {
+      final session = await start();
+      ride(session, Duration.zero, const Duration(minutes: 30));
+      await session.settled();
+      // The phone dies between the final snapshot and the end of the ride:
+      // stand-in, the database refuses to mark it finished.
+      await db.customStatement(
+        'CREATE TRIGGER killed BEFORE UPDATE OF status ON rides '
+        "WHEN NEW.status = 'finished' BEGIN SELECT RAISE(ABORT, 'killed'); END",
+      );
+      await expectLater(session.finish(), throwsA(anything));
+      // Even then, the GPS and the notification were let go.
+      expect(sensors.stopped, isTrue);
+      expect(output.cleared, greaterThanOrEqualTo(1));
+      final stuck = (await repo.activeRide())!;
+      expect(stuck.status, 'active');
+      await db.customStatement('DROP TRIGGER killed');
+
+      final again = FakeSensors();
+      final resumed = await RideSession.resume(
+        repo: repo,
+        sensors: again,
+        output: FakeOutput(),
+        options: const RideOptions(languageCode: 'en'),
+        now: clock.call,
+        autoTick: false,
+      );
+      expect(resumed, isNull);
+      expect(again.started, isFalse);
+      expect(await repo.activeRide(), isNull);
+      final row = (await repo.rideDetail(session.rideId))!.ride;
+      expect(row.status, 'finished');
+      expect(row.movingSeconds, 30 * 60);
+    });
+  });
+
+  test('a failed write is carried by the next one: no cue row is lost', () async {
+    final session = await start();
+    // The first cue's row cannot be written, once.
+    await db.customStatement(
+      'CREATE TRIGGER full BEFORE INSERT ON cues '
+      "BEGIN SELECT RAISE(ABORT, 'disk full'); END",
+    );
+    ride(session, Duration.zero, const Duration(minutes: 21));
+    await session.settled();
+    expect(output.presented, isNotEmpty);
+    expect((await repo.rideDetail(session.rideId))!.cues, isEmpty);
+    await db.customStatement('DROP TRIGGER full');
+
+    ride(session, const Duration(minutes: 21), const Duration(minutes: 90));
+    session.logIntake(const ManualIntake(fluidMl: 200));
+    await session.settled();
+    await session.finish();
+
+    final detail = (await repo.rideDetail(session.rideId))!;
+    final presented = output.presented.map((p) => p.cue.id).toSet();
+    expect(detail.cues.map((c) => c.engineId).toSet(), presented);
+    for (final row in detail.cues) {
+      expect(row.status, isNot('pending'), reason: '${row.engineId} closed');
+    }
+    expect(detail.intake.where((i) => i.source == IntakeSource.manual.wire), hasLength(1));
   });
 }

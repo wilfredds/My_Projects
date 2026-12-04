@@ -172,6 +172,8 @@
   "catchUpEat": "Kumain ng {what}",
   "catchUpElectrolytes": "Lagyan ng electrolytes ang bote mo",
   "catchUpCoolDown": "Magpalamig sa lilim",
+  "catchUpSpoken": "Habang nakahinto ka: {items}",
+  "catchUpAllDone": "Tapos na lahat",
   "cueTitleDrink": "Inom",
   "cueTitleEat": "Kain",
   "cueTitleDrinkEat": "Inom at kain",

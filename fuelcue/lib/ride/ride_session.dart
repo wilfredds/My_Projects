@@ -11,7 +11,9 @@ import '../l10n/app_localizations.dart';
 import 'cue_text.dart';
 import 'ride_io.dart';
 
-/// How this rider wants cues delivered. Read once when the ride starts.
+/// How this rider wants cues delivered, as it stood when the ride started.
+/// Voice and vibration are read again before every cue, so a change made in
+/// Settings mid-ride counts from the next cue on.
 final class RideOptions {
   const RideOptions({
     required this.languageCode,
@@ -52,7 +54,9 @@ final class RideUi {
 
   final RideView view;
 
-  /// True while GPS is feeding the engine. False means it runs as a timer.
+  /// True while GPS is feeding the engine. False means it runs as a timer:
+  /// before the first fix, with no location at all, or after the fixes
+  /// have stopped coming.
   final bool gps;
 }
 
@@ -79,6 +83,8 @@ final class RideSession {
     required this._climbBaseM,
   }) : _engine = engine,
        _wall = engine.view.wall,
+       _voice = options.voice,
+       _vibration = options.vibration,
        text = CueText(
          lookupL10n(Locale(options.languageCode)),
          foodNames: options.foodNames,
@@ -113,14 +119,31 @@ final class RideSession {
   Duration _savedAt = Duration.zero;
   Duration _sampledAt = Duration.zero;
   String? _presented;
+  String? _catchUpId;
+  bool _voice;
+  bool _vibration;
   bool _gps = false;
   bool _closed = false;
+
+  /// Engine events not yet known to be in the database, oldest first. A
+  /// failed write leaves them here and the next write carries them again
+  /// (every row has a fixed id, so writing one twice is harmless).
+  final List<EngineEvent> _unsaved = [];
+
+  /// How many events have left [_unsaved] since the ride opened.
+  int _stored = 0;
 
   /// How often the snapshot is written when nothing else has happened.
   static const snapshotEvery = Duration(seconds: 15);
 
   /// How often a GPS fix is kept for the route.
   static const sampleEvery = Duration(seconds: 5);
+
+  /// The longest gap a resumed ride counts as ridden. A ride picked up a
+  /// few minutes after Android killed the app was ridden through the gap;
+  /// one picked up the next morning was not, and counting it would book
+  /// hours of riding, distance and missed food that never happened.
+  static const resumeBridgesAtMost = Duration(minutes: 30);
 
   RideSetup get setup => _engine.setup;
   bool get isClosed => _closed;
@@ -157,7 +180,8 @@ final class RideSession {
       base: Duration.zero,
       climbBaseM: 0,
     );
-    await session._open(autoTick: autoTick);
+    await session._connect();
+    session._run(autoTick: autoTick);
     return session;
   }
 
@@ -175,10 +199,21 @@ final class RideSession {
     if (ride == null) return null;
     final engine = _restore(ride);
     if (engine == null) return null;
+    if (engine.view.finished) {
+      // The app died between the last snapshot of an ending ride and the
+      // end itself. There is nothing left to coach: finish the job.
+      await _closeFinished(repo, ride, engine);
+      return null;
+    }
     // The ride's clock is real time since the start, but it never runs
-    // backwards, even if the phone's clock was changed in between.
+    // backwards, even if the phone's clock was changed in between, and a
+    // long gap since the app last saw the ride is not counted as riding.
     final elapsed = now().difference(ride.startedAt);
     final resumedAt = engine.view.wall;
+    final gap = elapsed - resumedAt;
+    final base = gap <= Duration.zero || gap > resumeBridgesAtMost
+        ? resumedAt
+        : elapsed;
     final session = RideSession._(
       repo: repo,
       sensors: sensors,
@@ -188,10 +223,18 @@ final class RideSession {
       name: ride.name,
       startedAt: ride.startedAt,
       engine: engine,
-      base: elapsed > resumedAt ? elapsed : resumedAt,
+      base: base,
       climbBaseM: ride.climbM.toDouble(),
     );
-    await session._open(autoTick: autoTick);
+    await session._connect();
+    // The ride may have been ended (or replaced) while the phone was
+    // getting ready; then this session must not coach or write to it.
+    final still = await repo.activeRide();
+    if (still?.id != ride.id) {
+      await session._abandon();
+      return null;
+    }
+    session._run(autoTick: autoTick);
     return session;
   }
 
@@ -216,15 +259,23 @@ final class RideSession {
       snapshot: engine.toJson(),
       view: engine.view,
     );
+    await _closeFinished(repo, ride, engine);
+    return ride.id;
+  }
+
+  static Future<void> _closeFinished(
+    Repository repo,
+    RideRow ride,
+    RideEngine engine,
+  ) {
     final summary = engine.summary;
-    await repo.finishRide(
+    return repo.finishRide(
       rideId: ride.id,
       summary: summary,
       review: Review.of(summary),
       endedAt: ride.startedAt.add(summary.wall),
       climbM: ride.climbM,
     );
-    return ride.id;
   }
 
   static RideEngine? _restore(RideRow ride) {
@@ -244,19 +295,35 @@ final class RideSession {
     }
   }
 
-  Future<void> _open({required bool autoTick}) async {
+  /// Gets the phone ready: voice, notification answers, GPS.
+  Future<void> _connect() async {
     await output.prepare(languageCode: options.languageCode);
-    _answers = output.responses.listen(
-      (answer) => respond(answer.response, cueId: answer.cueId),
-    );
-    _gps = await sensors.start(
+    _answers = output.responses.listen(_answered);
+    // GPS counts as feeding the engine from its first fix, not from the
+    // moment the location stream opened.
+    await sensors.start(
       notificationTitle: text.l10n.rideNotificationTitle,
       notificationBody: text.l10n.rideNotificationBody,
     );
+  }
+
+  /// Undoes [_connect] for a session that will never run.
+  Future<void> _abandon() async {
+    _closed = true;
+    await _answers?.cancel();
+    await sensors.stop();
+  }
+
+  /// Starts coaching.
+  void _run({required bool autoTick}) {
     _publish();
-    // A cue that was on screen when the app died is still the cue.
-    final active = _engine.view.activeCue;
+    // A cue that was on screen when the app died is still the cue, and a
+    // card that was open is still open.
+    final view = _engine.view;
+    final active = view.activeCue;
     if (active != null) _present(active);
+    final card = view.catchUp;
+    if (card != null) _presentCatchUp(card);
     if (autoTick) {
       _stopwatch.start();
       _timer = Timer.periodic(
@@ -271,7 +338,7 @@ final class RideSession {
   void tickAt(Duration wall, Motion motion) {
     if (_closed || wall <= _wall) return;
     _wall = wall;
-    if (motion.hasFix) _gps = true;
+    _gps = motion.hasFix;
     final events = _engine.tick(
       RideTick(
         wall: wall,
@@ -328,7 +395,29 @@ final class RideSession {
     _after(_engine.completeCatchUp(kind));
   }
 
+  /// Every line of the card at once: the notification's Done.
+  void completeAllCatchUp() {
+    if (_closed) return;
+    final card = _engine.view.catchUp;
+    if (card == null) return;
+    _after([
+      for (final item in card.items) ..._engine.completeCatchUp(item.kind),
+    ]);
+  }
+
+  void _answered(CueAnswer answer) {
+    final card = _catchUpId;
+    if (card != null && answer.cueId == card) {
+      if (answer.response == CueResponse.done) completeAllCatchUp();
+      return;
+    }
+    respond(answer.response, cueId: answer.cueId);
+  }
+
   /// Ends the ride and stores its review. Returns the ride's id.
+  ///
+  /// Whatever happens to the database on the way, the GPS, its foreground
+  /// service and the notification are always let go.
   Future<String> finish({bool discard = false}) async {
     if (_closed) return rideId;
     final events = _engine.finish();
@@ -336,21 +425,38 @@ final class RideSession {
     _closed = true;
     _timer?.cancel();
     _stopwatch.stop();
-    await _answers?.cancel();
-    await _writes;
-    final summary = _engine.summary;
-    await repo.finishRide(
-      rideId: rideId,
-      summary: summary,
-      review: Review.of(summary),
-      endedAt: startedAt.add(summary.wall),
-      climbM: climbM.round(),
-      discard: discard,
-    );
-    await _io;
-    await output.clear();
-    await sensors.stop();
+    try {
+      await _answers?.cancel();
+      await _writes;
+      if (_unsaved.isNotEmpty) {
+        // The last write failed: one more try before the ride is closed.
+        _save(const []);
+        await _writes;
+      }
+      final summary = _engine.summary;
+      await repo.finishRide(
+        rideId: rideId,
+        summary: summary,
+        review: Review.of(summary),
+        endedAt: startedAt.add(summary.wall),
+        climbM: climbM.round(),
+        discard: discard,
+      );
+    } finally {
+      await _io;
+      await _quietly(output.clear);
+      await _quietly(output.clearCatchUp);
+      await _quietly(sensors.stop);
+    }
     return rideId;
+  }
+
+  static Future<void> _quietly(Future<void> Function() action) async {
+    try {
+      await action();
+    } on Object catch (error, stack) {
+      _ignore(error, stack);
+    }
   }
 
   /// Stops listening without ending the ride, for when the app shuts down.
@@ -377,10 +483,14 @@ final class RideSession {
             _presented = null;
             _io = _io.then((_) => output.clear()).catchError(_ignore);
           }
-        case IntakeLogged() ||
-            BottlesRefilled() ||
-            CatchUpOpened() ||
-            CatchUpClosed():
+        case CatchUpOpened(:final card):
+          _presentCatchUp(card);
+        case CatchUpClosed():
+          if (_catchUpId != null) {
+            _catchUpId = null;
+            _io = _io.then((_) => output.clearCatchUp()).catchError(_ignore);
+          }
+        case IntakeLogged() || BottlesRefilled():
           break;
       }
     }
@@ -394,40 +504,95 @@ final class RideSession {
     _presented = cue.id;
     final title = text.title(cue);
     final sentence = text.sentence(cue);
+    final actions = [
+      for (final answer in answersFor(cue))
+        (response: answer, label: _label(answer)),
+    ];
+    _deliver(
+      (voice, vibration) => output.present(
+        cue,
+        title: title,
+        sentence: sentence,
+        voice: voice,
+        vibration: vibration,
+        actions: actions,
+      ),
+    );
+  }
+
+  /// The card at a stop goes out on every channel a cue does, so a rider
+  /// with the screen off hears what to do while they have hands free.
+  void _presentCatchUp(CatchUpCard card) {
+    final id = 'catch-up-${_wall.inMilliseconds}';
+    _catchUpId = id;
     final l10n = text.l10n;
+    final sentence = text.catchUpSentence(card);
+    _deliver(
+      (voice, vibration) => output.presentCatchUp(
+        card,
+        id: id,
+        title: l10n.catchUpTitle,
+        sentence: sentence,
+        voice: voice,
+        vibration: vibration,
+        done: (response: CueResponse.done, label: l10n.catchUpAllDone),
+      ),
+    );
+  }
+
+  String _label(CueResponse answer) => switch (answer) {
+    CueResponse.done => text.l10n.actionDone,
+    CueResponse.later => text.l10n.actionLater,
+    CueResponse.skip => text.l10n.actionSkip,
+  };
+
+  /// Queues one delivery, with Voice and Vibration as Settings has them
+  /// now: the rider may have changed them since the ride started.
+  void _deliver(Future<void> Function(bool voice, bool vibration) send) {
     _io = _io
-        .then(
-          (_) => output.present(
-            cue,
-            title: title,
-            sentence: sentence,
-            voice: options.voice,
-            vibration: options.vibration,
-            actionLabels: [l10n.actionDone, l10n.actionLater, l10n.actionSkip],
-          ),
-        )
+        .then((_) async {
+          await _readChannels();
+          await send(_voice, _vibration);
+        })
         .catchError(_ignore);
+  }
+
+  Future<void> _readChannels() async {
+    try {
+      _voice = await repo.setting(Repository.settingVoice) != 'off';
+      _vibration = await repo.setting(Repository.settingVibration) != 'off';
+    } on Object catch (error, stack) {
+      // Keep what we had: a cue in the old way beats no cue.
+      _ignore(error, stack);
+    }
   }
 
   void _publish() => state.value = RideUi(view: _engine.view, gps: _gps);
 
   void _save(List<EngineEvent> events) {
     _savedAt = _wall;
-    // Captured now, written in order: the snapshot must match these events.
+    // Captured now, written in order: the snapshot must match these events,
+    // plus any from earlier writes that failed.
+    _unsaved.addAll(events);
+    final upTo = _stored + _unsaved.length;
     final snapshot = _engine.toJson();
     final view = _engine.view;
     final climb = climbM.round();
-    _queue(
-      () => repo.recordRideStep(
+    _queue(() async {
+      final count = upTo - _stored;
+      final batch = _unsaved.sublist(0, count);
+      await repo.recordRideStep(
         rideId: rideId,
         startedAt: startedAt,
-        events: events,
+        events: batch,
         wording: text.sentence,
         snapshot: snapshot,
         view: view,
         climbM: climb,
-      ),
-    );
+      );
+      _unsaved.removeRange(0, count);
+      _stored += count;
+    });
   }
 
   void _queue(Future<void> Function() write) {
@@ -435,7 +600,8 @@ final class RideSession {
   }
 
   /// A failed write or a silent speaker must never stop the ride. The next
-  /// snapshot carries the same state again.
+  /// write carries the same state again, and the events that did not make
+  /// it (see [_unsaved]).
   static void _ignore(Object error, StackTrace stack) {
     assert(() {
       debugPrint('FuelCue ride: $error');

@@ -571,6 +571,14 @@ final class Repository {
     required RideView view,
     int? climbM,
   }) => db.transaction(() async {
+    // A ride that has been finished or discarded is history: a late write
+    // from a session that should not be running must not reopen it.
+    final status = await (db.selectOnly(db.rides)
+          ..addColumns([db.rides.status])
+          ..where(db.rides.id.equals(rideId)))
+        .map((row) => row.read(db.rides.status))
+        .getSingleOrNull();
+    if (status != 'active') return;
     final now = _now();
     for (final event in events) {
       switch (event) {

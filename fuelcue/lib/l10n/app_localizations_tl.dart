@@ -644,6 +644,14 @@ class L10nTl extends L10n {
   String get catchUpCoolDown => 'Magpalamig sa lilim';
 
   @override
+  String catchUpSpoken(String items) {
+    return 'Habang nakahinto ka: $items';
+  }
+
+  @override
+  String get catchUpAllDone => 'Tapos na lahat';
+
+  @override
   String get cueTitleDrink => 'Inom';
 
   @override

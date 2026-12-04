@@ -418,6 +418,16 @@
   },
   "catchUpElectrolytes": "Add electrolytes to your bottle",
   "catchUpCoolDown": "Cool down in the shade",
+  "catchUpSpoken": "While you are stopped: {items}",
+  "@catchUpSpoken": {
+    "description": "Spoken and shown in the notification when the stop card opens. items is the card's lines, each ending with a full stop.",
+    "placeholders": {
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "catchUpAllDone": "All done",
   "cueTitleDrink": "Drink",
   "cueTitleEat": "Eat",
   "cueTitleDrinkEat": "Drink and eat",

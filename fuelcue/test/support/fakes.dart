@@ -87,12 +87,42 @@ final class FakeSensors implements RideSensors {
 }
 
 final class Presented {
-  Presented(this.cue, this.title, this.sentence, this.voice, this.vibration);
+  Presented(
+    this.cue,
+    this.title,
+    this.sentence,
+    this.voice,
+    this.vibration,
+    this.actions,
+  );
   final Cue cue;
   final String title;
   final String sentence;
   final bool voice;
   final bool vibration;
+  final List<CueAction> actions;
+
+  /// The notification's buttons, by the answer each one gives.
+  List<CueResponse> get answers => [for (final a in actions) a.response];
+}
+
+final class PresentedCatchUp {
+  PresentedCatchUp(
+    this.card,
+    this.id,
+    this.title,
+    this.sentence,
+    this.voice,
+    this.vibration,
+    this.done,
+  );
+  final CatchUpCard card;
+  final String id;
+  final String title;
+  final String sentence;
+  final bool voice;
+  final bool vibration;
+  final CueAction done;
 }
 
 final class FakeOutput implements CueOutput {
@@ -102,6 +132,8 @@ final class FakeOutput implements CueOutput {
   final bool broken;
 
   final List<Presented> presented = [];
+  final List<PresentedCatchUp> catchUps = [];
+  int catchUpsCleared = 0;
   final StreamController<CueAnswer> answers = StreamController.broadcast();
   int cleared = 0;
   String? language;
@@ -118,10 +150,32 @@ final class FakeOutput implements CueOutput {
     required String sentence,
     required bool voice,
     required bool vibration,
-    required List<String> actionLabels,
+    required List<CueAction> actions,
   }) async {
     if (broken) throw StateError('no speech engine');
-    presented.add(Presented(cue, title, sentence, voice, vibration));
+    presented.add(Presented(cue, title, sentence, voice, vibration, actions));
+  }
+
+  @override
+  Future<void> presentCatchUp(
+    CatchUpCard card, {
+    required String id,
+    required String title,
+    required String sentence,
+    required bool voice,
+    required bool vibration,
+    required CueAction done,
+  }) async {
+    if (broken) throw StateError('no speech engine');
+    catchUps.add(
+      PresentedCatchUp(card, id, title, sentence, voice, vibration, done),
+    );
+  }
+
+  @override
+  Future<void> clearCatchUp() async {
+    if (broken) throw StateError('no speech engine');
+    catchUpsCleared++;
   }
 
   @override

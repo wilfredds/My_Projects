@@ -260,6 +260,54 @@ void main() {
       expect(sim.cues.length, before);
     });
 
+    test('a notice the card does not carry is not held behind it', () {
+      final sim = Sim(
+        setupFor(
+          duration: const Duration(hours: 3),
+          confirmation: CueConfirmation.tapRequired,
+        ),
+      );
+      // Two missed meals by 45:00; the flag waits out the nag floor.
+      sim.ride(const Duration(minutes: 46), answer: (_) => null);
+      expect(sim.transcript.where((l) => l.contains('missed_meals')), isEmpty);
+
+      // A long stop. The card asks for food and water, but it does not
+      // say "you have missed two meals", so that is still said, at a stop.
+      sim.ride(const Duration(minutes: 10), kmh: 0, answer: (_) => null);
+      final card = sim.events.whereType<CatchUpOpened>().single.card;
+      expect(
+        card.items.map((i) => i.kind),
+        containsAll([CatchUpKind.drink, CatchUpKind.eat]),
+      );
+      final flag = sim.cues.singleWhere((c) => c.kind == CueKind.missedMeals);
+      expect(flag.wall, const Duration(minutes: 50));
+      expect(sim.engine.view.catchUp, isNotNull, reason: 'still stopped');
+      // Nothing the card already asks for is said on top of it.
+      expect(sim.cues.where((c) => c.wall > const Duration(minutes: 46)), [
+        flag,
+      ]);
+    });
+
+    test('a drink held behind the card is not asked again once done', () {
+      final sim = Sim(setupFor(duration: const Duration(hours: 2)));
+      sim.ride(const Duration(minutes: 44));
+      expect(sim.transcript.last, startsWith('030:00 drink_and_eat'));
+      // The 45:00 sip check falls on a descent and is held...
+      sim.ride(const Duration(minutes: 2), kmh: 35, grade: -0.08);
+      expect(sim.cues.length, 2);
+      // ...then the rider stops at the bottom. The card carries the drink.
+      sim.ride(const Duration(minutes: 2), kmh: 0);
+      final card = sim.engine.view.catchUp!;
+      expect(card.items.map((i) => i.kind), [CatchUpKind.drink]);
+      expect(sim.cues.length, 2, reason: 'the card says it; no cue on top');
+
+      sim.apply(sim.engine.completeCatchUp(CatchUpKind.drink));
+      sim.ride(const Duration(minutes: 10));
+      // Rolling away does not bring the same drink back as a cue.
+      expect(sim.cues.length, 2);
+      expect(sim.engine.view.fluidLoggedMl, sim.engine.view.fluidPlannedMl);
+    });
+
     test('in the heat it says cool down, and a real stop resets shade', () {
       final sim = Sim(
         setupFor(duration: const Duration(hours: 4), heat: hot36),

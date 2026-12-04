@@ -641,6 +641,14 @@ class L10nEn extends L10n {
   String get catchUpCoolDown => 'Cool down in the shade';
 
   @override
+  String catchUpSpoken(String items) {
+    return 'While you are stopped: $items';
+  }
+
+  @override
+  String get catchUpAllDone => 'All done';
+
+  @override
   String get cueTitleDrink => 'Drink';
 
   @override

@@ -893,9 +893,18 @@ final class RideEngine {
 
     final urgent =
         _due.contains(_Part.coolDown) || _due.contains(_Part.heatWarning);
+    var held = const <_Part>{};
     if (!urgent) {
-      // At a stop the catch-up card is doing the talking.
-      if (_catchUp != null) return;
+      // At a stop the catch-up card is doing the talking, but only for what
+      // it actually says. Anything the card does not carry is still said.
+      final card = _catchUp;
+      if (card != null) {
+        held = {
+          for (final part in _due)
+            if (_cardCarries(card, part)) part,
+        };
+        if (held.length == _due.length) return;
+      }
       // [BLUEPRINT] Hold cues on descents.
       if (_descending) return;
       // [BLUEPRINT] No more than one cue every 5 minutes.
@@ -903,7 +912,9 @@ final class RideEngine {
       if (last != null && _wall - last < FuelConstants.nagFloor) return;
     }
 
+    _due.removeAll(held);
     final cue = _build();
+    _due.addAll(held);
     if (cue == null) return;
 
     // [BLUEPRINT] One cue at a time: whatever was showing is closed first.
@@ -1454,6 +1465,24 @@ final class RideEngine {
     if (items.isEmpty) return;
     _catchUp = items;
     events.add(CatchUpOpened(CatchUpCard(List.unmodifiable(items))));
+  }
+
+  /// Whether the open card already tells the rider what [part] would say,
+  /// so the cue can wait until the stop is over. A shade stop is the stop
+  /// the rider is already making.
+  static bool _cardCarries(List<CatchUpItem> card, _Part part) {
+    bool has(CatchUpKind kind) => card.any((i) => i.kind == kind);
+    return switch (part) {
+      _Part.drink => has(CatchUpKind.drink),
+      _Part.eat => has(CatchUpKind.eat),
+      _Part.refill => has(CatchUpKind.refill),
+      _Part.shade => true,
+      _Part.coolDown ||
+      _Part.heatWarning ||
+      _Part.missedMeals ||
+      _Part.plainWater ||
+      _Part.watchdog => false,
+    };
   }
 
   void _removeCatchUp(CatchUpKind kind, List<EngineEvent> events) {

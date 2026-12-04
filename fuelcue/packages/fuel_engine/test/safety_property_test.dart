@@ -222,7 +222,16 @@ Outcome runRide(int seed, {int restoreEvery = 0}) {
       if (!cue.urgent) {
         expect(viaTick, isTrue, reason: '$why: only a tick issues $line');
         expect(view.descentHold, isFalse, reason: '$why: held on descents');
-        expect(view.catchUp, isNull, reason: '$why: the card has the floor');
+        // The card has the floor for what it says: no cue repeats it.
+        final card = view.catchUp?.items.map((i) => i.kind).toSet() ?? {};
+        expect(
+          cue.kind.hasDrink && card.contains(CatchUpKind.drink) ||
+              cue.kind.hasEat && card.contains(CatchUpKind.eat) ||
+              cue.kind == CueKind.refill && card.contains(CatchUpKind.refill) ||
+              cue.kind == CueKind.shadeStop && card.isNotEmpty,
+          isFalse,
+          reason: '$why: $line repeats the card ${card.toList()}',
+        );
         final before = previous;
         if (before != null) {
           expect(

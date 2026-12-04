@@ -17,7 +17,7 @@ automated tests, but **no part of it has run on a real phone yet**. See
 
 | Area | State |
 |---|---|
-| Coaching engine (`packages/fuel_engine`) | Done — 129 tests |
+| Coaching engine (`packages/fuel_engine`) | Done — 131 tests |
 | Local encrypted database, repository | Done |
 | Onboarding, profile, sweat test, weight log | Done |
 | Baon (food) library, 23 built-in Filipino ride foods | Done — values approximate |
@@ -124,18 +124,22 @@ CI fails if the generated files are stale.
 Verified by automated tests, here and in CI:
 
 - The engine: targets, the fuel tank, heat bands, caps, cue scheduling,
-  snooze/skip/return, catch-up, save and restore (129 tests).
+  snooze/skip/return, catch-up, save and restore (131 tests).
 - The app against a real in-memory database with fake hardware: onboarding,
   plan → brief → ride → cue → review → history, resume, settings, export,
   delete, Baon, sweat test, GPX import, forecast privacy, sync logic, cue
   wording, English/Tagalog parity, and a small-phone, large-text layout
-  sweep in both languages (183 tests).
+  sweep in both languages, the GPS fix filter (missing speed, altitude or
+  accuracy, gaps, a phone clock that is off), one live session per ride,
+  resuming after a long gap, the catch-up card on voice, vibration and the
+  notification, and Settings changes mid-ride (209 tests).
 - The Postgres schema and its row-level security (481 assertions).
 
 Not verified — needs a person with a phone, or a real project:
 
 - GPS as a foreground service with the screen off, voice (text-to-speech),
-  vibration, and the notification's Done / Later / Skip buttons.
+  vibration, the notification's Done / Later / Skip buttons, and the
+  catch-up card's own notification with its "All done" button.
 - Battery use over a long ride, and behaviour on phones that kill background
   apps aggressively.
 - Sign-in and sync against a live Supabase project.
@@ -147,6 +151,10 @@ Not verified — needs a person with a phone, or a real project:
 These were chosen conservatively so the build could proceed; each is one
 constant or one setting to change.
 
+- **Resuming after a long gap.** A ride resumed within 30 minutes of the
+  app last seeing it counts the gap as ridden at planned pace (the app was
+  killed in a pocket); after that the gap is not counted
+  (`RideSession.resumeBridgesAtMost`).
 - **Cue confirmation.** A cue is assumed done after 3 minutes unless skipped
   (safer on the bike). "Tap to confirm" is available in Settings.
   Done on a refill cue counts as "I refilled": the bottle gauge fills up

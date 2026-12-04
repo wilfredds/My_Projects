@@ -185,57 +185,77 @@ class RideTile extends StatelessWidget {
   }
 }
 
-class _ActiveRideCard extends ConsumerWidget {
+class _ActiveRideCard extends ConsumerStatefulWidget {
   const _ActiveRideCard({required this.ride});
 
   final RideRow ride;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_ActiveRideCard> createState() => _ActiveRideCardState();
+}
+
+class _ActiveRideCardState extends ConsumerState<_ActiveRideCard> {
+  /// Resume and End both take a moment; a second tap waits for the first.
+  bool _busy = false;
+
+  Future<void> _run(Future<void> Function() action) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await action();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _resume() => _run(() async {
+    final navigator = Navigator.of(context);
+    final session = await ref.read(rideSessionProvider.notifier).resume();
+    if (session == null || !mounted) return;
+    // The card stays busy while the ride screen is open.
+    await navigator.push(
+      MaterialPageRoute<void>(builder: (_) => RideScreen(session: session)),
+    );
+  });
+
+  Future<void> _end() => _run(() async {
+    final navigator = Navigator.of(context);
+    final id = await ref.read(rideSessionProvider.notifier).endAbandoned();
+    if (id == null || !mounted) return;
+    await navigator.push(
+      MaterialPageRoute<void>(
+        builder: (_) => ReviewScreen(rideId: id, fresh: true),
+      ),
+    );
+  });
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = L10n.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
     final fuel = FuelColors.of(context);
-
-    Future<void> resume() async {
-      final navigator = Navigator.of(context);
-      final session = await ref.read(rideSessionProvider.notifier).resume();
-      if (session == null) return;
-      await navigator.push(
-        MaterialPageRoute<void>(builder: (_) => RideScreen(session: session)),
-      );
-    }
-
-    Future<void> end() async {
-      final navigator = Navigator.of(context);
-      final controller = ref.read(rideSessionProvider.notifier);
-      final live = ref.read(rideSessionProvider);
-      final id = live != null && !live.isClosed
-          ? await controller.finish()
-          : await controller.endAbandoned();
-      if (id == null) return;
-      await navigator.push(
-        MaterialPageRoute<void>(
-          builder: (_) => ReviewScreen(rideId: id, fresh: true),
-        ),
-      );
-    }
 
     return SectionCard(
       title: l10n.homeResumeTitle,
       icon: Icons.play_circle_outline,
       accent: fuel.ok,
       children: [
-        Text(l10n.homeResumeBody(Fmt.dayAndTime(ride.startedAt, locale))),
+        Text(
+          l10n.homeResumeBody(Fmt.dayAndTime(widget.ride.startedAt, locale)),
+        ),
         const SizedBox(height: Gap.m),
         Row(
           children: [
             Expanded(
-              child: FilledButton(onPressed: resume, child: Text(l10n.homeResume)),
+              child: FilledButton(
+                onPressed: _busy ? null : _resume,
+                child: Text(l10n.homeResume),
+              ),
             ),
             const SizedBox(width: Gap.s),
             Expanded(
               child: OutlinedButton(
-                onPressed: end,
+                onPressed: _busy ? null : _end,
                 child: Text(l10n.homeEndRide),
               ),
             ),

@@ -138,4 +138,10 @@ final class CueText {
     CatchUpKind.electrolytes => l10n.catchUpElectrolytes,
     CatchUpKind.coolDown => l10n.catchUpCoolDown,
   };
+
+  /// The whole card as one thing to say: "While you are stopped: Refill
+  /// your bottles. Eat half a banana."
+  String catchUpSentence(CatchUpCard card) => l10n.catchUpSpoken(
+    [for (final item in card.items) '${catchUp(item)}.'].join(' '),
+  );
 }

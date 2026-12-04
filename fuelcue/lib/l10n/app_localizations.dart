@@ -1129,6 +1129,18 @@ abstract class L10n {
   /// **'Cool down in the shade'**
   String get catchUpCoolDown;
 
+  /// Spoken and shown in the notification when the stop card opens. items is the card's lines, each ending with a full stop.
+  ///
+  /// In en, this message translates to:
+  /// **'While you are stopped: {items}'**
+  String catchUpSpoken(String items);
+
+  /// No description provided for @catchUpAllDone.
+  ///
+  /// In en, this message translates to:
+  /// **'All done'**
+  String get catchUpAllDone;
+
   /// No description provided for @cueTitleDrink.
   ///
   /// In en, this message translates to:

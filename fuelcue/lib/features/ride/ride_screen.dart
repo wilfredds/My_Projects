@@ -300,7 +300,14 @@ class _RideScreenState extends ConsumerState<RideScreen> {
               padding: const EdgeInsets.fromLTRB(Gap.m, Gap.s, Gap.m, 0),
               child: Row(
                 children: [
-                  _HeatChip(view: view, label: _session.text.band(view.band)),
+                  // Flexible: with large text, the chip and the GPS status
+                  // share the line instead of pushing each other off it.
+                  Flexible(
+                    child: _HeatChip(
+                      view: view,
+                      label: _session.text.band(view.band),
+                    ),
+                  ),
                   if (status != null) ...[
                     const SizedBox(width: Gap.s),
                     Icon(
@@ -483,11 +490,13 @@ class _HeatChip extends StatelessWidget {
         children: [
           Icon(Icons.thermostat, size: 18, color: color),
           const SizedBox(width: 4),
-          Text(
-            view.heatKnown ? '${view.heatIndexC.round()}°C · $label' : label,
-            style: Theme.of(
-              context,
-            ).textTheme.labelLarge?.copyWith(color: color),
+          Flexible(
+            child: Text(
+              view.heatKnown ? '${view.heatIndexC.round()}°C · $label' : label,
+              style: Theme.of(
+                context,
+              ).textTheme.labelLarge?.copyWith(color: color),
+            ),
           ),
         ],
       ),

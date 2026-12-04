@@ -126,6 +126,12 @@ final class RideSessionController extends Notifier<RideSession?> {
   /// while it is being disposed.
   RideSession? _current;
 
+  /// Starting, resuming and ending take a while (database, voice set-up,
+  /// GPS). They run one at a time, in the order they were asked for, so a
+  /// double tap can never open two live sessions for one ride, and an End
+  /// tapped while a Resume is still getting ready ends what it opened.
+  Future<void> _queue = Future.value();
+
   @override
   RideSession? build() {
     ref.onDispose(() => _current?.detach());
@@ -137,11 +143,26 @@ final class RideSessionController extends Notifier<RideSession?> {
     state = session;
   }
 
+  RideSession? get _live {
+    final current = _current;
+    return current != null && !current.isClosed ? current : null;
+  }
+
+  Future<T> _oneAtATime<T>(Future<T> Function() action) {
+    final result = _queue.then((_) => action());
+    _queue = result.then<void>((_) {}, onError: (Object _) {});
+    return result;
+  }
+
+  /// Starts a new ride, or returns the one already running: there is only
+  /// ever one.
   Future<RideSession> start({
     required RideSetup setup,
     required String name,
     String? planId,
-  }) async {
+  }) => _oneAtATime(() async {
+    final live = _live;
+    if (live != null) return live;
     final repo = ref.read(repositoryProvider);
     final session = await RideSession.start(
       repo: repo,
@@ -155,13 +176,13 @@ final class RideSessionController extends Notifier<RideSession?> {
     );
     _set(session);
     return session;
-  }
+  });
 
   /// Picks up the ride left open by a previous run, or returns the one
   /// already running.
-  Future<RideSession?> resume() async {
-    final current = state;
-    if (current != null && !current.isClosed) return current;
+  Future<RideSession?> resume() => _oneAtATime(() async {
+    final live = _live;
+    if (live != null) return live;
     final repo = ref.read(repositoryProvider);
     final session = await RideSession.resume(
       repo: repo,
@@ -172,19 +193,32 @@ final class RideSessionController extends Notifier<RideSession?> {
     );
     _set(session);
     return session;
-  }
+  });
 
-  Future<String?> finish({bool discard = false}) async {
-    final session = state;
+  /// Ends the running ride. Returns its id, or null when there was none or
+  /// it could not be stored (it then stays open, and Resume or End on the
+  /// Home screen closes it).
+  Future<String?> finish({bool discard = false}) =>
+      _oneAtATime(() => _finish(discard: discard));
+
+  Future<String?> _finish({bool discard = false}) async {
+    final session = _live;
     if (session == null) return null;
-    final id = await session.finish(discard: discard);
-    _set(null);
-    return id;
+    try {
+      return await session.finish(discard: discard);
+    } on Object {
+      return null;
+    } finally {
+      _set(null);
+    }
   }
 
-  /// Ends a ride from a previous run without starting the sensors.
-  Future<String?> endAbandoned() =>
-      RideSession.endAbandoned(ref.read(repositoryProvider));
+  /// Ends the open ride: the one running, if a Resume got there first, or
+  /// one from a previous run, without starting the sensors.
+  Future<String?> endAbandoned() => _oneAtATime(() {
+    if (_live != null) return _finish();
+    return RideSession.endAbandoned(ref.read(repositoryProvider));
+  });
 }
 
 /// Copies the rider's data to their account and back. Null when there is

@@ -43,8 +43,24 @@ abstract interface class RideSensors {
   Future<void> stop();
 }
 
-/// An answer given outside the app's own screen, for one named cue.
+/// An answer given outside the app's own screen, for one named cue (or
+/// catch-up card).
 typedef CueAnswer = ({String cueId, CueResponse response});
+
+/// One button on a notification: the answer it gives and its label in the
+/// rider's language. The answer, not the button's position, is what comes
+/// back in [CueAnswer].
+typedef CueAction = ({CueResponse response, String label});
+
+/// The answers the rider may give to [cue], the same ones the ride screen
+/// offers: only eating and drinking cues can be put off or skipped, and a
+/// cue that has already come back once cannot be put off again.
+/// [BLUEPRINT] "Lock-screen notification actions do the same job."
+List<CueResponse> answersFor(Cue cue) => [
+  CueResponse.done,
+  if (cue.kind.isIntake && !cue.returned) CueResponse.later,
+  if (cue.kind.isIntake) CueResponse.skip,
+];
 
 /// The three channels a cue reaches the rider through.
 /// (Blueprint: voice first, then vibration, then the screen.)
@@ -52,21 +68,36 @@ abstract interface class CueOutput {
   Future<void> prepare({required String languageCode});
 
   /// Delivers [cue]. [title] and [sentence] are already in the rider's
-  /// language.
+  /// language. [actions] are the notification's buttons.
   Future<void> present(
     Cue cue, {
     required String title,
     required String sentence,
     required bool voice,
     required bool vibration,
-    required List<String> actionLabels,
+    required List<CueAction> actions,
   });
 
   /// The cue has been answered or replaced: stop talking, clear the
   /// notification.
   Future<void> clear();
 
-  /// Taps on the notification's Done, Later and Skip buttons.
+  /// Delivers the card shown at a stop, beside any cue that is showing.
+  /// [id] comes back in [CueAnswer.cueId] when [done] is tapped.
+  Future<void> presentCatchUp(
+    CatchUpCard card, {
+    required String id,
+    required String title,
+    required String sentence,
+    required bool voice,
+    required bool vibration,
+    required CueAction done,
+  });
+
+  /// The card has been done or the rider has moved off: clear it.
+  Future<void> clearCatchUp();
+
+  /// Taps on the notifications' buttons.
   Stream<CueAnswer> get responses;
 
   Future<void> dispose();
@@ -90,6 +121,23 @@ List<int> vibrationPattern(Cue cue) {
     return const [0, short, gap, short, gap, short];
   }
   if (cue.kind == CueKind.drink) return const [0, short, gap, short];
+  return const [0, 400];
+}
+
+/// The pattern for the card at a stop: the eat and drink patterns the rider
+/// already knows, or one long buzz for a refill or a cool-down.
+List<int> catchUpVibrationPattern(CatchUpCard card) {
+  bool has(CatchUpKind kind) => card.items.any((i) => i.kind == kind);
+  const short = 180;
+  const gap = 140;
+  if (has(CatchUpKind.drink) && has(CatchUpKind.eat)) {
+    return const [0, short, gap, short, 450, short, gap, short, gap, short];
+  }
+  if (has(CatchUpKind.eat)) return const [0, short, gap, short, gap, short];
+  if (has(CatchUpKind.drink)) return const [0, short, gap, short];
+  if (has(CatchUpKind.refill) || has(CatchUpKind.coolDown)) {
+    return const [0, 900];
+  }
   return const [0, 400];
 }
 
@@ -127,11 +175,25 @@ final class SilentOutput implements CueOutput {
     required String sentence,
     required bool voice,
     required bool vibration,
-    required List<String> actionLabels,
+    required List<CueAction> actions,
   }) async {}
 
   @override
   Future<void> clear() async {}
+
+  @override
+  Future<void> presentCatchUp(
+    CatchUpCard card, {
+    required String id,
+    required String title,
+    required String sentence,
+    required bool voice,
+    required bool vibration,
+    required CueAction done,
+  }) async {}
+
+  @override
+  Future<void> clearCatchUp() async {}
 
   @override
   Stream<CueAnswer> get responses => const Stream.empty();
