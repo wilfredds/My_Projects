@@ -55,6 +55,21 @@ During a ride the app needs no network. The engine's state is written to the
 local database every 15 seconds, so if Android kills the app mid-ride it
 resumes from the last snapshot.
 
+### The ride screen
+
+`lib/features/ride/ride_screen.dart` follows the blueprint's "no typing
+while moving" rule. While a cue is up, the bottom half of the screen is one
+Done button, with Later and Skip smaller above it when the cue allows them;
+each answer names the cue it was drawn for, so a tap that lands after a
+newer cue has replaced it answers nothing. I ate, I drank and Refilled come
+back once the cue is answered; Cramps or dizzy stays reachable either way
+(under the gauges while a cue is up). The fuel tank is a teaching picture,
+not a measurement, and the screen says so: a bar and rough words for a
+screen reader, never a percentage or grams. Ending a ride, from the ride
+screen or from Home's "End it", always asks first. `test/app/small_screen_test.dart`
+checks that a cue can be answered without scrolling on a 360×640 phone
+with 130% text, in both languages.
+
 ### Keeping the ride alive on Android
 
 A rider pockets the phone, so the ride has to keep coaching with the screen

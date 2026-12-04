@@ -112,6 +112,26 @@ void main() {
     },
   );
 
+  test('End on Home can throw away a ride left open', () async {
+    final id = await leftOpen();
+    expect(await controller().endAbandoned(discard: true), isNull);
+    final row = (await repo.rideDetail(id))!.ride;
+    expect(row.status, 'discarded');
+    expect(row.deletedAt, isNotNull);
+    expect(await repo.activeRide(), isNull);
+    expect(made, isEmpty, reason: 'the sensors never start');
+  });
+
+  test('End on Home can throw away the ride that is running', () async {
+    final c = controller();
+    final session = await c.start(setup: testSetup(), name: 'Running');
+    expect(await c.endAbandoned(discard: true), session.rideId);
+    expect(session.isClosed, isTrue);
+    expect(container.read(rideSessionProvider), isNull);
+    final row = (await repo.rideDetail(session.rideId))!.ride;
+    expect(row.status, 'discarded');
+  });
+
   test('a late write never reopens a finished ride', () async {
     final id = await leftOpen();
     final before = (await repo.rideDetail(id))!.ride;

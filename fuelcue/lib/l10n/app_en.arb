@@ -99,6 +99,7 @@
   "navSettings": "Settings",
   "homePlanRide": "Plan a ride",
   "homePlanRideHint": "Tell FuelCue the ride. It works out what to eat and drink, and when.",
+  "homePlanRideBusy": "Finish the ride in progress before you plan the next one.",
   "homeSavedPlans": "Saved plans",
   "homeResumeTitle": "You have a ride in progress",
   "homeResumeBody": "Started {when}.",
@@ -383,13 +384,11 @@
   "rideWaiting": "Nothing to do right now. Keep riding.",
   "rideNextEat": "Next bite",
   "rideNextDrink": "Next sips",
-  "rideEaten": "Eaten {eaten} of {plan} g",
-  "@rideEaten": {
+  "rideFuelNote": "A picture to learn from, not a measurement.",
+  "rideFuelLevel": "{level, select, empty{nearly empty} quarter{about a quarter full} half{about half full} threeQuarters{about three quarters full} other{nearly full}}",
+  "@rideFuelLevel": {
     "placeholders": {
-      "eaten": {
-        "type": "String"
-      },
-      "plan": {
+      "level": {
         "type": "String"
       }
     }

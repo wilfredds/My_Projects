@@ -184,6 +184,10 @@ class L10nTl extends L10n {
       'Sabihin sa FuelCue ang ride. Ito na ang bahala kung ano ang kakainin at iinumin, at kung kailan.';
 
   @override
+  String get homePlanRideBusy =>
+      'Tapusin muna ang ride na hindi pa tapos bago magplano ng bago.';
+
+  @override
   String get homeSavedPlans => 'Mga naka-save na plano';
 
   @override
@@ -595,8 +599,19 @@ class L10nTl extends L10n {
   String get rideNextDrink => 'Susunod na inom';
 
   @override
-  String rideEaten(String eaten, String plan) {
-    return 'Nakain: $eaten sa $plan g';
+  String get rideFuelNote =>
+      'Larawan lang ito para matuto ka, hindi eksaktong sukat.';
+
+  @override
+  String rideFuelLevel(String level) {
+    String _temp0 = intl.Intl.selectLogic(level, {
+      'empty': 'halos ubos na',
+      'quarter': 'mga one-fourth ang laman',
+      'half': 'mga kalahati ang laman',
+      'threeQuarters': 'mga three-fourths ang laman',
+      'other': 'halos puno',
+    });
+    return '$_temp0';
   }
 
   @override

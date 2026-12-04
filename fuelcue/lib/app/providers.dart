@@ -231,10 +231,16 @@ final class RideSessionController extends Notifier<RideSession?> {
   }
 
   /// Ends the open ride: the one running, if a Resume got there first, or
-  /// one from a previous run, without starting the sensors.
-  Future<String?> endAbandoned() => _oneAtATime(() {
-    if (_live != null) return _finish();
-    return RideSession.endAbandoned(ref.read(repositoryProvider));
+  /// one from a previous run, without starting the sensors. With [discard],
+  /// it is thrown away instead of kept for its review; a ride from a
+  /// previous run then returns null.
+  Future<String?> endAbandoned({bool discard = false}) => _oneAtATime(() async {
+    if (_live != null) return _finish(discard: discard);
+    final repo = ref.read(repositoryProvider);
+    if (!discard) return RideSession.endAbandoned(repo);
+    final ride = await repo.activeRide();
+    if (ride != null) await repo.discardRide(ride.id);
+    return null;
   });
 }
 

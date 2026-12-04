@@ -14,12 +14,46 @@ import '../../ui/format.dart';
 import '../../ui/widgets.dart';
 import '../review/review_screen.dart';
 
+/// What the rider chose in "End this ride?". Null means keep riding.
+enum RideEndChoice { save, discard }
+
+/// Asks before a ride ends, from the ride screen or from Home: ending is for
+/// good, and End sits next to buttons a rider reaches for.
+Future<RideEndChoice?> confirmEndRide(BuildContext context) {
+  final l10n = L10n.of(context);
+  return showDialog<RideEndChoice>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(l10n.rideEndTitle),
+      actionsOverflowButtonSpacing: Gap.s,
+      actionsOverflowAlignment: OverflowBarAlignment.center,
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(RideEndChoice.save),
+          child: Text(l10n.rideEndSave),
+        ),
+        OutlinedButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.rideKeepGoing),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(RideEndChoice.discard),
+          child: Text(l10n.rideEndDiscard),
+        ),
+      ],
+    ),
+  );
+}
+
 /// The screen a rider glances at on the road.
 ///
 /// Rules this layout follows, all from the blueprint:
 ///  * One cue at a time, in the biggest type on the screen (28 sp or more).
 ///  * Every control is at least 64 dp tall, for gloves and a moving bar.
-///  * The answer buttons sit at the bottom of the card, under the thumb.
+///  * No typing while moving: while a cue is up, the bottom half of the
+///    screen is its Done button, with Later and Skip smaller above it. The
+///    logging buttons come back once it is answered, so a stab at the
+///    bottom of the screen never logs a refill or a symptom by mistake.
 ///  * Colour always comes with an icon or a word.
 ///  * It never has to be looked at: voice and vibration carry the same cue.
 class RideScreen extends ConsumerStatefulWidget {
@@ -56,37 +90,16 @@ class _RideScreenState extends ConsumerState<RideScreen> {
   }
 
   Future<void> _confirmEnd() async {
-    final l10n = L10n.of(context);
-    final choice = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.rideEndTitle),
-        actionsOverflowButtonSpacing: Gap.s,
-        actionsOverflowAlignment: OverflowBarAlignment.center,
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.rideEndSave),
-          ),
-          OutlinedButton(
-            onPressed: () => Navigator.of(context).pop(null),
-            child: Text(l10n.rideKeepGoing),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.rideEndDiscard),
-          ),
-        ],
-      ),
-    );
+    final choice = await confirmEndRide(context);
     if (choice == null || !mounted) return;
+    final discard = choice == RideEndChoice.discard;
     final navigator = Navigator.of(context);
     setState(() => _ending = true);
     final id = await ref
         .read(rideSessionProvider.notifier)
-        .finish(discard: choice);
+        .finish(discard: discard);
     if (!mounted) return;
-    if (choice || id == null) {
+    if (discard || id == null) {
       navigator.pop();
     } else {
       await navigator.pushReplacement(
@@ -337,101 +350,95 @@ class _RideScreenState extends ConsumerState<RideScreen> {
               ),
             ),
             Expanded(
-              child: ListView(
-                padding: const EdgeInsets.all(Gap.m),
-                children: [
-                  if (cue != null)
-                    _CueCard(cue: cue, session: _session)
-                  else if (catchUp == null)
-                    _Idle(text: l10n.rideWaiting),
-                  if (catchUp != null) ...[
-                    if (cue != null) const SizedBox(height: Gap.m),
-                    _CatchUpCard(card: catchUp, session: _session),
-                  ],
-                  const SizedBox(height: Gap.m),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  final list = ListView(
+                    padding: const EdgeInsets.all(Gap.m),
                     children: [
-                      Expanded(
-                        child: Gauge(
-                          label: l10n.rideFuel,
-                          icon: Icons.bolt,
-                          fraction: view.tankFraction,
-                          color: fuel.eat,
-                          caption: view.carb.eats
-                              ? l10n.rideEaten(
-                                  view.carbsLoggedG.round().toString(),
-                                  view.carbsPlannedG.round().toString(),
-                                )
-                              : null,
-                        ),
-                      ),
-                      const SizedBox(width: Gap.m),
-                      Expanded(
-                        child: Gauge(
-                          label: l10n.rideWater,
-                          icon: Icons.water_drop,
-                          fraction: view.bottleFraction,
-                          color: fuel.drink,
-                          caption: l10n.rideDrunk(
-                            view.fluidLoggedMl.round().toString(),
-                            view.fluidPlannedMl.round().toString(),
+                      if (cue != null)
+                        _CueCard(cue: cue, session: _session)
+                      else if (catchUp == null)
+                        _Idle(text: l10n.rideWaiting),
+                      if (catchUp != null) ...[
+                        if (cue != null) const SizedBox(height: Gap.m),
+                        _CatchUpCard(card: catchUp, session: _session),
+                      ],
+                      const SizedBox(height: Gap.m),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            // A teaching picture, not a measurement
+                            // (blueprint, "The fuel tank"): a bar and rough
+                            // words, never a percentage or grams.
+                            child: Gauge(
+                              label: l10n.rideFuel,
+                              icon: Icons.bolt,
+                              fraction: view.tankFraction,
+                              color: fuel.eat,
+                              levelWords: l10n.rideFuelLevel(
+                                _roughLevel(view.tankFraction),
+                              ),
+                              caption: l10n.rideFuelNote,
+                            ),
                           ),
-                        ),
+                          const SizedBox(width: Gap.m),
+                          Expanded(
+                            child: Gauge(
+                              label: l10n.rideWater,
+                              icon: Icons.water_drop,
+                              fraction: view.bottleFraction,
+                              color: fuel.drink,
+                              caption: l10n.rideDrunk(
+                                view.fluidLoggedMl.round().toString(),
+                                view.fluidPlannedMl.round().toString(),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
+                      // While a cue holds the bottom of the screen, the
+                      // symptom button stays reachable here, away from Done.
+                      if (cue != null) ...[
+                        const SizedBox(height: Gap.l),
+                        _symptomButton(l10n, fuel),
+                      ],
                     ],
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(Gap.m, 0, Gap.m, Gap.m),
-              child: Column(
-                children: [
-                  Row(
+                  );
+                  if (cue == null) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(child: list),
+                        _loggingButtons(l10n, fuel),
+                      ],
+                    );
+                  }
+                  // The bottom half is the answer. Only when half is too
+                  // short for Done under Later and Skip (a phone on its
+                  // side) does the answer take more, or fold into one row.
+                  final full = _CueAnswers.fullHeight(cue);
+                  final half = box.maxHeight / 2;
+                  final height = half >= full
+                      ? half
+                      : box.maxHeight - full >= _CueAnswers.minCueRoom
+                      ? full
+                      : half;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Expanded(
-                        child: _RideButton(
-                          icon: Icons.lunch_dining,
-                          label: l10n.rideIAte,
-                          onPressed: _logFood,
-                        ),
-                      ),
-                      const SizedBox(width: Gap.s),
-                      Expanded(
-                        child: _RideButton(
-                          icon: Icons.water_drop,
-                          label: l10n.rideIDrank,
-                          onPressed: _logDrink,
-                        ),
-                      ),
-                      const SizedBox(width: Gap.s),
-                      Expanded(
-                        child: _RideButton(
-                          icon: Icons.local_drink,
-                          label: l10n.rideRefilled,
-                          onPressed: _session.setup.bottleCapacityMl > 0
-                              ? _session.refill
-                              : null,
+                      Expanded(child: list),
+                      SizedBox(
+                        height: height,
+                        child: _CueAnswers(
+                          cue: cue,
+                          session: _session,
+                          compact: height < full,
                         ),
                       ),
                     ],
-                  ),
-                  const SizedBox(height: Gap.s),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(Touch.ride),
-                        foregroundColor: fuel.heat,
-                        side: BorderSide(color: fuel.heat, width: 2),
-                      ),
-                      onPressed: _session.reportSymptom,
-                      icon: const Icon(Icons.sick_outlined),
-                      label: Text(l10n.rideSymptom),
-                    ),
-                  ),
-                ],
+                  );
+                },
               ),
             ),
           ],
@@ -439,6 +446,72 @@ class _RideScreenState extends ConsumerState<RideScreen> {
       ),
     );
   }
+
+  /// The fuel tank's level in rough words, for a screen reader.
+  static String _roughLevel(double fraction) {
+    final quarters = (fraction.clamp(0.0, 1.0) * 4).round();
+    return const [
+      'empty',
+      'quarter',
+      'half',
+      'threeQuarters',
+      'full',
+    ][quarters];
+  }
+
+  Widget _symptomButton(L10n l10n, FuelColors fuel) => SizedBox(
+    width: double.infinity,
+    child: OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(Touch.ride),
+        foregroundColor: fuel.heat,
+        side: BorderSide(color: fuel.heat, width: 2),
+      ),
+      onPressed: _session.reportSymptom,
+      icon: const Icon(Icons.sick_outlined),
+      label: Text(l10n.rideSymptom),
+    ),
+  );
+
+  /// What a rider logs or reports when no cue is waiting for an answer.
+  Widget _loggingButtons(L10n l10n, FuelColors fuel) => Padding(
+    padding: const EdgeInsets.fromLTRB(Gap.m, 0, Gap.m, Gap.m),
+    child: Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: _RideButton(
+                icon: Icons.lunch_dining,
+                label: l10n.rideIAte,
+                onPressed: _logFood,
+              ),
+            ),
+            const SizedBox(width: Gap.s),
+            Expanded(
+              child: _RideButton(
+                icon: Icons.water_drop,
+                label: l10n.rideIDrank,
+                onPressed: _logDrink,
+              ),
+            ),
+            const SizedBox(width: Gap.s),
+            Expanded(
+              child: _RideButton(
+                icon: Icons.local_drink,
+                label: l10n.rideRefilled,
+                onPressed: _session.setup.bottleCapacityMl > 0
+                    ? _session.refill
+                    : null,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: Gap.s),
+        _symptomButton(l10n, fuel),
+      ],
+    ),
+  );
 }
 
 class _Readout extends StatelessWidget {
@@ -503,9 +576,8 @@ class _HeatChip extends StatelessWidget {
           Flexible(
             child: Text(
               view.heatKnown ? '${view.heatIndexC.round()}°C · $label' : label,
-              style: Theme.of(
-                context,
-              ).textTheme.labelLarge?.copyWith(color: color),
+              style: Theme.of(context).textTheme.labelLarge
+                  ?.copyWith(color: color),
             ),
           ),
         ],
@@ -525,7 +597,10 @@ class _Idle extends StatelessWidget {
     final fuel = FuelColors.of(context);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: Gap.m, vertical: Gap.xl),
+        padding: const EdgeInsets.symmetric(
+          horizontal: Gap.m,
+          vertical: Gap.xl,
+        ),
         child: Column(
           children: [
             Icon(Icons.check_circle_outline, size: 56, color: fuel.ok),
@@ -542,7 +617,27 @@ class _Idle extends StatelessWidget {
   }
 }
 
-/// The one thing to do right now.
+/// A cue's colour and icon. The colour is never alone: the icon and the
+/// title say the same.
+(Color, Color, IconData) _cueLook(BuildContext context, Cue cue) {
+  final fuel = FuelColors.of(context);
+  final scheme = Theme.of(context).colorScheme;
+  return switch (cue.kind) {
+    CueKind.drink => (fuel.drink, fuel.onDrink, Icons.water_drop),
+    CueKind.eat ||
+    CueKind.drinkAndEat ||
+    CueKind.missedMeals => (fuel.eat, fuel.onEat, Icons.lunch_dining),
+    CueKind.heatWarning ||
+    CueKind.coolDown ||
+    CueKind.shadeStop => (fuel.heat, fuel.onHeat, Icons.thermostat),
+    CueKind.refill => (fuel.drink, fuel.onDrink, Icons.local_drink),
+    CueKind.plainWater ||
+    CueKind.watchdog => (scheme.primary, scheme.onPrimary, Icons.info),
+  };
+}
+
+/// The one thing to do right now. Its answers sit in [_CueAnswers], at the
+/// bottom of the screen.
 class _CueCard extends StatelessWidget {
   const _CueCard({required this.cue, required this.session});
 
@@ -551,34 +646,7 @@ class _CueCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = L10n.of(context);
-    final fuel = FuelColors.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final (Color back, Color front, IconData icon) = switch (cue.kind) {
-      CueKind.drink => (fuel.drink, fuel.onDrink, Icons.water_drop),
-      CueKind.eat ||
-      CueKind.drinkAndEat ||
-      CueKind.missedMeals => (fuel.eat, fuel.onEat, Icons.lunch_dining),
-      CueKind.heatWarning ||
-      CueKind.coolDown ||
-      CueKind.shadeStop => (fuel.heat, fuel.onHeat, Icons.thermostat),
-      CueKind.refill => (fuel.drink, fuel.onDrink, Icons.local_drink),
-      CueKind.plainWater ||
-      CueKind.watchdog => (scheme.primary, scheme.onPrimary, Icons.info),
-    };
-    final answer = FilledButton.styleFrom(
-      backgroundColor: front,
-      foregroundColor: back,
-      minimumSize: const Size.fromHeight(72),
-      textStyle: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
-    );
-    final other = OutlinedButton.styleFrom(
-      foregroundColor: front,
-      side: BorderSide(color: front, width: 2),
-      minimumSize: const Size.fromHeight(Touch.ride),
-      textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-    );
-
+    final (back, front, icon) = _cueLook(context, cue);
     return Semantics(
       liveRegion: true,
       container: true,
@@ -616,41 +684,112 @@ class _CueCard extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: Gap.m),
-              FilledButton.icon(
-                style: answer,
-                onPressed: () => session.respond(CueResponse.done),
-                icon: const Icon(Icons.check, size: 30),
-                label: Text(l10n.actionDone),
-              ),
-              if (cue.kind.isIntake) ...[
-                const SizedBox(height: Gap.s),
-                Row(
-                  children: [
-                    if (!cue.returned) ...[
-                      Expanded(
-                        child: OutlinedButton(
-                          style: other,
-                          onPressed: () => session.respond(CueResponse.later),
-                          child: Text(l10n.actionLater),
-                        ),
-                      ),
-                      const SizedBox(width: Gap.s),
-                    ],
-                    Expanded(
-                      child: OutlinedButton(
-                        style: other,
-                        onPressed: () => session.respond(CueResponse.skip),
-                        child: Text(l10n.actionSkip),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The answers to the cue on screen: one big Done filling the bottom half
+/// (blueprint: "The bottom half of the screen is one Done button"), with
+/// Later and Skip smaller above it when the cue allows them.
+///
+/// Every answer names the cue it was drawn for. If a newer cue has taken
+/// its place by the time the tap lands, the tap answers nothing, the same
+/// guard a stale notification button gets.
+class _CueAnswers extends StatelessWidget {
+  const _CueAnswers({
+    required this.cue,
+    required this.session,
+    required this.compact,
+  });
+
+  final Cue cue;
+  final RideSession session;
+
+  /// Too little height for Done under Later and Skip: one row instead.
+  final bool compact;
+
+  static const _doneMin = Touch.ride * 1.5;
+
+  /// The cue text keeps at least this much room above a [compact] answer.
+  static const minCueRoom = 120.0;
+
+  /// The height Done needs under Later and Skip, padding included.
+  static double fullHeight(Cue cue) =>
+      (cue.kind.isIntake ? Touch.ride + Gap.s : 0) + _doneMin + Gap.m;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    final (back, front, _) = _cueLook(context, cue);
+    final done = FilledButton.icon(
+      style: FilledButton.styleFrom(
+        backgroundColor: back,
+        foregroundColor: front,
+        minimumSize: const Size.fromHeight(Touch.ride),
+        textStyle: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      ),
+      onPressed: () => session.respond(CueResponse.done, cueId: cue.id),
+      icon: const Icon(Icons.check, size: 40),
+      label: Text(l10n.actionDone),
+    );
+    final other = OutlinedButton.styleFrom(
+      minimumSize: const Size.fromHeight(Touch.ride),
+      side: BorderSide(
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+        width: 2,
+      ),
+      textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+    );
+    final smaller = [
+      if (cue.kind.isIntake && !cue.returned)
+        OutlinedButton(
+          style: other,
+          onPressed: () => session.respond(CueResponse.later, cueId: cue.id),
+          child: Text(l10n.actionLater),
+        ),
+      if (cue.kind.isIntake)
+        OutlinedButton(
+          style: other,
+          onPressed: () => session.respond(CueResponse.skip, cueId: cue.id),
+          child: Text(l10n.actionSkip),
+        ),
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Gap.m, 0, Gap.m, Gap.m),
+      child: compact
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final button in smaller) ...[
+                  Expanded(child: button),
+                  const SizedBox(width: Gap.s),
+                ],
+                Expanded(flex: 2, child: done),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (smaller.isNotEmpty) ...[
+                  Row(
+                    children: [
+                      for (final (i, button) in smaller.indexed) ...[
+                        if (i > 0) const SizedBox(width: Gap.s),
+                        Expanded(child: button),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: Gap.s),
+                ],
+                Expanded(child: done),
+              ],
+            ),
     );
   }
 }

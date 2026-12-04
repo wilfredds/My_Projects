@@ -403,6 +403,12 @@ abstract class L10n {
   /// **'Tell FuelCue the ride. It works out what to eat and drink, and when.'**
   String get homePlanRideHint;
 
+  /// No description provided for @homePlanRideBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish the ride in progress before you plan the next one.'**
+  String get homePlanRideBusy;
+
   /// No description provided for @homeSavedPlans.
   ///
   /// In en, this message translates to:
@@ -1039,11 +1045,17 @@ abstract class L10n {
   /// **'Next sips'**
   String get rideNextDrink;
 
-  /// No description provided for @rideEaten.
+  /// No description provided for @rideFuelNote.
   ///
   /// In en, this message translates to:
-  /// **'Eaten {eaten} of {plan} g'**
-  String rideEaten(String eaten, String plan);
+  /// **'A picture to learn from, not a measurement.'**
+  String get rideFuelNote;
+
+  /// No description provided for @rideFuelLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'{level, select, empty{nearly empty} quarter{about a quarter full} half{about half full} threeQuarters{about three quarters full} other{nearly full}}'**
+  String rideFuelLevel(String level);
 
   /// No description provided for @rideDrunk.
   ///

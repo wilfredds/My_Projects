@@ -184,6 +184,10 @@ class L10nEn extends L10n {
       'Tell FuelCue the ride. It works out what to eat and drink, and when.';
 
   @override
+  String get homePlanRideBusy =>
+      'Finish the ride in progress before you plan the next one.';
+
+  @override
   String get homeSavedPlans => 'Saved plans';
 
   @override
@@ -594,8 +598,18 @@ class L10nEn extends L10n {
   String get rideNextDrink => 'Next sips';
 
   @override
-  String rideEaten(String eaten, String plan) {
-    return 'Eaten $eaten of $plan g';
+  String get rideFuelNote => 'A picture to learn from, not a measurement.';
+
+  @override
+  String rideFuelLevel(String level) {
+    String _temp0 = intl.Intl.selectLogic(level, {
+      'empty': 'nearly empty',
+      'quarter': 'about a quarter full',
+      'half': 'about half full',
+      'threeQuarters': 'about three quarters full',
+      'other': 'nearly full',
+    });
+    return '$_temp0';
   }
 
   @override

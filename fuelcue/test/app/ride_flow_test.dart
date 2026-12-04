@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fuel_engine/fuel_engine.dart';
 import 'package:fuelcue/app/providers.dart';
@@ -6,6 +8,7 @@ import 'package:fuelcue/features/home/home_screen.dart';
 import 'package:fuelcue/features/planner/brief_screen.dart';
 import 'package:fuelcue/features/review/review_screen.dart';
 import 'package:fuelcue/features/ride/ride_screen.dart';
+import 'package:fuelcue/ui/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/app_harness.dart';
@@ -25,6 +28,22 @@ Future<void> planRide(WidgetTester tester, {String? heatIndex}) async {
     );
   }
   await tester.tapOn(find.widgetWithText(FilledButton, 'See my plan'));
+}
+
+/// Back from the ride screen to Home, with the ride still running.
+Future<void> leaveRideScreen(WidgetTester tester) async {
+  await tester.pageBack();
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 100)),
+  );
+  await tester.pumpAndSettle();
+  expect(find.byType(HomeScreen), findsOneWidget);
+}
+
+/// The WCAG contrast ratio of two opaque colours.
+double contrast(Color a, Color b) {
+  final (x, y) = (a.computeLuminance(), b.computeLuminance());
+  return (max(x, y) + 0.05) / (min(x, y) + 0.05);
 }
 
 void main() {
@@ -51,7 +70,12 @@ void main() {
 
     // Twenty-one minutes in, the first cue is on screen, spoken and stored.
     await rideFor(tester, h, const Duration(minutes: 21));
-    final cue = h.container.read(rideSessionProvider)!.state.value.view.activeCue!;
+    final cue = h.container
+        .read(rideSessionProvider)!
+        .state
+        .value
+        .view
+        .activeCue!;
     final spoken = h.output.presented.last.sentence;
     expect(find.text(spoken), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'Done'), findsOneWidget);
@@ -79,15 +103,10 @@ void main() {
     expect(find.text('Now eat a proper meal'), findsOneWidget);
     expect(h.sensors.stopped, isTrue);
 
-    final detail = (await tester.runAsync(
-      () => h.repo.rideDetail(active.id),
-    ))!;
+    final detail = (await tester.runAsync(() => h.repo.rideDetail(active.id)))!;
     expect(detail.ride.status, 'finished');
     expect(detail.ride.movingSeconds, 61 * 60);
-    expect(
-      detail.cues.firstWhere((c) => c.engineId == cue.id).status,
-      'done',
-    );
+    expect(detail.cues.firstWhere((c) => c.engineId == cue.id).status, 'done');
 
     // The answers to the two questions are stored.
     await tester.tapOn(find.text('No').first);
@@ -125,57 +144,202 @@ void main() {
     await tester.tapOn(find.widgetWithText(FilledButton, 'Start ride'));
     await rideFor(tester, h, const Duration(minutes: 41));
 
-    final cue = h.container.read(rideSessionProvider)!.state.value.view.activeCue!;
+    final cue = h.container
+        .read(rideSessionProvider)!
+        .state
+        .value
+        .view
+        .activeCue!;
     final sentence = h.container.read(rideSessionProvider)!.text.sentence(cue);
     final words = tester.widget<Text>(find.text(sentence));
     expect(words.style!.fontSize, greaterThanOrEqualTo(Touch.cueText));
     expect(Touch.cueText, greaterThanOrEqualTo(28));
 
-    for (final label in [
-      'Done',
-      'Later',
-      'Skip',
-      'I ate',
-      'I drank',
-      'Refilled',
-      'Cramps or dizzy',
-    ]) {
-      final button = find.ancestor(
-        of: find.text(label),
-        matching: find.bySubtype<ButtonStyleButton>(),
-      );
-      expect(button, findsOneWidget, reason: label);
-      expect(
-        tester.getSize(button).height,
-        greaterThanOrEqualTo(Touch.ride),
-        reason: '"$label" must be at least ${Touch.ride} dp tall',
-      );
+    void gloveSized(List<String> labels) {
+      for (final label in labels) {
+        final button = find.ancestor(
+          of: find.text(label),
+          matching: find.bySubtype<ButtonStyleButton>(),
+        );
+        expect(button, findsOneWidget, reason: label);
+        expect(
+          tester.getSize(button).height,
+          greaterThanOrEqualTo(Touch.ride),
+          reason: '"$label" must be at least ${Touch.ride} dp tall',
+        );
+      }
     }
+
+    // While a cue is up: its answers, and the symptom button further up.
+    gloveSized(['Done', 'Later', 'Skip', 'Cramps or dizzy']);
+
+    // Once it is answered: the logging buttons.
+    await tester.tap(find.widgetWithText(FilledButton, 'Done'));
+    await tester.runAsync(h.container.read(rideSessionProvider)!.settled);
+    await tester.pump();
+    gloveSized(['I ate', 'I drank', 'Refilled', 'Cramps or dizzy']);
   });
 
-  testWidgets('a rider can log food and water themselves, and report symptoms', (
+  testWidgets('while a cue is up, the bottom half of the screen is Done', (
     tester,
   ) async {
     final h = await pumpFuelCue(tester);
     await planRide(tester);
     await tester.tapOn(find.widgetWithText(FilledButton, 'Start ride'));
-    await rideFor(tester, h, const Duration(minutes: 5));
     final session = h.container.read(rideSessionProvider)!;
+    final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
 
-    await tester.tapOn(find.text('I drank'));
-    await tester.tapOn(find.text('200 mL'));
-    expect(session.state.value.view.fluidLoggedMl, 200);
+    // No cue: the logging and symptom buttons sit at the bottom.
+    await rideFor(tester, h, const Duration(minutes: 5));
+    expect(session.state.value.view.activeCue, isNull);
+    for (final label in ['I ate', 'I drank', 'Refilled', 'Cramps or dizzy']) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
 
-    await tester.tapOn(find.text('I ate'));
-    expect(find.text('What did you eat?'), findsOneWidget);
-    await tester.tapOn(find.textContaining('Banana').first);
-    expect(session.state.value.view.carbsLoggedG, 23);
+    await rideFor(tester, h, const Duration(minutes: 16));
+    final cue = session.state.value.view.activeCue!;
+    expect(cue.kind.isIntake, isTrue);
+    final done = tester.getRect(find.widgetWithText(FilledButton, 'Done'));
+    expect(
+      done.top,
+      greaterThanOrEqualTo(screen.height / 2),
+      reason: 'Done is in the bottom half',
+    );
+    expect(
+      done.contains(Offset(screen.width / 2, screen.height * 0.75)),
+      isTrue,
+    );
+    expect(done.height, greaterThanOrEqualTo(Touch.ride * 2));
+    expect(done.width, greaterThanOrEqualTo(screen.width - 2 * Gap.m - 1));
+    // Later and Skip are smaller, and above it.
+    for (final label in ['Later', 'Skip']) {
+      final rect = tester.getRect(
+        find.ancestor(
+          of: find.text(label),
+          matching: find.bySubtype<ButtonStyleButton>(),
+        ),
+      );
+      expect(rect.bottom, lessThanOrEqualTo(done.top), reason: label);
+      expect(rect.height, lessThan(done.height), reason: label);
+    }
+    // Nothing that logs or reports can be hit by a stab at the bottom.
+    for (final label in ['I ate', 'I drank', 'Refilled']) {
+      expect(find.text(label), findsNothing, reason: label);
+    }
 
-    await tester.tapOn(find.text('Cramps or dizzy'));
-    expect(session.state.value.view.activeCue!.kind, CueKind.coolDown);
-    expect(find.textContaining('Stop and cool down.'), findsOneWidget);
+    // A stab at the lowest point of the screen answers the cue, and
+    // reports nothing.
+    await tester.tapAt(Offset(screen.width / 2, screen.height - Gap.m - 4));
+    await tester.runAsync(session.settled);
+    await tester.pump();
+    expect(session.state.value.view.activeCue, isNull);
+    final row = (await tester.runAsync(
+      () => h.repo.rideDetail(session.rideId),
+    ))!;
+    expect(row.cues.firstWhere((c) => c.engineId == cue.id).status, 'done');
+    expect(find.text('I ate'), findsOneWidget);
+  });
+
+  testWidgets('an answer goes to the cue the rider saw, not a newer one', (
+    tester,
+  ) async {
+    final h = await pumpFuelCue(tester);
+    await planRide(tester);
+    await tester.tapOn(find.widgetWithText(FilledButton, 'Start ride'));
+    final session = h.container.read(rideSessionProvider)!;
+    await rideFor(tester, h, const Duration(minutes: 21));
+    final shown = session.state.value.view.activeCue!;
+    expect(shown.kind.isIntake, isTrue);
+
+    VoidCallback pressOf(String label) => tester
+        .widget<ButtonStyleButton>(
+          find.ancestor(
+            of: find.text(label),
+            matching: find.bySubtype<ButtonStyleButton>(),
+          ),
+        )
+        .onPressed!;
+    final answers = [pressOf('Done'), pressOf('Later'), pressOf('Skip')];
+
+    // A newer cue takes its place before the tap lands.
+    session.reportSymptom();
+    final newer = session.state.value.view.activeCue!;
+    expect(newer.id, isNot(shown.id));
+
+    for (final answer in answers) {
+      answer();
+      expect(session.state.value.view.activeCue?.id, newer.id);
+    }
     await tester.runAsync(session.settled);
   });
+
+  testWidgets('the fuel gauge is a picture, not a measurement', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final h = await pumpFuelCue(tester);
+    await planRide(tester);
+    await tester.tapOn(find.widgetWithText(FilledButton, 'Start ride'));
+    await rideFor(tester, h, const Duration(minutes: 5));
+    await tester.tapOn(find.text('I drank'));
+    await tester.tapOn(find.text('200 mL'));
+
+    final fuel = find.byType(Gauge).first;
+    final water = find.byType(Gauge).last;
+    // No exact figure on the tank: no percentage and no grams.
+    expect(
+      find.descendant(of: fuel, matching: find.textContaining('%')),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: fuel, matching: find.textContaining(' g')),
+      findsNothing,
+    );
+    // And the screen says what it is.
+    expect(
+      find.descendant(
+        of: fuel,
+        matching: find.text('A picture to learn from, not a measurement.'),
+      ),
+      findsOneWidget,
+    );
+
+    // A screen reader hears the same as the screen shows, captions too.
+    final fuelLabel = tester.getSemantics(fuel).label;
+    expect(fuelLabel, contains('Fuel'));
+    expect(fuelLabel, contains('full'));
+    expect(fuelLabel, contains('not a measurement'));
+    expect(fuelLabel, isNot(contains('%')));
+    final waterLabel = tester.getSemantics(water).label;
+    expect(waterLabel, contains('Water'));
+    expect(waterLabel, contains('%'));
+    expect(waterLabel, contains('Drunk 200 of'));
+    semantics.dispose();
+    await tester.runAsync(h.container.read(rideSessionProvider)!.settled);
+  });
+
+  testWidgets(
+    'a rider can log food and water themselves, and report symptoms',
+    (tester) async {
+      final h = await pumpFuelCue(tester);
+      await planRide(tester);
+      await tester.tapOn(find.widgetWithText(FilledButton, 'Start ride'));
+      await rideFor(tester, h, const Duration(minutes: 5));
+      final session = h.container.read(rideSessionProvider)!;
+
+      await tester.tapOn(find.text('I drank'));
+      await tester.tapOn(find.text('200 mL'));
+      expect(session.state.value.view.fluidLoggedMl, 200);
+
+      await tester.tapOn(find.text('I ate'));
+      expect(find.text('What did you eat?'), findsOneWidget);
+      await tester.tapOn(find.textContaining('Banana').first);
+      expect(session.state.value.view.carbsLoggedG, 23);
+
+      await tester.tapOn(find.text('Cramps or dizzy'));
+      expect(session.state.value.view.activeCue!.kind, CueKind.coolDown);
+      expect(find.textContaining('Stop and cool down.'), findsOneWidget);
+      await tester.runAsync(session.settled);
+    },
+  );
 
   testWidgets('food eaten from the pocket with "I ate" is not offered again', (
     tester,
@@ -210,32 +374,132 @@ void main() {
     await tester.runAsync(session.settled);
   });
 
-  testWidgets('leaving the ride screen keeps the ride, and Home offers it back', (
+  testWidgets(
+    'leaving the ride screen keeps the ride, and Home offers it back',
+    (tester) async {
+      final h = await pumpFuelCue(tester);
+      await planRide(tester);
+      await tester.tapOn(find.widgetWithText(FilledButton, 'Start ride'));
+      await rideFor(tester, h, const Duration(minutes: 3));
+
+      await tester.pageBack();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('You have a ride in progress'), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Plan a ride'),
+            )
+            .onPressed,
+        isNull,
+        reason: 'one ride at a time',
+      );
+
+      await tester.tapOn(find.widgetWithText(FilledButton, 'Resume'));
+      expect(find.byType(RideScreen), findsOneWidget);
+      expect(h.container.read(rideSessionProvider)!.isClosed, isFalse);
+      await tester.runAsync(h.container.read(rideSessionProvider)!.settled);
+    },
+  );
+
+  for (final brightness in Brightness.values) {
+    testWidgets('while a ride runs, Plan a ride stays readable and says why '
+        '(${brightness.name})', (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = brightness;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      final h = await pumpFuelCue(tester);
+      await planRide(tester);
+      await tester.tapOn(find.widgetWithText(FilledButton, 'Start ride'));
+      await rideFor(tester, h, const Duration(minutes: 3));
+      await leaveRideScreen(tester);
+
+      final plan = find.widgetWithText(FilledButton, 'Plan a ride');
+      final button = tester.widget<FilledButton>(plan);
+      expect(button.onPressed, isNull);
+      final card = Theme.of(tester.element(plan)).colorScheme.primary;
+      const disabled = {WidgetState.disabled};
+      final back = Color.alphaBlend(
+        button.style!.backgroundColor!.resolve(disabled)!,
+        card,
+      );
+      final label = Color.alphaBlend(
+        button.style!.foregroundColor!.resolve(disabled)!,
+        back,
+      );
+      expect(
+        contrast(label, back),
+        greaterThanOrEqualTo(4.5),
+        reason: 'the label can still be read',
+      );
+      expect(
+        contrast(back, card),
+        greaterThan(1.1),
+        reason: 'the button can still be seen on the card',
+      );
+      expect(
+        find.text('Finish the ride in progress before you plan the next one.'),
+        findsOneWidget,
+      );
+      await tester.runAsync(h.container.read(rideSessionProvider)!.settled);
+    });
+  }
+
+  testWidgets('End it on Home asks first, and Keep riding keeps the ride', (
     tester,
   ) async {
     final h = await pumpFuelCue(tester);
     await planRide(tester);
     await tester.tapOn(find.widgetWithText(FilledButton, 'Start ride'));
     await rideFor(tester, h, const Duration(minutes: 3));
+    final session = h.container.read(rideSessionProvider)!;
+    await leaveRideScreen(tester);
 
-    await tester.pageBack();
+    await tester.tapOn(find.widgetWithText(OutlinedButton, 'End it'));
+    expect(find.text('End this ride?'), findsOneWidget);
+    await tester.tapOn(find.text('Keep riding'));
+    expect(find.text('End this ride?'), findsNothing);
+    expect(session.isClosed, isFalse);
+    expect(find.text('You have a ride in progress'), findsOneWidget);
+    expect(await tester.runAsync(h.repo.activeRide), isNotNull);
+
+    await tester.tapOn(find.widgetWithText(OutlinedButton, 'End it'));
+    await tester.tap(find.text('End and review'));
     await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
     );
     await tester.pumpAndSettle();
-    expect(find.text('You have a ride in progress'), findsOneWidget);
-    expect(
-      tester
-          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Plan a ride'))
-          .onPressed,
-      isNull,
-      reason: 'one ride at a time',
-    );
+    expect(session.isClosed, isTrue);
+    expect(find.byType(ReviewScreen), findsOneWidget);
+    final row = (await tester.runAsync(
+      () => h.repo.rideDetail(session.rideId),
+    ))!;
+    expect(row.ride.status, 'finished');
+  });
 
-    await tester.tapOn(find.widgetWithText(FilledButton, 'Resume'));
-    expect(find.byType(RideScreen), findsOneWidget);
-    expect(h.container.read(rideSessionProvider)!.isClosed, isFalse);
-    await tester.runAsync(h.container.read(rideSessionProvider)!.settled);
+  testWidgets('End it on Home can throw the ride away', (tester) async {
+    final h = await pumpFuelCue(tester);
+    await planRide(tester);
+    await tester.tapOn(find.widgetWithText(FilledButton, 'Start ride'));
+    await rideFor(tester, h, const Duration(minutes: 3));
+    final session = h.container.read(rideSessionProvider)!;
+    await leaveRideScreen(tester);
+
+    await tester.tapOn(find.widgetWithText(OutlinedButton, 'End it'));
+    await tester.tap(find.text('Discard this ride'));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    await tester.pumpAndSettle();
+    expect(session.isClosed, isTrue);
+    expect(find.byType(ReviewScreen), findsNothing);
+    expect(find.text('You have a ride in progress'), findsNothing);
+    final row = (await tester.runAsync(
+      () => h.repo.rideDetail(session.rideId),
+    ))!;
+    expect(row.ride.status, 'discarded');
   });
 
   testWidgets('a plan can be saved for later and opened again', (tester) async {
@@ -255,11 +519,17 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(
-      tester.widget<TextFormField>(fieldLabelled('Distance (km)')).controller!.text,
+      tester
+          .widget<TextFormField>(fieldLabelled('Distance (km)'))
+          .controller!
+          .text,
       '60',
     );
     expect(
-      tester.widget<TextFormField>(fieldLabelled('Climbing (m)')).controller!.text,
+      tester
+          .widget<TextFormField>(fieldLabelled('Climbing (m)'))
+          .controller!
+          .text,
       '500',
     );
   });

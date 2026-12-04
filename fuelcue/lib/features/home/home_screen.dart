@@ -47,7 +47,10 @@ class HomeScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    l10n.homePlanRideHint,
+                    // One ride at a time: say why the button waits.
+                    active != null
+                        ? l10n.homePlanRideBusy
+                        : l10n.homePlanRideHint,
                     style: theme.textTheme.bodyLarge?.copyWith(
                       color: theme.colorScheme.onPrimary,
                     ),
@@ -59,6 +62,13 @@ class HomeScreen extends ConsumerWidget {
                       style: FilledButton.styleFrom(
                         backgroundColor: theme.colorScheme.onPrimary,
                         foregroundColor: theme.colorScheme.primary,
+                        // Material's own disabled colours are the card's
+                        // colour here, so the button would vanish. A faint
+                        // fill and a readable label keep it on the card.
+                        disabledBackgroundColor: theme.colorScheme.onPrimary
+                            .withValues(alpha: 0.12),
+                        disabledForegroundColor: theme.colorScheme.onPrimary
+                            .withValues(alpha: 0.75),
                         minimumSize: const Size(Touch.min, 56),
                       ),
                       onPressed: active != null
@@ -218,10 +228,22 @@ class _ActiveRideCardState extends ConsumerState<_ActiveRideCard> {
     );
   });
 
-  Future<void> _end() => _run(() async {
+  /// Asks first, as the ride screen does: End sits next to Resume, and a
+  /// ride that has ended cannot be picked up again.
+  Future<void> _end() async {
+    if (_busy) return;
+    final choice = await confirmEndRide(context);
+    if (choice == null || !mounted) return;
+    await _endAs(choice);
+  }
+
+  Future<void> _endAs(RideEndChoice choice) => _run(() async {
     final navigator = Navigator.of(context);
-    final id = await ref.read(rideSessionProvider.notifier).endAbandoned();
-    if (id == null || !mounted) return;
+    final discard = choice == RideEndChoice.discard;
+    final id = await ref
+        .read(rideSessionProvider.notifier)
+        .endAbandoned(discard: discard);
+    if (id == null || discard || !mounted) return;
     await navigator.push(
       MaterialPageRoute<void>(
         builder: (_) => ReviewScreen(rideId: id, fresh: true),

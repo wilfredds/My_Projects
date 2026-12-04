@@ -151,7 +151,10 @@ class Notice extends StatelessWidget {
               Icon(icon, color: color),
               const SizedBox(width: 12),
               Expanded(
-                child: Text(text, style: Theme.of(context).textTheme.bodyMedium),
+                child: Text(
+                  text,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
               ),
             ],
           ),
@@ -172,6 +175,7 @@ class Gauge extends StatelessWidget {
     required this.fraction,
     required this.color,
     this.caption,
+    this.levelWords,
   });
 
   final String label;
@@ -182,13 +186,27 @@ class Gauge extends StatelessWidget {
   final Color color;
   final String? caption;
 
+  /// A rough level in words, for a gauge that is a picture rather than a
+  /// measurement. When set, no exact percentage is shown, and a screen
+  /// reader hears these words instead of one.
+  final String? levelWords;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final level = fraction?.clamp(0.0, 1.0);
-    final percent = level == null ? '' : '${(level * 100).round()}%';
+    final percent = level == null || levelWords != null
+        ? ''
+        : '${(level * 100).round()}%';
+    // One label with everything the screen shows, caption included.
+    final spoken = [
+      label,
+      if (level != null) levelWords ?? percent,
+      ?caption,
+    ].where((part) => part.isNotEmpty).join(', ');
     return Semantics(
-      label: '$label $percent',
+      container: true,
+      label: spoken,
       child: ExcludeSemantics(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
