@@ -110,7 +110,12 @@ off and with FuelCue's window gone. Three pieces make that work:
   timer keeps ticking with the screen off. Its type is `location` when
   location is allowed and `health` for a ride timed without GPS. Dart drives
   it through `RideKeepAlive` (`lib/ride/ride_io.dart`) over the
-  `app.fuelcue/ride` method channel.
+  `app.fuelcue/ride` method channel. If Android refuses the location type
+  when the service starts, it falls back to the timer's type rather than
+  stopping, and each stop names its own start (`stopSelf(startId)`), so a
+  stop followed at once by a new start cannot bring the service down with
+  that start's `startForeground` still owed (Android kills the app for
+  that).
 - **Back never closes a running ride.** Back on the ride screen goes to
   Home; Back on Home sends the app to the background (`moveTaskToBack`)
   instead of closing it, until the ride has ended.
@@ -427,6 +432,9 @@ On a phone, check at least this before a release:
    ride screen says location is off; switch it back on and GPS returns.
 8. Note the battery level before and after a 2 to 3 hour ride with the
    screen off, and correct `lib/ride/battery_estimate.dart`.
+9. Discard a ride and start the next one straight away, then check
+   `adb logcat | grep -i startForeground` shows no "did not then call
+   startForeground" crash and the new ride's notification is there.
 - Battery use over a long ride, and behaviour on phones that kill background
   apps aggressively.
 - Sign-in and sync against a live Supabase project, and the session in the

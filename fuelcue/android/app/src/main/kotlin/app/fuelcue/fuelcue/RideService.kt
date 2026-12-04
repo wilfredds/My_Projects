@@ -35,6 +35,14 @@ import androidx.core.content.ContextCompat
  * Start and stop both arrive as commands, so they are handled in the order
  * they were sent: a stop never reaches the service before the start it
  * follows has called startForeground.
+ *
+ * Every stop names its own start id (stopSelf(startId), never a bare
+ * stopSelf()). A start sent with startForegroundService obliges the
+ * service to call startForeground; if the service is brought down while
+ * such a start is still queued, Android kills the app ("did not then call
+ * startForeground"), ending the very ride the service is there to protect.
+ * stopSelf(startId) is ignored when a newer start has arrived since, so
+ * "stop, then start again at once" leaves the service up for that start.
  */
 class RideService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
@@ -45,7 +53,7 @@ class RideService : Service() {
         if (intent == null || intent.action != ACTION_START) {
             // A stop, or a restart Android made up on its own (none is asked
             // for: START_NOT_STICKY).
-            stopRide()
+            stopRide(startId)
             return START_NOT_STICKY
         }
         val location = intent.getBooleanExtra(EXTRA_LOCATION, false) && hasLocationPermission()
@@ -57,16 +65,37 @@ class RideService : Service() {
             intent.getStringExtra(EXTRA_TITLE) ?: "",
             intent.getStringExtra(EXTRA_BODY) ?: "",
         )
-        try {
-            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, foregroundType(location))
-        } catch (e: RuntimeException) {
-            // Refused (for example started from the background on Android
-            // 12+). The ride still runs while the screen is on.
-            stopRide()
+        if (!enterForeground(notification, location)) {
+            // Every type was refused, which leaves nothing to keep alive.
+            // stopSelf(startId) still lets a newer start through.
+            stopRide(startId)
             return START_NOT_STICKY
         }
         holdWakeLock()
         return START_NOT_STICKY
+    }
+
+    /**
+     * Calls startForeground, which a start sent with startForegroundService
+     * must do. When the location type is refused (location revoked between
+     * the check and the call, or Android's while-in-use rules), it falls
+     * back to the type that needs no runtime permission, so the ride goes on
+     * as a timer rather than the service being stopped with a start
+     * outstanding. Returns false only when that fails too.
+     */
+    private fun enterForeground(notification: Notification, location: Boolean): Boolean {
+        try {
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, foregroundType(location))
+            return true
+        } catch (e: RuntimeException) {
+            if (!location) return false
+        }
+        return try {
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, foregroundType(false))
+            true
+        } catch (e: RuntimeException) {
+            false
+        }
     }
 
     // Swiping FuelCue out of Recents leaves the ride running on purpose:
@@ -78,10 +107,15 @@ class RideService : Service() {
         super.onDestroy()
     }
 
-    private fun stopRide() {
+    /**
+     * Ends the ride's command [startId]. When a newer start is already
+     * queued, Android ignores stopSelf(startId) and that start puts the
+     * notification and the wake lock back a moment later.
+     */
+    private fun stopRide(startId: Int) {
         releaseWakeLock()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        stopSelf(startId)
     }
 
     private fun foregroundType(location: Boolean): Int = when {
