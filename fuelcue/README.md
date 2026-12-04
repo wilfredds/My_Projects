@@ -55,6 +55,61 @@ During a ride the app needs no network. The engine's state is written to the
 local database every 15 seconds, so if Android kills the app mid-ride it
 resumes from the last snapshot.
 
+### Keeping the ride alive on Android
+
+A rider pockets the phone, so the ride has to keep coaching with the screen
+off and with FuelCue's window gone. Three pieces make that work:
+
+- **The ride outlives the window.** `MainActivity.kt` keeps its Flutter
+  engine in `FlutterEngineCache` and never destroys it with the Activity.
+  The Dart isolate, which holds the engine, the one-second timer, voice and
+  vibration, survives Back and a swipe out of Recents; opening the app again
+  attaches a new window to the same ride.
+- **A foreground service for every ride.** `RideService.kt` runs from the
+  start of a ride to its end (finish, discard or the app shutting down),
+  whether GPS is on or not. It shows the "FuelCue is coaching your ride"
+  notification in the rider's language and holds a partial wake lock so the
+  timer keeps ticking with the screen off. Its type is `location` when
+  location is allowed and `health` for a ride timed without GPS. Dart drives
+  it through `RideKeepAlive` (`lib/ride/ride_io.dart`) over the
+  `app.fuelcue/ride` method channel.
+- **Back never closes a running ride.** Back on the ride screen goes to
+  Home; Back on Home sends the app to the background (`moveTaskToBack`)
+  instead of closing it, until the ride has ended.
+
+GPS uses geolocator without its own foreground mode: that mode's service,
+notification and wake lock used to outlive the ride once a notification
+button had been tapped (the plugin's button handler starts a second Flutter
+engine, which kept geolocator's service pinned). geolocator stops its
+updates when the window is destroyed, so `MainActivity` tells Dart and
+`PhoneSensors` asks for them again; `RideService` keeps location allowed
+in the background.
+
+The ride clock reads `SystemClock.elapsedRealtime` (through the same
+channel), which keeps counting while the phone sleeps, so if Android ever
+does suspend the phone mid-ride the lost minutes are counted and the
+engine's watchdog cue fires instead of the schedule silently slipping.
+
+Cue speech asks for transient audio focus that lets other sound duck, so
+music drops under a cue and comes back after it.
+
+#### Play Console: foreground service declaration
+
+Before the first Play upload, fill in **App content → Foreground service
+permissions** for both types the manifest declares:
+
+- `FOREGROUND_SERVICE_LOCATION`: "Tracks the distance, speed and climbing
+  of a bike ride the rider started, to time eating and drinking reminders
+  while the phone is in a pocket with the screen off."
+- `FOREGROUND_SERVICE_HEALTH`: "Times eating and drinking reminders for a
+  bike ride the rider started, when location is off: a fitness/exercise
+  session that must keep running with the screen off."
+
+Google asks for a short video of each: start a ride, lock the phone, and
+show the cue arriving (once with location allowed, once with it refused).
+The manifest also declares `HIGH_SAMPLING_RATE_SENSORS`, an install-time
+permission that Android 14+ requires before a `health` service may start.
+
 ### Data and privacy
 
 - The local database is encrypted (SQLite3 Multiple Ciphers). The key is
@@ -132,14 +187,37 @@ Verified by automated tests, here and in CI:
   sweep in both languages, the GPS fix filter (missing speed, altitude or
   accuracy, gaps, a phone clock that is off), one live session per ride,
   resuming after a long gap, the catch-up card on voice, vibration and the
-  notification, and Settings changes mid-ride (209 tests).
+  notification, Settings changes mid-ride, the ride's foreground service
+  started for every ride (GPS or timer) and stopped on finish, discard and
+  detach, Back never closing the app while a ride runs, a forged
+  "notification opened" intent answering nothing, cue speech asking for
+  audio focus, the notification channels named in the rider's language,
+  and a ride clock that counts minutes the phone slept through (227 tests).
 - The Postgres schema and its row-level security (481 assertions).
 
 Not verified — needs a person with a phone, or a real project:
 
-- GPS as a foreground service with the screen off, voice (text-to-speech),
-  vibration, the notification's Done / Later / Skip buttons, and the
-  catch-up card's own notification with its "All done" button.
+- Everything in `MainActivity.kt` and `RideService.kt`: the cached engine,
+  the foreground service, its wake lock, Back sending the app to the
+  background, and GPS carrying on after the window is gone. The Dart side of
+  each is tested against fakes; the Kotlin has only been compiled by CI.
+- Voice (text-to-speech) and music ducking under it, vibration, the
+  notification's Done / Later / Skip buttons, and the catch-up card's own
+  notification with its "All done" button.
+
+On a phone, check at least this before a release:
+
+1. Start a ride with location allowed and lock the phone: the first cue
+   (about 20 minutes in) is spoken and vibrated on time.
+2. The same with location refused (the ride runs as a timer).
+3. Back twice from the ride screen, then swipe FuelCue out of Recents: the
+   "coaching your ride" notification stays and cues keep coming. Tap it:
+   the ride screen is where it was, distance still counting.
+4. Tap Done on a cue notification once, swipe the app from Recents, then
+   end the ride: the ongoing notification disappears, and
+   `adb shell dumpsys power | grep -i wake` shows no FuelCue or Geolocator
+   wake lock.
+5. With music playing in an earbud, a cue ducks the music.
 - Battery use over a long ride, and behaviour on phones that kill background
   apps aggressively.
 - Sign-in and sync against a live Supabase project.

@@ -60,12 +60,41 @@ final class RideUi {
   final bool gps;
 }
 
+/// The ride's own clock: time since the session began.
+///
+/// Dart's [Stopwatch] stands still while the phone sleeps, so a ride timed
+/// by it alone would lose the slept minutes without noticing.
+/// [RideKeepAlive.sinceBoot] keeps counting through sleep, so it is used
+/// whenever the phone gives a reading; the stopwatch covers the moments it
+/// does not. Either way the clock never runs backwards, and a gap the phone
+/// slept through shows up as a gap, which the engine answers with its
+/// watchdog cue.
+final class SleepAwareClock {
+  /// The [RideKeepAlive.sinceBoot] reading at which the ride's clock read
+  /// zero.
+  Duration? _anchor;
+  Duration _last = Duration.zero;
+
+  /// The time since the start, given the stopwatch and, when there is one,
+  /// a reading of the phone's own clock.
+  Duration read({required Duration stopwatch, Duration? sinceBoot}) {
+    var value = stopwatch;
+    if (sinceBoot != null) {
+      final anchor = _anchor ??= sinceBoot - stopwatch;
+      value = sinceBoot - anchor;
+    }
+    if (value < _last) value = _last;
+    return _last = value;
+  }
+}
+
 /// A ride in progress.
 ///
-/// Owns the engine and connects it to the three things outside it: the
+/// Owns the engine and connects it to the four things outside it: the
 /// phone's movement ([RideSensors]), the rider ([CueOutput] and the screen),
-/// and storage ([Repository]). The engine never reads a clock; this class
-/// reads it once a second and hands it over.
+/// what keeps the phone awake ([RideKeepAlive]) and storage ([Repository]).
+/// The engine never reads a clock; this class reads it once a second and
+/// hands it over.
 ///
 /// Every change is written to the encrypted database as it happens, along
 /// with a snapshot of the engine, so a ride survives the app being killed.
@@ -74,6 +103,7 @@ final class RideSession {
     required this.repo,
     required this.sensors,
     required this.output,
+    required this.keepAlive,
     required this.options,
     required this.rideId,
     required this.name,
@@ -94,6 +124,7 @@ final class RideSession {
   final Repository repo;
   final RideSensors sensors;
   final CueOutput output;
+  final RideKeepAlive keepAlive;
   final RideOptions options;
   final String rideId;
   final String name;
@@ -109,6 +140,7 @@ final class RideSession {
   final RideEngine _engine;
   final Duration _base;
   final Stopwatch _stopwatch = Stopwatch();
+  final SleepAwareClock _clock = SleepAwareClock();
   final double _climbBaseM;
 
   Timer? _timer;
@@ -154,6 +186,7 @@ final class RideSession {
     required Repository repo,
     required RideSensors sensors,
     required CueOutput output,
+    required RideKeepAlive keepAlive,
     required RideOptions options,
     required RideSetup setup,
     required String name,
@@ -172,6 +205,7 @@ final class RideSession {
       repo: repo,
       sensors: sensors,
       output: output,
+      keepAlive: keepAlive,
       options: options,
       rideId: rideId,
       name: name,
@@ -191,6 +225,7 @@ final class RideSession {
     required Repository repo,
     required RideSensors sensors,
     required CueOutput output,
+    required RideKeepAlive keepAlive,
     required RideOptions options,
     Now now = utcNow,
     bool autoTick = true,
@@ -218,6 +253,7 @@ final class RideSession {
       repo: repo,
       sensors: sensors,
       output: output,
+      keepAlive: keepAlive,
       options: options,
       rideId: ride.id,
       name: ride.name,
@@ -295,15 +331,29 @@ final class RideSession {
     }
   }
 
-  /// Gets the phone ready: voice, notification answers, GPS.
+  /// Gets the phone ready: voice, notification answers, GPS, and the
+  /// foreground service that keeps all of it running in a pocket.
   Future<void> _connect() async {
-    await output.prepare(languageCode: options.languageCode);
+    final l10n = text.l10n;
+    await output.prepare(
+      languageCode: options.languageCode,
+      channelName: l10n.cueChannelName,
+      channelDescription: l10n.cueChannelDescription,
+    );
     _answers = output.responses.listen(_answered);
     // GPS counts as feeding the engine from its first fix, not from the
     // moment the location stream opened.
-    await sensors.start(
-      notificationTitle: text.l10n.rideNotificationTitle,
-      notificationBody: text.l10n.rideNotificationBody,
+    final gps = await sensors.start();
+    // With GPS or without it: a ride run as a timer needs the processor
+    // awake with the screen off just as much.
+    await _quietly(
+      () => keepAlive.start(
+        title: l10n.rideNotificationTitle,
+        body: l10n.rideNotificationBody,
+        channelName: l10n.rideChannelName,
+        channelDescription: l10n.rideChannelDescription,
+        location: gps,
+      ),
     );
   }
 
@@ -312,6 +362,7 @@ final class RideSession {
     _closed = true;
     await _answers?.cancel();
     await sensors.stop();
+    await _quietly(keepAlive.stop);
   }
 
   /// Starts coaching.
@@ -326,11 +377,26 @@ final class RideSession {
     if (card != null) _presentCatchUp(card);
     if (autoTick) {
       _stopwatch.start();
-      _timer = Timer.periodic(
-        const Duration(seconds: 1),
-        (_) => tickAt(_base + _stopwatch.elapsed, sensors.take()),
-      );
+      _timer = Timer.periodic(const Duration(seconds: 1), (_) => tickNow());
     }
+  }
+
+  /// One beat of the ride's own clock, which the timer runs once a second:
+  /// reads the time (see [SleepAwareClock]) and the movement, and ticks.
+  @visibleForTesting
+  Future<void> tickNow() async {
+    Duration? sinceBoot;
+    try {
+      sinceBoot = await keepAlive.sinceBoot();
+    } on Object {
+      sinceBoot = null;
+    }
+    if (_closed) return;
+    final elapsed = _clock.read(
+      stopwatch: _stopwatch.elapsed,
+      sinceBoot: sinceBoot,
+    );
+    tickAt(_base + elapsed, sensors.take());
   }
 
   /// Advances the ride to [wall] (time since the start). Called once a
@@ -416,8 +482,8 @@ final class RideSession {
 
   /// Ends the ride and stores its review. Returns the ride's id.
   ///
-  /// Whatever happens to the database on the way, the GPS, its foreground
-  /// service and the notification are always let go.
+  /// Whatever happens to the database on the way, the GPS, the foreground
+  /// service and the notifications are always let go.
   Future<String> finish({bool discard = false}) async {
     if (_closed) return rideId;
     final events = _engine.finish();
@@ -447,6 +513,7 @@ final class RideSession {
       await _quietly(output.clear);
       await _quietly(output.clearCatchUp);
       await _quietly(sensors.stop);
+      await _quietly(keepAlive.stop);
     }
     return rideId;
   }
@@ -470,7 +537,8 @@ final class RideSession {
     await _answers?.cancel();
     await _writes;
     await _io;
-    await sensors.stop();
+    await _quietly(sensors.stop);
+    await _quietly(keepAlive.stop);
   }
 
   void _after(List<EngineEvent> events, {bool force = false}) {

@@ -3,10 +3,19 @@
          when a ride starts; refused, the ride runs as a timer. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <!-- Keeps the ride running with the screen off. FuelCue never asks for
-         background location: the ride is always started from the screen. -->
+    <!-- Keeps the ride running with the screen off and the window closed:
+         RideService, a foreground service holding a partial wake lock for
+         every ride. Its type is "location" when location is allowed (which
+         also keeps GPS allowed in the background, so FuelCue never asks
+         for background location: the ride is always started from the
+         screen), and "health" for a ride timed without GPS. On Android 14+
+         the health type needs one of its listed sensor permissions:
+         HIGH_SAMPLING_RATE_SENSORS is the install-time one. Both types need
+         the Play Console foreground-service declaration (README). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH" />
+    <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Cues: a notification with Done / Later / Skip, and vibration. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -42,7 +51,14 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-        <!-- Delivers taps on a cue notification's buttons to the app. -->
+        <!-- The ride's foreground service (RideService.kt). Started and
+             stopped only by the app itself. -->
+        <service
+            android:name=".RideService"
+            android:exported="false"
+            android:foregroundServiceType="location|health" />
+        <!-- Delivers taps on a cue notification's buttons to the app. Not
+             exported: no other app can send it an answer. -->
         <receiver
             android:exported="false"
             android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver" />

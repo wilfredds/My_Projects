@@ -18,12 +18,14 @@ void main() {
   late TestClock clock;
   late FakeSensors sensors;
   late FakeOutput output;
+  late FakeKeepAlive keepAlive;
 
   setUp(() async {
     clock = TestClock();
     (db, repo) = await openTestRepository(clock: clock);
     sensors = FakeSensors();
     output = FakeOutput();
+    keepAlive = FakeKeepAlive();
   });
 
   Future<RideSession> start({
@@ -37,6 +39,7 @@ void main() {
     repo: repo,
     sensors: sensors,
     output: to ?? output,
+    keepAlive: keepAlive,
     options: options,
     setup:
         setup ??
@@ -160,6 +163,7 @@ void main() {
       repo: repo,
       sensors: FakeSensors(),
       output: output2,
+      keepAlive: keepAlive,
       options: const RideOptions(languageCode: 'en', foodNames: {_banana: 'banana'}),
       now: clock.call,
       autoTick: false,
@@ -516,6 +520,7 @@ void main() {
         repo: repo,
         sensors: sensors,
         output: FakeOutput(),
+        keepAlive: keepAlive,
         options: const RideOptions(languageCode: 'en'),
         now: clock.call,
         autoTick: autoTick,
@@ -584,6 +589,7 @@ void main() {
         repo: repo,
         sensors: again,
         output: FakeOutput(),
+        keepAlive: keepAlive,
         options: const RideOptions(languageCode: 'en'),
         now: clock.call,
         autoTick: false,
@@ -622,5 +628,157 @@ void main() {
       expect(row.status, isNot('pending'), reason: '${row.engineId} closed');
     }
     expect(detail.intake.where((i) => i.source == IntakeSource.manual.wire), hasLength(1));
+  });
+  group('keeping the ride alive in a pocket', () {
+    test(
+      'a GPS ride runs the foreground service as a location service',
+      () async {
+        final session = await start();
+        expect(keepAlive.starts, hasLength(1));
+        final started = keepAlive.starts.single;
+        expect(started.location, isTrue);
+        expect(started.title, 'FuelCue is coaching your ride');
+        expect(started.body, 'Cues will come by voice and vibration.');
+        expect(started.channelName, 'Ride in progress');
+        expect(keepAlive.running, isTrue);
+
+        await session.finish();
+        expect(keepAlive.running, isFalse);
+      },
+    );
+
+    test(
+      'with location refused the ride still gets the service, as a timer',
+      () async {
+        sensors.available = false;
+        final session = await start();
+        expect(sensors.started, isTrue);
+        expect(keepAlive.starts.single.location, isFalse);
+        expect(keepAlive.running, isTrue);
+
+        await session.finish(discard: true);
+        expect(keepAlive.running, isFalse);
+      },
+    );
+
+    test(
+      'detaching lets the service go, and resuming starts it again',
+      () async {
+        final session = await start();
+        ride(session, Duration.zero, const Duration(minutes: 2));
+        await session.detach();
+        expect(keepAlive.running, isFalse);
+
+        final resumed = await RideSession.resume(
+          repo: repo,
+          sensors: FakeSensors(),
+          output: FakeOutput(),
+          keepAlive: keepAlive,
+          options: const RideOptions(languageCode: 'en'),
+          now: clock.call,
+          autoTick: false,
+        );
+        expect(resumed, isNotNull);
+        expect(keepAlive.starts, hasLength(2));
+        expect(keepAlive.running, isTrue);
+        await resumed!.finish();
+        expect(keepAlive.running, isFalse);
+      },
+    );
+
+    test('a Tagalog rider sees Tagalog names in the phone\'s notification settings', () async {
+      await start(options: const RideOptions(languageCode: 'tl'));
+      expect(output.channelName, 'Mga paalala sa ride');
+      expect(
+        output.channelDescription,
+        'Kung kailan kakain, iinom at magpapalamig.',
+      );
+      final started = keepAlive.starts.single;
+      expect(started.channelName, 'Ride na tumatakbo');
+      expect(started.title, 'Kino-coach ng FuelCue ang ride mo');
+    });
+
+    test('an English rider sees English ones', () async {
+      await start();
+      expect(output.channelName, 'Ride cues');
+      expect(output.channelDescription, 'When to eat, drink and cool down.');
+    });
+
+    test(
+      'minutes the phone slept through are counted, and the watchdog speaks',
+      () async {
+        final session = await start();
+        keepAlive.bootClock = const Duration(hours: 7);
+        await session.tickNow();
+        keepAlive.bootClock = const Duration(hours: 7, seconds: 1);
+        await session.tickNow();
+        expect(session.state.value.view.wall, const Duration(seconds: 1));
+
+        // The processor was asleep for five minutes: the stopwatch, which
+        // stops with it, saw nothing; the phone's own clock saw it all.
+        keepAlive.bootClock = const Duration(hours: 7, minutes: 5, seconds: 1);
+        await session.tickNow();
+        await session.settled();
+        expect(
+          session.state.value.view.wall,
+          const Duration(minutes: 5, seconds: 1),
+        );
+        expect(
+          output.presented.map((p) => p.cue.kind),
+          contains(CueKind.watchdog),
+        );
+        await session.finish();
+      },
+    );
+  });
+
+  group('SleepAwareClock', () {
+    test('follows the phone\'s clock from where the stopwatch was', () {
+      final clock = SleepAwareClock();
+      expect(
+        clock.read(
+          stopwatch: const Duration(seconds: 3),
+          sinceBoot: const Duration(hours: 2),
+        ),
+        const Duration(seconds: 3),
+      );
+      expect(
+        clock.read(
+          stopwatch: const Duration(seconds: 4),
+          sinceBoot: const Duration(hours: 2, minutes: 10),
+        ),
+        const Duration(minutes: 10, seconds: 3),
+      );
+    });
+
+    test('uses the stopwatch when the phone has no clock to give', () {
+      final clock = SleepAwareClock();
+      expect(
+        clock.read(stopwatch: const Duration(seconds: 9)),
+        const Duration(seconds: 9),
+      );
+      expect(
+        clock.read(stopwatch: const Duration(seconds: 10)),
+        const Duration(seconds: 10),
+      );
+    });
+
+    test('never runs backwards when the two disagree', () {
+      final clock = SleepAwareClock();
+      clock.read(stopwatch: Duration.zero, sinceBoot: const Duration(hours: 1));
+      expect(
+        clock.read(
+          stopwatch: const Duration(seconds: 2),
+          sinceBoot: const Duration(hours: 1, minutes: 5),
+        ),
+        const Duration(minutes: 5),
+      );
+      // The phone's clock could not be read this second; the stopwatch is
+      // behind, because it slept.
+      expect(
+        clock.read(stopwatch: const Duration(seconds: 3)),
+        const Duration(minutes: 5),
+      );
+    });
   });
 }

@@ -31,6 +31,12 @@ final sensorsFactoryProvider = Provider<RideSensors Function()>(
   (ref) => PhoneSensors.new,
 );
 
+/// The foreground service that keeps a ride running in a pocket, GPS or
+/// not. Tests override this with a fake.
+final rideKeepAliveProvider = Provider<RideKeepAlive>(
+  (ref) => PhoneKeepAlive(),
+);
+
 /// Voice, vibration and notifications. One for the life of the app.
 final cueOutputProvider = Provider<CueOutput>((ref) {
   final output = PhoneOutput();
@@ -116,7 +122,10 @@ final localeProvider = Provider<Locale>((ref) {
 /// move the clock by hand.
 final rideAutoTickProvider = Provider<bool>((ref) => true);
 
-/// The ride this run of the app is driving, if any.
+/// The ride this run of the app is driving, if any. On Android the app's
+/// Flutter engine outlives its window (MainActivity.kt keeps it cached), so
+/// "this run" lasts until Android ends the process, not until the window
+/// closes.
 final rideSessionProvider = NotifierProvider<RideSessionController, RideSession?>(
   RideSessionController.new,
 );
@@ -168,6 +177,7 @@ final class RideSessionController extends Notifier<RideSession?> {
       repo: repo,
       sensors: ref.read(sensorsFactoryProvider)(),
       output: ref.read(cueOutputProvider),
+      keepAlive: ref.read(rideKeepAliveProvider),
       options: await RideOptions.load(repo),
       setup: setup,
       name: name,
@@ -188,6 +198,7 @@ final class RideSessionController extends Notifier<RideSession?> {
       repo: repo,
       sensors: ref.read(sensorsFactoryProvider)(),
       output: ref.read(cueOutputProvider),
+      keepAlive: ref.read(rideKeepAliveProvider),
       options: await RideOptions.load(repo),
       autoTick: ref.read(rideAutoTickProvider),
     );

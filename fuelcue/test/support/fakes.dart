@@ -68,10 +68,7 @@ final class FakeSensors implements RideSensors {
   double climbed = 0;
 
   @override
-  Future<bool> start({
-    required String notificationTitle,
-    required String notificationBody,
-  }) async {
+  Future<bool> start() async {
     started = true;
     return available;
   }
@@ -137,10 +134,18 @@ final class FakeOutput implements CueOutput {
   final StreamController<CueAnswer> answers = StreamController.broadcast();
   int cleared = 0;
   String? language;
+  String? channelName;
+  String? channelDescription;
 
   @override
-  Future<void> prepare({required String languageCode}) async {
+  Future<void> prepare({
+    required String languageCode,
+    required String channelName,
+    required String channelDescription,
+  }) async {
     language = languageCode;
+    this.channelName = channelName;
+    this.channelDescription = channelDescription;
   }
 
   @override
@@ -189,4 +194,53 @@ final class FakeOutput implements CueOutput {
 
   @override
   Future<void> dispose() => answers.close();
+}
+
+/// One call to [RideKeepAlive.start].
+typedef KeepAliveStart = ({
+  String title,
+  String body,
+  String channelName,
+  String channelDescription,
+  bool location,
+});
+
+/// Records what the ride asked of the foreground service, and plays the
+/// phone's sleep-proof clock.
+final class FakeKeepAlive implements RideKeepAlive {
+  final List<KeepAliveStart> starts = [];
+  int stops = 0;
+
+  /// What [sinceBoot] answers. Null: the phone has no such clock.
+  Duration? bootClock;
+
+  /// Whether the service is running now, as the last call left it.
+  bool running = false;
+
+  @override
+  Future<void> start({
+    required String title,
+    required String body,
+    required String channelName,
+    required String channelDescription,
+    required bool location,
+  }) async {
+    starts.add((
+      title: title,
+      body: body,
+      channelName: channelName,
+      channelDescription: channelDescription,
+      location: location,
+    ));
+    running = true;
+  }
+
+  @override
+  Future<void> stop() async {
+    stops++;
+    running = false;
+  }
+
+  @override
+  Future<Duration?> sinceBoot() async => bootClock;
 }

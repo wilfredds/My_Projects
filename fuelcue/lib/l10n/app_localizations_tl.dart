@@ -618,6 +618,20 @@ class L10nTl extends L10n {
       'Darating ang mga paalala sa boses at vibration.';
 
   @override
+  String get rideChannelName => 'Ride na tumatakbo';
+
+  @override
+  String get rideChannelDescription =>
+      'Lumalabas habang kino-coach ng FuelCue ang ride mo, para tuloy ang coaching kahit patay ang screen.';
+
+  @override
+  String get cueChannelName => 'Mga paalala sa ride';
+
+  @override
+  String get cueChannelDescription =>
+      'Kung kailan kakain, iinom at magpapalamig.';
+
+  @override
   String get ridePermissionLocation =>
       'Kung walang lokasyon, timer lang ang FuelCue: walang layo, walang hintay sa pababa, walang auto-pause.';
 

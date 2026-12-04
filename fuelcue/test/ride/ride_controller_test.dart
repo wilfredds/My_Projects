@@ -32,6 +32,7 @@ void main() {
           return sensors;
         }),
         cueOutputProvider.overrideWith((ref) => FakeOutput()),
+        rideKeepAliveProvider.overrideWithValue(FakeKeepAlive()),
       ],
     );
     addTearDown(container.dispose);
@@ -43,6 +44,7 @@ void main() {
       repo: repo,
       sensors: FakeSensors(),
       output: FakeOutput(),
+      keepAlive: FakeKeepAlive(),
       options: const RideOptions(languageCode: 'en'),
       setup: testSetup(),
       name: 'Left open',

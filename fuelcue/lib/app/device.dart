@@ -11,6 +11,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../data/gpx_parser.dart';
+import '../ride/platform_io.dart';
 
 /// The few things the screens ask of the phone itself. Each is a function
 /// behind a provider, so a widget test can stand in for the phone.
@@ -108,4 +109,10 @@ final keepAwakeProvider = Provider<Future<void> Function(bool on)>(
       // No such control on this device: the ride still works.
     }
   },
+);
+
+/// Sends the app to the background, as Home does, without closing it.
+/// Returns false when the phone could not.
+final moveToBackgroundProvider = Provider<Future<bool> Function()>(
+  (ref) => AppHost.moveTaskToBack,
 );

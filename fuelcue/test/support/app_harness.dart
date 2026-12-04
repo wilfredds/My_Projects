@@ -26,6 +26,7 @@ final class Harness {
   final ProviderContainer container;
   final FakeSensors sensors = FakeSensors();
   final FakeOutput output = FakeOutput();
+  final FakeKeepAlive keepAlive = FakeKeepAlive();
 
   /// What the "export my data" button handed to the share sheet.
   Map<String, Object?>? exported;
@@ -84,6 +85,7 @@ Future<Harness> pumpFuelCue(
       rideAutoTickProvider.overrideWithValue(false),
       sensorsFactoryProvider.overrideWithValue(() => harness.sensors),
       cueOutputProvider.overrideWith((ref) => harness.output),
+      rideKeepAliveProvider.overrideWith((ref) => harness.keepAlive),
       keepAwakeProvider.overrideWithValue((_) async {}),
       placeLookupProvider.overrideWithValue(() async => harness.place),
       gpxPickerProvider.overrideWithValue(() async {

@@ -615,6 +615,19 @@ class L10nEn extends L10n {
   String get rideNotificationBody => 'Cues will come by voice and vibration.';
 
   @override
+  String get rideChannelName => 'Ride in progress';
+
+  @override
+  String get rideChannelDescription =>
+      'Shows while FuelCue is coaching a ride, so the coaching keeps going with the screen off.';
+
+  @override
+  String get cueChannelName => 'Ride cues';
+
+  @override
+  String get cueChannelDescription => 'When to eat, drink and cool down.';
+
+  @override
   String get ridePermissionLocation =>
       'Without location, FuelCue runs as a timer: no distance, no descent hold, no auto-pause.';
 

@@ -1087,6 +1087,30 @@ abstract class L10n {
   /// **'Cues will come by voice and vibration.'**
   String get rideNotificationBody;
 
+  /// No description provided for @rideChannelName.
+  ///
+  /// In en, this message translates to:
+  /// **'Ride in progress'**
+  String get rideChannelName;
+
+  /// No description provided for @rideChannelDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows while FuelCue is coaching a ride, so the coaching keeps going with the screen off.'**
+  String get rideChannelDescription;
+
+  /// No description provided for @cueChannelName.
+  ///
+  /// In en, this message translates to:
+  /// **'Ride cues'**
+  String get cueChannelName;
+
+  /// No description provided for @cueChannelDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'When to eat, drink and cool down.'**
+  String get cueChannelDescription;
+
   /// No description provided for @ridePermissionLocation.
   ///
   /// In en, this message translates to:

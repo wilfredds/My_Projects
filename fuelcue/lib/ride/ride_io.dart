@@ -24,15 +24,13 @@ final class Motion {
   bool get hasFix => speedMps != null;
 }
 
-/// Where the ride's movement comes from. The real one wraps the phone's GPS
-/// behind a foreground service; tests use a scripted one.
+/// Where the ride's movement comes from. The real one wraps the phone's GPS;
+/// tests use a scripted one. What keeps it running with the screen off is
+/// [RideKeepAlive], not the sensors.
 abstract interface class RideSensors {
   /// Asks for permission and starts listening. Returns false when location
   /// is unavailable or refused; the ride then runs as a timer.
-  Future<bool> start({
-    required String notificationTitle,
-    required String notificationBody,
-  });
+  Future<bool> start();
 
   /// The movement since the previous call.
   Motion take();
@@ -41,6 +39,36 @@ abstract interface class RideSensors {
   double get climbM;
 
   Future<void> stop();
+}
+
+/// What keeps a ride running while the phone is in a pocket: on Android, a
+/// foreground service of the app's own that shows the ongoing "coaching
+/// your ride" notification and holds the processor awake, with or without
+/// GPS, until [stop].
+///
+/// [BLUEPRINT] "Android foreground service ... the supported way to keep GPS
+/// and timers alive for hours."
+abstract interface class RideKeepAlive {
+  /// Starts (or updates) the ride's foreground service. [location] says
+  /// whether GPS is running for this ride, which decides what kind of
+  /// service Android is told it is. Every text is already in the rider's
+  /// language. Never throws: a ride without it still runs while the screen
+  /// is on.
+  Future<void> start({
+    required String title,
+    required String body,
+    required String channelName,
+    required String channelDescription,
+    required bool location,
+  });
+
+  /// Ends the service, its notification and its hold on the processor.
+  Future<void> stop();
+
+  /// Time on a clock that keeps counting while the phone sleeps and that
+  /// the rider cannot set, or null when the phone cannot say. Only
+  /// differences between two readings mean anything.
+  Future<Duration?> sinceBoot();
 }
 
 /// An answer given outside the app's own screen, for one named cue (or
@@ -65,7 +93,14 @@ List<CueResponse> answersFor(Cue cue) => [
 /// The three channels a cue reaches the rider through.
 /// (Blueprint: voice first, then vibration, then the screen.)
 abstract interface class CueOutput {
-  Future<void> prepare({required String languageCode});
+  /// Gets voice and notifications ready. [channelName] and
+  /// [channelDescription] are how the cue notifications are listed in the
+  /// phone's settings, in the rider's language.
+  Future<void> prepare({
+    required String languageCode,
+    required String channelName,
+    required String channelDescription,
+  });
 
   /// Delivers [cue]. [title] and [sentence] are already in the rider's
   /// language. [actions] are the notification's buttons.
@@ -146,10 +181,7 @@ final class NoSensors implements RideSensors {
   const NoSensors();
 
   @override
-  Future<bool> start({
-    required String notificationTitle,
-    required String notificationBody,
-  }) async => false;
+  Future<bool> start() async => false;
 
   @override
   Motion take() => Motion.none;
@@ -166,7 +198,11 @@ final class SilentOutput implements CueOutput {
   const SilentOutput();
 
   @override
-  Future<void> prepare({required String languageCode}) async {}
+  Future<void> prepare({
+    required String languageCode,
+    required String channelName,
+    required String channelDescription,
+  }) async {}
 
   @override
   Future<void> present(
@@ -200,4 +236,25 @@ final class SilentOutput implements CueOutput {
 
   @override
   Future<void> dispose() async {}
+}
+
+/// Nothing keeps the ride alive: it runs while the app is on screen. Used
+/// where there is no phone underneath.
+final class NoKeepAlive implements RideKeepAlive {
+  const NoKeepAlive();
+
+  @override
+  Future<void> start({
+    required String title,
+    required String body,
+    required String channelName,
+    required String channelDescription,
+    required bool location,
+  }) async {}
+
+  @override
+  Future<void> stop() async {}
+
+  @override
+  Future<Duration?> sinceBoot() async => null;
 }

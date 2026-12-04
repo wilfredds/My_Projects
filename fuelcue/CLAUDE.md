@@ -18,9 +18,14 @@ overview; `supabase/README.md` has the database rules.
   project configured at all.
 - Screens talk to `Repository` through Riverpod providers
   (`lib/app/providers.dart`), never to Drift directly.
-- Hardware sits behind `RideSensors` and `CueOutput` (`lib/ride/ride_io.dart`).
-  The real ones are in `platform_io.dart`; tests use the fakes in
-  `test/support/fakes.dart`.
+- Hardware sits behind `RideSensors`, `CueOutput` and `RideKeepAlive`
+  (`lib/ride/ride_io.dart`). The real ones are in `platform_io.dart`; tests
+  use the fakes in `test/support/fakes.dart`.
+- Every ride, GPS or not, runs inside the app's own foreground service
+  (`RideService.kt`, through `RideKeepAlive`), started when the session
+  connects and stopped on finish, discard and detach. Do not go back to
+  geolocator's `ForegroundNotificationConfig`: README, "Keeping the ride
+  alive on Android", says why.
 
 ## Workflow
 
@@ -62,13 +67,22 @@ overview; `supabase/README.md` has the database rules.
 - In widget tests, open, seed and close the database inside
   `tester.runAsync`, and read assets from disk (`builtInFoodsJson()`):
   `rootBundle.loadString` never completes in the second test of a file.
-- The ride timer runs on a real `Stopwatch`. Tests set `rideAutoTickProvider`
-  to false and drive the session with `rideFor(...)`.
+- The ride timer ticks once a second and reads `SleepAwareClock`: the phone's
+  `elapsedRealtime` when the Android side answers, a `Stopwatch` when it
+  does not. Tests set `rideAutoTickProvider` to false and drive the session
+  with `rideFor(...)`, or with `tickNow()` and `FakeKeepAlive.bootClock` to
+  test the clock itself.
+- The Flutter engine outlives the Activity (`MainActivity.kt` caches it), so
+  `main()` runs once per process, not once per window, and a running
+  `RideSession` survives the window closing. Back on Home while a ride runs
+  sends the app to the background; `test/app/back_test.dart` guards it.
 - A Riverpod notifier cannot read `state` inside `ref.onDispose`;
   `RideSessionController` keeps its own `_current` for that.
 - `flutter_local_notifications` delivers notification-button taps in a
   background isolate. They are forwarded to the UI isolate through
-  `IsolateNameServer` (`platform_io.dart`).
+  `IsolateNameServer` (`platform_io.dart`). That is the only way an answer
+  may arrive: `onDidReceiveNotificationResponse` comes through the exported
+  MainActivity, where any app can forge one, so it answers nothing.
 - There is no Android SDK in the remote environment (`dl.google.com` is
   blocked), so the APK is only ever built by `fuelcue-ci.yml`. Nothing in
   `platform_io.dart` or the Android manifest has been exercised on a device.

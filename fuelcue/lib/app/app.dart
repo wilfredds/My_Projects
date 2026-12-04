@@ -9,6 +9,7 @@ import '../features/review/history_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../l10n/app_localizations.dart';
 import '../ui/widgets.dart';
+import 'device.dart';
 import 'providers.dart';
 import 'theme.dart';
 
@@ -49,18 +50,36 @@ class RootGate extends ConsumerWidget {
 }
 
 /// The five places in the app, on a bottom bar a thumb can reach.
-class HomeShell extends StatefulWidget {
+///
+/// While a ride is running, Back here sends the app to the background, as
+/// Home does, instead of closing it: on Android 15 and older, closing it is
+/// what Back at the first screen does, and that used to end the coaching
+/// without a word. Back on the ride screen comes here and the ride carries
+/// on.
+class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
 
   @override
-  State<HomeShell> createState() => _HomeShellState();
+  ConsumerState<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends ConsumerState<HomeShell> {
   int _index = 0;
 
   @override
   Widget build(BuildContext context) {
+    final session = ref.watch(rideSessionProvider);
+    final riding = session != null && !session.isClosed;
+    return PopScope<Object?>(
+      canPop: !riding,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) ref.read(moveToBackgroundProvider)();
+      },
+      child: _scaffold(context),
+    );
+  }
+
+  Widget _scaffold(BuildContext context) {
     final l10n = L10n.of(context);
     return Scaffold(
       body: IndexedStack(

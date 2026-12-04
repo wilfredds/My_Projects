@@ -52,4 +52,8 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // RideService: ServiceCompat.startForeground with a service type (1.12+),
+    // NotificationCompat. Declared here rather than relied on through a
+    // plugin; Gradle picks a newer one if a plugin needs it.
+    implementation("androidx.core:core:1.13.1")
 }
