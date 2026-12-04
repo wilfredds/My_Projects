@@ -126,6 +126,92 @@ void main() {
       await tester.runAsync(session.settled);
     });
 
+    testWidgets('a new cue starts in view even after the list was scrolled, '
+        'on a small phone with large text ($language)', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final l10n = lookupL10n(Locale(language));
+      final h = await pumpFuelCue(
+        tester,
+        language: language,
+        size: const Size(360, 640),
+      );
+      const bars = FakeViewPadding(top: 24, bottom: 48);
+      tester.view
+        ..padding = bars
+        ..viewPadding = bars;
+      await tester.pumpAndSettle();
+      const visibleTop = 24.0;
+
+      await tester.tapOn(find.widgetWithText(FilledButton, l10n.homePlanRide));
+      await tester.type(fieldLabelled(l10n.planName), 'Tagaytay loop');
+      await tester.type(fieldLabelled(l10n.planDistance), '60');
+      await tester.type(fieldLabelled(l10n.planClimb), '500');
+      await tester.type(fieldLabelled(l10n.planHours), '3');
+      await tester.type(fieldLabelled(l10n.planMinutes), '0');
+      await tester.tapOn(find.widgetWithText(FilledButton, l10n.planSeeBrief));
+      await tester.tapOn(find.widgetWithText(FilledButton, l10n.briefStart));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 150)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(RideScreen), findsOneWidget);
+      final session = h.container.read(rideSessionProvider)!;
+
+      for (var minute = 0; minute < 90; minute++) {
+        await rideFor(tester, h, const Duration(minutes: 1));
+        if (session.state.value.view.activeCue != null) break;
+      }
+      final first = session.state.value.view.activeCue;
+      expect(first, isNotNull);
+
+      // The symptom button sits at the end of the list while a cue is up:
+      // scroll down to it, as a rider would, and tap it.
+      final symptom = find.ancestor(
+        of: find.text(l10n.rideSymptom),
+        matching: find.bySubtype<ButtonStyleButton>(),
+      );
+      await tester.scrollUntilVisible(
+        symptom,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      final scrolled = tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position
+          .pixels;
+      final firstWords = find.text(session.text.sentence(first!));
+      expect(
+        scrolled > 0 &&
+            (firstWords.evaluate().isEmpty ||
+                tester.getRect(firstWords).top < visibleTop),
+        isTrue,
+        reason: 'the list is scrolled past the start of the cue',
+      );
+      await tester.tap(symptom);
+      await tester.runAsync(session.settled);
+      await tester.pumpAndSettle();
+
+      final coolDown = session.state.value.view.activeCue;
+      expect(coolDown?.kind, CueKind.coolDown);
+      final done = tester.getRect(
+        find.widgetWithText(FilledButton, l10n.actionDone),
+      );
+      final words = tester.getRect(find.text(session.text.sentence(coolDown!)));
+      // The new cue is read from its start: its title is whole and in view,
+      // and its sentence starts in view above Done. (The test font is far
+      // wider than the phone's, so a long title can push the sentence low.)
+      final title = tester.getRect(
+        find.text(session.text.title(coolDown).toUpperCase()),
+      );
+      expect(title.top, greaterThanOrEqualTo(visibleTop));
+      expect(title.bottom, lessThanOrEqualTo(done.top));
+      expect(words.top, greaterThanOrEqualTo(visibleTop));
+      expect(words.top, lessThan(done.top));
+      await tester.runAsync(session.settled);
+    });
+
     testWidgets('every screen fits a small phone with large text ($language)', (
       tester,
     ) async {

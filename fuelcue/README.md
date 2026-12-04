@@ -63,7 +63,9 @@ Done button, with Later and Skip smaller above it when the cue allows them;
 each answer names the cue it was drawn for, so a tap that lands after a
 newer cue has replaced it answers nothing. I ate, I drank and Refilled come
 back once the cue is answered; Cramps or dizzy stays reachable either way
-(under the gauges while a cue is up). The fuel tank is a teaching picture,
+(under the gauges while a cue is up). Whenever a new cue appears, the list
+above the answers scrolls back to the top, so its words are in view even if
+the rider had scrolled down to Cramps or dizzy. The fuel tank is a teaching picture,
 not a measurement, and the screen says so: a bar and rough words for a
 screen reader, never a percentage or grams. Ending a ride, from the ride
 screen or from Home's "End it", always asks first. `test/app/small_screen_test.dart`

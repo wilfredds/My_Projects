@@ -69,11 +69,29 @@ class _RideScreenState extends ConsumerState<RideScreen> {
   late final Future<void> Function(bool) _keepAwake;
   bool _ending = false;
 
+  /// The list above the answers. It is the same list with or without a cue,
+  /// so it keeps its offset across cues; [_onRideUi] puts each new cue back
+  /// at the top, where the rider looks for it.
+  final _scroll = ScrollController();
+  String? _shownCueId;
+
   RideSession get _session => widget.session;
+
+  /// A new cue (or none) is up: scroll back to the top so its text is in
+  /// view. Without this, a rider who scrolled down to "Cramps or dizzy"
+  /// would get the cool-down cue drawn above the visible part of the list.
+  void _onRideUi() {
+    final id = _session.state.value.view.activeCue?.id;
+    if (id == _shownCueId) return;
+    _shownCueId = id;
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
 
   @override
   void initState() {
     super.initState();
+    _shownCueId = _session.state.value.view.activeCue?.id;
+    _session.state.addListener(_onRideUi);
     _keepAwake = ref.read(keepAwakeProvider);
     ref
         .read(repositoryProvider)
@@ -84,7 +102,19 @@ class _RideScreenState extends ConsumerState<RideScreen> {
   }
 
   @override
+  void didUpdateWidget(RideScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.session != widget.session) {
+      oldWidget.session.state.removeListener(_onRideUi);
+      widget.session.state.addListener(_onRideUi);
+      _onRideUi();
+    }
+  }
+
+  @override
   void dispose() {
+    _session.state.removeListener(_onRideUi);
+    _scroll.dispose();
     _keepAwake(false);
     super.dispose();
   }
@@ -353,6 +383,7 @@ class _RideScreenState extends ConsumerState<RideScreen> {
               child: LayoutBuilder(
                 builder: (context, box) {
                   final list = ListView(
+                    controller: _scroll,
                     padding: const EdgeInsets.all(Gap.m),
                     children: [
                       if (cue != null)
