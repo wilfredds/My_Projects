@@ -70,7 +70,9 @@ overview; `supabase/README.md` has the database rules.
   `SyncService` refuses to run for any other account until the rider has
   chosen (Settings); never bypass that check, and clear the pull cursors
   whenever the owner changes. Close the `SyncService` (`stopSync` in
-  `settings_screen.dart`) before wiping the database.
+  `settings_screen.dart`) before wiping the database, and end a running
+  ride with the controller's `finish(discard: true)`, never `detach()`,
+  which leaves its cue on the lock screen. `removePhoneData` does both.
 - The Supabase session lives in flutter_secure_storage
   (`secureAuthOptions` in `lib/data/sync/secure_session_storage.dart`).
   Never call `Supabase.initialize` without it.
@@ -107,6 +109,12 @@ overview; `supabase/README.md` has the database rules.
   `main()` runs once per process, not once per window, and a running
   `RideSession` survives the window closing. Back on Home while a ride runs
   sends the app to the background; `test/app/back_test.dart` guards it.
+- A widget that ending the ride or a wipe takes off the screen (Home's
+  ride card, Settings once the profile is gone) must not gate what follows
+  on its own `mounted` or `ref`: navigate with the `NavigatorState` and
+  read providers from the `ProviderContainer` captured before the await.
+  Widget tests only see this when a fake holds the await open while frames
+  are pumped (`FakeKeepAlive.holdStop`, `Harness.holdCacheClean`).
 - A Riverpod notifier cannot read `state` inside `ref.onDispose`;
   `RideSessionController` keeps its own `_current` for that.
 - `flutter_local_notifications` delivers notification-button taps in a

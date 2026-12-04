@@ -1408,6 +1408,14 @@ class L10nTl extends L10n {
       'Tapusin muna ang ride mo. Pagkatapos, puwede mo nang idagdag sa account na ito ang data ng phone na ito.';
 
   @override
+  String get settingsRideEnds =>
+      'May ride kang hindi pa tapos. Ihihinto ito at buburahin, at wala ito sa anumang backup.';
+
+  @override
+  String get settingsRemoveFailed =>
+      'Hindi nabura nang buo ang data sa phone na ito. Pindutin ang Burahin ang data ko para subukan ulit.';
+
+  @override
   String settingsSyncRefused(String items) {
     return 'Na-backup na, maliban sa hindi tinanggap ng server. Nasa phone na ito lang iyon: $items.';
   }

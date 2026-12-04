@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -500,6 +501,44 @@ void main() {
       () => h.repo.rideDetail(session.rideId),
     ))!;
     expect(row.ride.status, 'finished');
+  });
+
+  testWidgets('End and review on Home opens the review even when the ride\'s '
+      'end takes the card away first', (tester) async {
+    final h = await pumpFuelCue(tester);
+    await planRide(tester);
+    await tester.tapOn(find.widgetWithText(FilledButton, 'Start ride'));
+    await rideFor(tester, h, const Duration(minutes: 3));
+    final session = h.container.read(rideSessionProvider)!;
+    await leaveRideScreen(tester);
+
+    // On a phone, stopping the ride's service is a round trip to Android,
+    // and frames keep coming while it happens.
+    final stopping = h.keepAlive.holdStop = Completer<void>();
+    final stopsBefore = h.keepAlive.stops;
+    await tester.tapOn(find.widgetWithText(OutlinedButton, 'End it'));
+    await tester.tap(find.text('End and review'));
+    for (var i = 0; i < 100 && h.keepAlive.stops == stopsBefore; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(h.keepAlive.stops, stopsBefore + 1, reason: 'the ride is ending');
+    // The ride is stored as finished by now, so Home draws without it.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('You have a ride in progress'), findsNothing);
+
+    stopping.complete();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pumpAndSettle();
+    expect(session.isClosed, isTrue);
+    expect(find.byType(ReviewScreen), findsOneWidget);
   });
 
   testWidgets('End it on Home can throw the ride away', (tester) async {

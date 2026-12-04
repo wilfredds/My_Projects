@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fuel_engine/fuel_engine.dart';
+import 'package:fuelcue/app/providers.dart';
 import 'package:fuelcue/data/gpx_parser.dart';
 import 'package:fuelcue/data/repository.dart';
 import 'package:fuelcue/data/sync/account.dart';
@@ -10,6 +11,7 @@ import 'package:fuelcue/data/sync/sync_service.dart';
 import 'package:fuelcue/app/auto_sync.dart';
 import 'package:fuelcue/features/onboarding/onboarding_screen.dart';
 import 'package:fuelcue/features/planner/brief_screen.dart';
+import 'package:fuelcue/ride/ride_session.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/app_harness.dart';
@@ -164,7 +166,188 @@ Future<void> planWithFood(
   await settle(tester);
 }
 
+/// Starts a ride and rides until a cue is up (spoken, vibrated, on the
+/// lock screen), then goes back to Home with the ride still running.
+Future<RideSession> rideUntilCue(WidgetTester tester, Harness h) async {
+  await planWithFood(tester);
+  await tester.tapOn(find.widgetWithText(FilledButton, 'Start ride'));
+  await rideFor(tester, h, const Duration(minutes: 21));
+  final session = h.container.read(rideSessionProvider)!;
+  expect(session.state.value.view.activeCue, isNotNull);
+  expect(h.output.presented, isNotEmpty);
+  await tester.pageBack();
+  await settle(tester);
+  expect(session.isClosed, isFalse);
+  return session;
+}
+
+/// What the removal dialogs say when a ride is in progress.
+const rideEndsWarning =
+    'You have a ride in progress. It will be ended and deleted, and it is '
+    'not in any backup.';
+
+/// Checks that the ride [session] was ended for good before its data went:
+/// its cue and stop card are taken down (with the voice and vibration),
+/// and GPS and the ride's service are stopped.
+void expectSilenced(
+  Harness h,
+  RideSession session, {
+  required int clearedBefore,
+  required int catchUpsClearedBefore,
+  required int stopsBefore,
+}) {
+  expect(session.isClosed, isTrue);
+  expect(
+    h.output.cleared,
+    greaterThan(clearedBefore),
+    reason: 'the cue, its voice and its vibration are taken down',
+  );
+  expect(
+    h.output.catchUpsCleared,
+    greaterThan(catchUpsClearedBefore),
+    reason: 'a stop card is taken down too',
+  );
+  expect(h.sensors.stopped, isTrue);
+  expect(h.keepAlive.stops, greaterThan(stopsBefore));
+  expect(h.keepAlive.running, isFalse);
+}
+
 void main() {
+  group('removing data during a ride', () {
+    testWidgets('Delete everything warns, then ends the ride and takes its '
+        'cue down before wiping', (tester) async {
+      final h = await pumpFuelCue(tester);
+      final session = await rideUntilCue(tester, h);
+      final cleared = h.output.cleared;
+      final catchUps = h.output.catchUpsCleared;
+      final stops = h.keepAlive.stops;
+
+      await tester.tapOn(find.text('Settings'));
+      await tester.tapOn(find.text('Delete my data'));
+      expect(find.text(rideEndsWarning), findsOneWidget);
+      await tester.tap(find.text('Delete everything'));
+      await settle(tester);
+
+      expectSilenced(
+        h,
+        session,
+        clearedBefore: cleared,
+        catchUpsClearedBefore: catchUps,
+        stopsBefore: stops,
+      );
+      expect(await tester.runAsync(h.repo.profile), isNull);
+      expect(await tester.runAsync(h.repo.activeRide), isNull);
+      expect(find.byType(OnboardingScreen), findsOneWidget);
+    });
+
+    testWidgets('signing out with "Also remove this phone\'s data" warns '
+        'once it is ticked, then ends the ride and takes its cue down', (
+      tester,
+    ) async {
+      final account = _FakeAccount('rider@example.com');
+      final h = await pumpFuelCue(tester, account: account);
+      final session = await rideUntilCue(tester, h);
+      final cleared = h.output.cleared;
+      final catchUps = h.output.catchUpsCleared;
+      final stops = h.keepAlive.stops;
+
+      await tester.tapOn(find.text('Settings'));
+      await tester.tapOn(find.widgetWithText(OutlinedButton, 'Sign out'));
+      expect(
+        find.text(rideEndsWarning),
+        findsNothing,
+        reason: 'signing out alone leaves the ride running',
+      );
+      await tester.tapOn(find.text('Also remove this phone\'s data'));
+      expect(find.text(rideEndsWarning), findsOneWidget);
+      await tester.tapOn(find.widgetWithText(FilledButton, 'Sign out'));
+      await settle(tester);
+
+      expect(account.signedOut, 1);
+      expectSilenced(
+        h,
+        session,
+        clearedBefore: cleared,
+        catchUpsClearedBefore: catchUps,
+        stopsBefore: stops,
+      );
+      expect(await tester.runAsync(h.repo.profile), isNull);
+      expect(find.byType(OnboardingScreen), findsOneWidget);
+    });
+
+    testWidgets('signing out without removing anything keeps the ride '
+        'running', (tester) async {
+      final account = _FakeAccount('rider@example.com');
+      final h = await pumpFuelCue(tester, account: account);
+      final session = await rideUntilCue(tester, h);
+      final cleared = h.output.cleared;
+
+      await tester.tapOn(find.text('Settings'));
+      await tester.tapOn(find.widgetWithText(OutlinedButton, 'Sign out'));
+      await tester.tapOn(find.widgetWithText(FilledButton, 'Sign out'));
+      await settle(tester);
+
+      expect(account.signedOut, 1);
+      expect(session.isClosed, isFalse);
+      expect(h.output.cleared, cleared);
+      expect(h.keepAlive.running, isTrue);
+    });
+
+    testWidgets('removing another account\'s data warns about the ride in '
+        'progress, then ends it and takes its cue down', (tester) async {
+      final account = _FakeAccount('rider@example.com');
+      final h = await pumpFuelCue(tester, account: account);
+      await tester.runAsync(
+        () => h.repo.setSetting(
+          SyncService.ownerKey,
+          '22222222-2222-4222-8222-222222222222',
+        ),
+      );
+      await settle(tester);
+      final session = await rideUntilCue(tester, h);
+      final cleared = h.output.cleared;
+      final catchUps = h.output.catchUpsCleared;
+      final stops = h.keepAlive.stops;
+
+      await tester.tapOn(find.text('Settings'));
+      await tester.tapOn(find.text('Remove this phone\'s data'));
+      expect(find.text(rideEndsWarning), findsOneWidget);
+      await tester.tapOn(find.widgetWithText(FilledButton, 'Remove'));
+      await settle(tester);
+
+      expectSilenced(
+        h,
+        session,
+        clearedBefore: cleared,
+        catchUpsClearedBefore: catchUps,
+        stopsBefore: stops,
+      );
+      expect(await tester.runAsync(h.repo.profile), isNull);
+      expect(await tester.runAsync(h.repo.activeRide), isNull);
+    });
+
+    testWidgets('a ride left open by an earlier run is named too', (
+      tester,
+    ) async {
+      final h = await pumpFuelCue(
+        tester,
+        seed: (db) => Repository(db).startRide(
+          setup: testSetup(),
+          name: 'Open ride',
+          startedAt: DateTime.now(),
+        ),
+      );
+      await settle(tester);
+      await tester.tapOn(find.text('Settings'));
+      await tester.tapOn(find.text('Delete my data'));
+      expect(find.text(rideEndsWarning), findsOneWidget);
+      await tester.tap(find.text('Delete everything'));
+      await settle(tester);
+      expect(await tester.runAsync(h.repo.activeRide), isNull);
+      expect(find.byType(OnboardingScreen), findsOneWidget);
+    });
+  });
+
   group('settings', () {
     testWidgets('switching to Tagalog changes the app and the stored choice', (
       tester,
@@ -232,6 +415,7 @@ void main() {
       await tester.tapOn(find.text('Settings'));
       await tester.tapOn(find.text('Delete my data'));
       expect(find.text('Delete everything?'), findsOneWidget);
+      expect(find.text(rideEndsWarning), findsNothing, reason: 'no ride');
       await tester.tap(find.text('Delete everything'));
       await settle(tester);
       expect(await tester.runAsync(h.repo.profile), isNull);
@@ -547,6 +731,75 @@ void main() {
         await tester.runAsync(() => h.repo.setting(SyncService.ownerKey)),
         account.store.userId,
         reason: 'the phone now syncs with this account',
+      );
+      expect(find.text(rideEndsWarning), findsNothing, reason: 'no ride');
+    });
+
+    testWidgets('removing another account\'s data reports the backup that '
+        'follows truly, though the wipe takes Settings away first', (
+      tester,
+    ) async {
+      final account = _FakeAccount('rider@example.com');
+      final h = await pumpFuelCue(tester, account: account);
+      await tester.runAsync(
+        () => h.repo.setSetting(
+          SyncService.ownerKey,
+          '22222222-2222-4222-8222-222222222222',
+        ),
+      );
+      await settle(tester);
+      await tester.tapOn(find.text('Settings'));
+      await tester.tapOn(find.text('Remove this phone\'s data'));
+      // On a phone the cache clean-up is file I/O, and frames keep coming.
+      final cleaning = h.holdCacheClean = Completer<void>();
+      await tester.tap(find.widgetWithText(FilledButton, 'Remove'));
+      for (var i = 0; i < 50; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump(const Duration(milliseconds: 16));
+        if (find.byType(OnboardingScreen).evaluate().isNotEmpty) break;
+      }
+      expect(
+        find.byType(OnboardingScreen),
+        findsOneWidget,
+        reason: 'the profile is gone, so Settings is no longer on screen',
+      );
+      cleaning.complete();
+      await settle(tester);
+
+      expect(h.cacheCopiesCleared, 1);
+      expect(
+        await tester.runAsync(() => h.repo.setting(SyncService.ownerKey)),
+        account.store.userId,
+      );
+      expect(find.textContaining('Backup did not finish'), findsNothing);
+      expect(find.text('Backed up.'), findsOneWidget);
+    });
+
+    testWidgets('if another account\'s data cannot be removed, the rider is '
+        'told that, not that a backup failed', (tester) async {
+      final account = _FakeAccount('rider@example.com');
+      final h = await pumpFuelCue(tester, account: account);
+      await tester.runAsync(
+        () => h.repo.setSetting(
+          SyncService.ownerKey,
+          '22222222-2222-4222-8222-222222222222',
+        ),
+      );
+      await settle(tester);
+      h.cacheCleanError = Exception('disk');
+      await tester.tapOn(find.text('Settings'));
+      await tester.tapOn(find.text('Remove this phone\'s data'));
+      await tester.tapOn(find.widgetWithText(FilledButton, 'Remove'));
+      await settle(tester);
+      expect(find.textContaining('Backup did not finish'), findsNothing);
+      expect(
+        find.text(
+          'This phone\'s data could not all be removed. Tap Delete my data '
+          'to try again.',
+        ),
+        findsOneWidget,
       );
     });
   });

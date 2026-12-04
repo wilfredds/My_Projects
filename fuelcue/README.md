@@ -257,6 +257,14 @@ the phone's own settings list.
   changes hands; offline the account is still signed out on the phone, so
   the removal still happens, and a sign-out or removal that fails says so.
   Pull cursors are cleared whenever the owner changes.
+- Removing this phone's data (Delete everything, Remove this phone's data,
+  Sign out with "Also remove this phone's data") is allowed mid-ride, but
+  the dialog then says the ride in progress will be ended and deleted and
+  is in no backup (a ride is only sent once it has ended). The ride is
+  ended and thrown away before the wipe, as Discard would, so its cue and
+  stop card come down and voice, vibration, GPS and the ride's service stop
+  (`removePhoneData` in `settings_screen.dart`; `detach()` would leave the
+  cue up).
 - A row the server refuses for good (a CHECK, row-level security, a missing
   parent, a malformed value) no longer stops the sync: that batch is retried
   one row at a time, the refused rows stay on the phone, out of later syncs
@@ -379,7 +387,9 @@ Verified by automated tests, here and in CI:
   the catch-up card on voice, vibration and the
   notification, Settings changes mid-ride, the ride's foreground service
   started for every ride (GPS or timer) and stopped on finish, discard and
-  detach, Back never closing the app while a ride runs, a forged
+  detach, a ride ended and silenced before its data is removed mid-ride,
+  End and review on Home always opening the review, Back never closing the
+  app while a ride runs, a forged
   "notification opened" intent answering nothing, cue speech asking for
   audio focus, the notification channels named in the rider's language,
   a ride clock that counts minutes the phone slept through, the pre-ride
@@ -397,7 +407,7 @@ Verified by automated tests, here and in CI:
   fixed clock at 06:00 in Manila), a re-opened review showing the stored
   answers, built-in foods corrected and retired by a newer app, the
   export's and the GPX picker's cache copies deleted, and a GPX file
-  crafted to stall the parser (408 tests). Also: cue wording that
+  crafted to stall the parser (416 tests). Also: cue wording that
   says each food's portion (puto, dried mango, English plurals, Filipino
   names left as they are, grams as a number, Tagalog), the brief's packing
   list in food (packed, suggested, what more to bring, including when only

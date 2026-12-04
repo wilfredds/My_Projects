@@ -239,10 +239,15 @@ final class FakeKeepAlive implements RideKeepAlive {
     running = true;
   }
 
+  /// When set, [stop] waits for it after counting the call: a phone's
+  /// service takes a moment to stop, and frames keep coming meanwhile.
+  Completer<void>? holdStop;
+
   @override
   Future<void> stop() async {
     stops++;
     running = false;
+    await holdStop?.future;
   }
 
   @override

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -43,6 +45,10 @@ final class Harness {
 
   /// Thrown by the next clean-up of the cached copies, when set.
   Object? cacheCleanError;
+
+  /// When set, the clean-up of the cached copies waits for it, as the
+  /// phone's file deletes do, so a test can draw frames in between.
+  Completer<void>? holdCacheClean;
 
   /// What the next GPX import returns. Null means the rider cancelled.
   GpxRoute? gpx;
@@ -122,6 +128,7 @@ Future<Harness> pumpFuelCue(
         return harness.gpx;
       }),
       cachedCopiesCleanerProvider.overrideWithValue(() async {
+        await harness.holdCacheClean?.future;
         final error = harness.cacheCleanError;
         if (error != null) throw error;
         harness.cacheCopiesCleared++;

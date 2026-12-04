@@ -1409,6 +1409,14 @@ class L10nEn extends L10n {
       'Finish your ride first. Then you can add this phone\'s data to this account.';
 
   @override
+  String get settingsRideEnds =>
+      'You have a ride in progress. It will be ended and deleted, and it is not in any backup.';
+
+  @override
+  String get settingsRemoveFailed =>
+      'This phone\'s data could not all be removed. Tap Delete my data to try again.';
+
+  @override
   String settingsSyncRefused(String items) {
     return 'Backed up, except what the server would not accept. It stays on this phone: $items.';
   }

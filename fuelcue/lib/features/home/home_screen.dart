@@ -243,7 +243,10 @@ class _ActiveRideCardState extends ConsumerState<_ActiveRideCard> {
     final id = await ref
         .read(rideSessionProvider.notifier)
         .endAbandoned(discard: discard);
-    if (id == null || discard || !mounted) return;
+    // Not this card's own `mounted`: ending the ride is what takes the card
+    // off Home, often before the end has finished. The navigator outlives
+    // it.
+    if (id == null || discard || !navigator.mounted) return;
     await navigator.push(
       MaterialPageRoute<void>(
         builder: (_) => ReviewScreen(rideId: id, fresh: true),

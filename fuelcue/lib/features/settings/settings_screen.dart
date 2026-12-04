@@ -173,11 +173,24 @@ class SettingsScreen extends ConsumerWidget {
   /// rider is never left believing their account is gone when it is not.
   Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
     final l10n = L10n.of(context);
+    final rideOpen = await rideInProgress(ref);
+    if (!context.mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.settingsDeleteTitle),
-        content: Text(l10n.settingsDeleteBody),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.settingsDeleteBody),
+            if (rideOpen) ...[
+              const SizedBox(height: Gap.m),
+              const RideEndsWarning(),
+            ],
+          ],
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -238,8 +251,10 @@ class SettingsScreen extends ConsumerWidget {
 /// Stops the running sync, if any, for good (a new one is made when
 /// needed). A sync waiting on a slow network is not waited for long: once
 /// stopped it cannot write to the phone any more anyway.
-Future<void> stopSync(WidgetRef ref) async {
-  final sync = ref.read(syncServiceProvider);
+Future<void> stopSync(WidgetRef ref) =>
+    _stopSync(ref.read(syncServiceProvider));
+
+Future<void> _stopSync(SyncService? sync) async {
   if (sync == null) return;
   await sync.close().timeout(const Duration(seconds: 10), onTimeout: () {});
 }
@@ -247,14 +262,59 @@ Future<void> stopSync(WidgetRef ref) async {
 /// Removes the rider's data from this phone: ends the ride this run is
 /// driving, wipes the database (the built-in foods stay) and deletes the
 /// unencrypted copies left in the app's cache (an export, imported GPX
-/// files). Call [stopSync] first.
+/// files). Stops the sync first.
+///
+/// A ride in progress is ended for good, through the controller's queue,
+/// and thrown away, which also takes its cue and stop card down, stops the
+/// voice and the vibration, the GPS and the ride's service. `detach()` is
+/// for the app going away with the ride kept, and leaves the cue up.
+///
+/// Works on the app's [ProviderContainer], not on [ref]'s widget: ending
+/// the ride, and then the wipe, can take the calling widget off the screen
+/// (the profile goes, so the app goes back to onboarding).
 Future<void> removePhoneData(WidgetRef ref) async {
-  await stopSync(ref);
-  await ref.read(rideSessionProvider)?.detach();
-  ref.invalidate(rideSessionProvider);
-  await ref.read(repositoryProvider).wipe();
-  ref.invalidate(syncServiceProvider);
-  await ref.read(cachedCopiesCleanerProvider)();
+  final container = ProviderScope.containerOf(ref.context, listen: false);
+  await _stopSync(container.read(syncServiceProvider));
+  await container.read(rideSessionProvider.notifier).finish(discard: true);
+  container.invalidate(rideSessionProvider);
+  await container.read(repositoryProvider).wipe();
+  container.invalidate(syncServiceProvider);
+  await container.read(cachedCopiesCleanerProvider)();
+}
+
+/// Whether a ride is in progress: the one this run is driving, or one an
+/// earlier run left open.
+Future<bool> rideInProgress(WidgetRef ref) async {
+  final session = ref.read(rideSessionProvider);
+  if (session != null && !session.isClosed) return true;
+  return await ref.read(repositoryProvider).activeRide() != null;
+}
+
+/// Said in every dialog that removes this phone's data while a ride is in
+/// progress: the ride is ended and deleted, and no backup holds it (a ride
+/// is only sent once it has ended).
+class RideEndsWarning extends StatelessWidget {
+  const RideEndsWarning({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(Icons.warning_amber_outlined, color: theme.colorScheme.error),
+        const SizedBox(width: Gap.s),
+        Expanded(
+          child: Text(
+            L10n.of(context).settingsRideEnds,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 /// The kinds of the rows in [refused], in the rider's words, without
@@ -563,10 +623,13 @@ class _AccountCardState extends ConsumerState<_AccountCard> {
   /// to go, which is what to do before handing the phone to someone else.
   Future<void> _signOut(L10n l10n, Account account) async {
     var remove = false;
+    final rideOpen = await rideInProgress(ref);
+    if (!mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
+          scrollable: true,
           title: Text(l10n.settingsSignOutTitle),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -582,6 +645,12 @@ class _AccountCardState extends ConsumerState<_AccountCard> {
                 title: Text(l10n.settingsSignOutRemove),
                 subtitle: Text(l10n.settingsSignOutRemoveNote),
               ),
+              // Signing out alone leaves the ride running; removing the
+              // data ends it.
+              if (remove && rideOpen) ...[
+                const SizedBox(height: Gap.s),
+                const RideEndsWarning(),
+              ],
             ],
           ),
           actions: [
@@ -634,10 +703,7 @@ class _AccountCardState extends ConsumerState<_AccountCard> {
     );
     // A ride in progress holds its foods by their ids: renaming them under
     // it would point what it logs next at rows this account does not have.
-    final session = ref.read(rideSessionProvider);
-    final rideOpen =
-        (session != null && !session.isClosed) ||
-        await ref.read(repositoryProvider).activeRide() != null;
+    final rideOpen = await rideInProgress(ref);
     if (!mounted) return;
     if (rideOpen) {
       showRideOpen();
@@ -667,22 +733,43 @@ class _AccountCardState extends ConsumerState<_AccountCard> {
 
   /// Clears the other account's data off this phone, then brings this
   /// account's backup down.
+  ///
+  /// The wipe sends the app back to onboarding, which takes this card off
+  /// the screen, so the backup that follows is asked for through the app's
+  /// container, not this card's [ref]. Each step reports its own outcome:
+  /// a removal that failed is not a backup that failed.
   Future<void> _removeForThisAccount(L10n l10n) async {
+    final rideOpen = await rideInProgress(ref);
+    if (!mounted) return;
     final ok = await _confirm(
       title: l10n.settingsRemoveTitle,
       body: l10n.settingsRemoveBody,
       confirm: l10n.settingsRemoveConfirm,
       danger: true,
+      rideEnds: rideOpen,
     );
     if (!ok || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
     await _run(() async {
-      await removePhoneData(ref);
-      final report = await ref.read(syncServiceProvider)?.sync();
+      try {
+        await removePhoneData(ref);
+      } on Object {
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.settingsRemoveFailed)),
+        );
+        return;
+      }
+      SyncReport? report;
+      try {
+        report = await container.read(syncServiceProvider)?.sync();
+      } on Object {
+        report = null;
+      }
       messenger.showSnackBar(
         SnackBar(content: Text(syncMessage(l10n, report))),
       );
-    }, failure: l10n.settingsSyncFailed);
+    });
   }
 
   Future<bool> _confirm({
@@ -690,14 +777,26 @@ class _AccountCardState extends ConsumerState<_AccountCard> {
     required String body,
     required String confirm,
     bool danger = false,
+    bool rideEnds = false,
   }) async {
     final answer = await showDialog<bool>(
       context: context,
       builder: (context) {
         final scheme = Theme.of(context).colorScheme;
         return AlertDialog(
+          scrollable: true,
           title: Text(title),
-          content: Text(body),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(body),
+              if (rideEnds) ...[
+                const SizedBox(height: Gap.m),
+                const RideEndsWarning(),
+              ],
+            ],
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),

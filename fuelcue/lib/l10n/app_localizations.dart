@@ -2377,6 +2377,18 @@ abstract class L10n {
   /// **'Finish your ride first. Then you can add this phone\'s data to this account.'**
   String get settingsOtherAccountRideOpen;
 
+  /// No description provided for @settingsRideEnds.
+  ///
+  /// In en, this message translates to:
+  /// **'You have a ride in progress. It will be ended and deleted, and it is not in any backup.'**
+  String get settingsRideEnds;
+
+  /// No description provided for @settingsRemoveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone\'s data could not all be removed. Tap Delete my data to try again.'**
+  String get settingsRemoveFailed;
+
   /// No description provided for @settingsSyncRefused.
   ///
   /// In en, this message translates to:
