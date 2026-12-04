@@ -587,6 +587,92 @@ void main() {
       );
     });
 
+    /// Rides like [ride], with the phone's clock moving along.
+    void rideLive(RideSession s, Duration from, Duration to) {
+      ride(s, from, to);
+      clock.advance(to - from);
+    }
+
+    test('after a ride is picked up the next morning, a short kill is still '
+        'counted as ridden and every time stored is a real time', () async {
+      final started = clock.now;
+      final session = await start();
+      rideLive(session, Duration.zero, const Duration(minutes: 40));
+      await session.settled();
+      await session.detach();
+
+      // Left overnight, picked up in the morning: the night is not ridden.
+      sensors.next = _riding;
+      final morning = (await resumeAt(
+        const Duration(hours: 14),
+        autoTick: false,
+      ))!;
+      expect(morning.state.value.view.wall, const Duration(minutes: 40));
+      rideLive(
+        morning,
+        const Duration(minutes: 40),
+        const Duration(minutes: 50),
+      );
+      morning.logIntake(const ManualIntake(fluidMl: 200));
+      await morning.settled();
+      final loggedAt = clock.now;
+      await morning.detach();
+
+      // An hour later Android kills the app in a pocket for three minutes:
+      // those were ridden.
+      final again = (await resumeAt(
+        const Duration(minutes: 3),
+        autoTick: false,
+      ))!;
+      addTearDown(again.detach);
+      await again.tickNow();
+      expect(again.state.value.view.wall, const Duration(minutes: 53));
+      expect(
+        again.state.value.view.rideClock,
+        greaterThanOrEqualTo(const Duration(minutes: 52)),
+      );
+      await again.settled();
+      final endedAt = clock.now;
+      await again.finish();
+
+      final detail = (await repo.rideDetail(session.rideId))!;
+      expect(detail.ride.startedAt, started);
+      // The drink was logged in the morning, and is stored in the morning.
+      final drink = detail.intake.singleWhere(
+        (i) => i.source == IntakeSource.manual.wire,
+      );
+      expect(drink.at, loggedAt);
+      // The ride ended when it was ended, not fourteen hours earlier.
+      expect(detail.ride.endedAt, endedAt);
+    });
+
+    test('a ride left open overnight and then ended ends where the app last '
+        'saw it', () async {
+      final session = await start();
+      rideLive(session, Duration.zero, const Duration(minutes: 40));
+      await session.settled();
+      await session.detach();
+      sensors.next = _riding;
+      final morning = (await resumeAt(
+        const Duration(hours: 14),
+        autoTick: false,
+      ))!;
+      rideLive(
+        morning,
+        const Duration(minutes: 40),
+        const Duration(minutes: 50),
+      );
+      await morning.settled();
+      final lastSeen = clock.now;
+      await morning.detach();
+
+      clock.advance(const Duration(hours: 5));
+      expect(await RideSession.endAbandoned(repo), session.rideId);
+      final row = (await repo.rideDetail(session.rideId))!.ride;
+      expect(row.endedAt, lastSeen);
+      expect(row.movingSeconds, lessThanOrEqualTo(50 * 60));
+    });
+
     test('a ride whose end was cut short is finished, not coached', () async {
       final session = await start();
       ride(session, Duration.zero, const Duration(minutes: 30));

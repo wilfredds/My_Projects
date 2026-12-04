@@ -118,6 +118,7 @@ final class RideSession {
     required this.startedAt,
     required RideEngine engine,
     required this._base,
+    required this._skipped,
     required this._climbBaseM,
   }) : _engine = engine,
        _wall = engine.view.wall,
@@ -147,6 +148,12 @@ final class RideSession {
 
   final RideEngine _engine;
   final Duration _base;
+
+  /// Real time that passed while the ride was put away and is not part of
+  /// its clock (see [resumeBridgesAtMost]). The ride's clock read zero at
+  /// [startedAt] plus this, which is what turns a moment of the ride into
+  /// a real time for storage. Kept in the snapshot under [_skippedKey].
+  final Duration _skipped;
   final Stopwatch _stopwatch = Stopwatch();
   final SleepAwareClock _clock = SleepAwareClock();
   final double _climbBaseM;
@@ -185,6 +192,13 @@ final class RideSession {
   /// hours of riding, distance and missed food that never happened.
   static const resumeBridgesAtMost = Duration(minutes: 30);
 
+  /// Where [_skipped] lives in the stored snapshot, beside the engine's own
+  /// keys (the engine ignores keys it does not know).
+  static const _skippedKey = 'session.skippedUs';
+
+  /// The real time at which the ride's clock read zero.
+  DateTime get _origin => startedAt.add(_skipped);
+
   RideSetup get setup => _engine.setup;
   bool get isClosed => _closed;
   double get climbM => _climbBaseM + sensors.climbM;
@@ -220,6 +234,7 @@ final class RideSession {
       startedAt: startedAt,
       engine: RideEngine(setup),
       base: Duration.zero,
+      skipped: Duration.zero,
       climbBaseM: 0,
     );
     await session._connect();
@@ -245,18 +260,26 @@ final class RideSession {
     if (engine.view.finished) {
       // The app died between the last snapshot of an ending ride and the
       // end itself. There is nothing left to coach: finish the job.
-      await _closeFinished(repo, ride, engine);
+      await _closeFinished(repo, ride, engine, _skippedOf(ride));
       return null;
     }
-    // The ride's clock is real time since the start, but it never runs
-    // backwards, even if the phone's clock was changed in between, and a
-    // long gap since the app last saw the ride is not counted as riding.
-    final elapsed = now().difference(ride.startedAt);
+    // The gap is measured from the last moment the app saw the ride, in
+    // the same real time its stored moments use. A short one was ridden
+    // (the app was killed in a pocket) and counts; a long one does not, and
+    // is set aside so that later moments are still stored at their real
+    // time and a later short gap is still measured from the last sighting,
+    // not from before the long one. The ride's clock never runs backwards,
+    // even if the phone's clock was changed in between.
+    var skipped = _skippedOf(ride);
     final resumedAt = engine.view.wall;
-    final gap = elapsed - resumedAt;
-    final base = gap <= Duration.zero || gap > resumeBridgesAtMost
-        ? resumedAt
-        : elapsed;
+    final lastSeen = ride.startedAt.add(skipped).add(resumedAt);
+    final gap = now().difference(lastSeen);
+    var base = resumedAt;
+    if (gap > resumeBridgesAtMost) {
+      skipped += gap;
+    } else if (gap > Duration.zero) {
+      base = resumedAt + gap;
+    }
     final session = RideSession._(
       repo: repo,
       sensors: sensors,
@@ -268,6 +291,7 @@ final class RideSession {
       startedAt: ride.startedAt,
       engine: engine,
       base: base,
+      skipped: skipped,
       climbBaseM: ride.climbM.toDouble(),
     );
     await session._connect();
@@ -293,17 +317,18 @@ final class RideSession {
       await repo.discardRide(ride.id);
       return null;
     }
+    final skipped = _skippedOf(ride);
     final events = engine.finish();
     final text = CueText(lookupL10n(const Locale('en')));
     await repo.recordRideStep(
       rideId: ride.id,
-      startedAt: ride.startedAt,
+      startedAt: ride.startedAt.add(skipped),
       events: events,
       wording: text.sentence,
-      snapshot: engine.toJson(),
+      snapshot: {...engine.toJson(), _skippedKey: skipped.inMicroseconds},
       view: engine.view,
     );
-    await _closeFinished(repo, ride, engine);
+    await _closeFinished(repo, ride, engine, skipped);
     return ride.id;
   }
 
@@ -311,15 +336,31 @@ final class RideSession {
     Repository repo,
     RideRow ride,
     RideEngine engine,
+    Duration skipped,
   ) {
     final summary = engine.summary;
     return repo.finishRide(
       rideId: ride.id,
       summary: summary,
       review: Review.of(summary),
-      endedAt: ride.startedAt.add(summary.wall),
+      endedAt: ride.startedAt.add(skipped).add(summary.wall),
       climbM: ride.climbM,
     );
+  }
+
+  /// The [_skipped] stored with [ride]'s snapshot; none for a ride saved
+  /// before it was kept, or a snapshot that cannot be read.
+  static Duration _skippedOf(RideRow ride) {
+    final snapshot = ride.engineJson;
+    if (snapshot == null) return Duration.zero;
+    try {
+      final value = (jsonDecode(snapshot) as Map)[_skippedKey];
+      return value is num && value > 0
+          ? Duration(microseconds: value.toInt())
+          : Duration.zero;
+    } on Object {
+      return Duration.zero;
+    }
   }
 
   static RideEngine? _restore(RideRow ride) {
@@ -512,7 +553,7 @@ final class RideSession {
         rideId: rideId,
         summary: summary,
         review: Review.of(summary),
-        endedAt: startedAt.add(summary.wall),
+        endedAt: _origin.add(summary.wall),
         climbM: climbM.round(),
         discard: discard,
       );
@@ -655,7 +696,10 @@ final class RideSession {
     // plus any from earlier writes that failed.
     _unsaved.addAll(events);
     final upTo = _stored + _unsaved.length;
-    final snapshot = _engine.toJson();
+    final snapshot = {
+      ..._engine.toJson(),
+      _skippedKey: _skipped.inMicroseconds,
+    };
     final view = _engine.view;
     final climb = climbM.round();
     _queue(() async {
@@ -663,7 +707,7 @@ final class RideSession {
       final batch = _unsaved.sublist(0, count);
       await repo.recordRideStep(
         rideId: rideId,
-        startedAt: startedAt,
+        startedAt: _origin,
         events: batch,
         wording: text.sentence,
         snapshot: snapshot,

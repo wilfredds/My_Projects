@@ -352,7 +352,9 @@ Verified by automated tests, here and in CI:
   wording, English/Tagalog parity, and a small-phone, large-text layout
   sweep in both languages, the GPS fix filter (missing speed, altitude or
   accuracy, gaps, a phone clock that is off), one live session per ride,
-  resuming after a long gap, the catch-up card on voice, vibration and the
+  resuming after a long gap (and a later short kill of the same ride
+  still counted, with cues, intake and the end stored at real times),
+  the catch-up card on voice, vibration and the
   notification, Settings changes mid-ride, the ride's foreground service
   started for every ride (GPS or timer) and stopped on finish, discard and
   detach, Back never closing the app while a ride runs, a forged
@@ -373,7 +375,7 @@ Verified by automated tests, here and in CI:
   fixed clock at 06:00 in Manila), a re-opened review showing the stored
   answers, built-in foods corrected and retired by a newer app, the
   export's and the GPX picker's cache copies deleted, and a GPX file
-  crafted to stall the parser (386 tests). Also: cue wording that
+  crafted to stall the parser (388 tests). Also: cue wording that
   says each food's portion (puto, dried mango, English plurals, Tagalog),
   the brief's packing list in food (packed, suggested, what more to bring),
   a measured sweat rate shown with its test, GPX climbing rounded to 10 m,
@@ -443,7 +445,10 @@ constant or one setting to change.
 - **Resuming after a long gap.** A ride resumed within 30 minutes of the
   app last seeing it counts the gap as ridden at planned pace (the app was
   killed in a pocket); after that the gap is not counted
-  (`RideSession.resumeBridgesAtMost`).
+  (`RideSession.resumeBridgesAtMost`). A gap that is not counted is kept
+  with the ride's snapshot, so cues, intake and the end time logged after
+  it are still stored at their real times, and a later short kill on the
+  same ride is still measured from when the app last saw it.
 - **Cue confirmation.** A cue is assumed done after 3 minutes unless skipped
   (safer on the bike). "Tap to confirm" is available in Settings.
   Done on "Your bottles are empty. Stop and refill" counts as "I

@@ -717,6 +717,10 @@ final class Repository {
 
   /// Writes what one engine step produced, and the snapshot that goes with
   /// it, in one transaction: either the phone remembers all of it or none.
+  ///
+  /// [startedAt] is the real time at which the ride's clock read zero: the
+  /// ride's start, moved on by any long gap the ride set aside when it was
+  /// resumed (`RideSession.resumeBridgesAtMost`).
   Future<void> recordRideStep({
     required String rideId,
     required DateTime startedAt,
