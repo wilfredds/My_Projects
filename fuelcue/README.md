@@ -243,8 +243,11 @@ the phone's own settings list.
   (`sync.owner`). Signed in as anyone else, nothing is sent or fetched until
   the rider chooses, in Settings, to remove this phone's data (that account's
   backup then comes down) or to add it to the new account (every row gets a
-  new id and goes up there; the old account keeps its copy). Signing out
-  offers "Also remove this phone's data", for a phone that changes hands.
+  new id and goes up there; the old account keeps its copy). Adding waits
+  until no ride is open, because the live ride holds its foods by their old
+  ids. Signing out offers "Also remove this phone's data", for a phone that
+  changes hands; offline the account is still signed out on the phone, so
+  the removal still happens, and a sign-out or removal that fails says so.
   Pull cursors are cleared whenever the owner changes.
 - A row the server refuses for good (a CHECK, row-level security, a missing
   parent, a malformed value) no longer stops the sync: that batch is retried
@@ -393,7 +396,8 @@ Verified by automated tests, here and in CI:
   Back on onboarding's second step, the consent step asked again after its
   text changed, the under-fueling flag and streak on the review, and the
   tank's wave only at a stop and on the review, never with animations off. Also: two accounts on one phone (nothing moves
-  until the rider chooses; removing or adding the phone's data; a sync that
+  until the rider chooses; removing or adding the phone's data, but not
+  adding it during a ride; an offline sign-out that still removes it; a sync that
   stops when the account changes under it), refused rows held back while
   the rest syncs, a restore that keeps the backed-up profile and rides'
   results, a page that arrives after "Delete everything" being dropped, and

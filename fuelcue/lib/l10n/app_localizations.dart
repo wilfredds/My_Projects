@@ -2353,6 +2353,24 @@ abstract class L10n {
   /// **'Do this if someone else will use this phone.'**
   String get settingsSignOutRemoveNote;
 
+  /// No description provided for @settingsSignOutFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'You could not be signed out right now, so nothing was removed. Check your connection and try again.'**
+  String get settingsSignOutFailed;
+
+  /// No description provided for @settingsSignOutRemoveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'You are signed out, but this phone\'s data could not be removed. Tap Delete my data to try again.'**
+  String get settingsSignOutRemoveFailed;
+
+  /// No description provided for @settingsOtherAccountRideOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish your ride first. Then you can add this phone\'s data to this account.'**
+  String get settingsOtherAccountRideOpen;
+
   /// No description provided for @settingsSyncRefused.
   ///
   /// In en, this message translates to:

@@ -1392,6 +1392,18 @@ class L10nTl extends L10n {
       'Gawin ito kung may ibang gagamit ng phone na ito.';
 
   @override
+  String get settingsSignOutFailed =>
+      'Hindi ka ma-sign out ngayon, kaya walang binura. Tingnan ang koneksyon at subukan ulit.';
+
+  @override
+  String get settingsSignOutRemoveFailed =>
+      'Naka-sign out ka na, pero hindi nabura ang data sa phone na ito. Pindutin ang Burahin ang data ko para subukan ulit.';
+
+  @override
+  String get settingsOtherAccountRideOpen =>
+      'Tapusin muna ang ride mo. Pagkatapos, puwede mo nang idagdag sa account na ito ang data ng phone na ito.';
+
+  @override
   String settingsSyncRefused(String items) {
     return 'Na-backup na, maliban sa hindi tinanggap ng server. Nasa phone na ito lang iyon: $items.';
   }

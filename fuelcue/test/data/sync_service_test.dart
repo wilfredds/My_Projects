@@ -2623,7 +2623,6 @@ void main() {
       await phone.addRide(ride1, planId: plan1);
       await phone.addCue(cue1, ride1);
       await phone.addIntake(intake1, ride1, foodId: food1);
-      await phone.addRide(ride2, status: 'active', planId: plan1);
       await phone.addSamples(ride1, 2);
       await phone.sync();
       final aBefore = jsonEncode([
@@ -2680,10 +2679,6 @@ void main() {
             .single['ride_id'],
         ride['id'],
       );
-      // The ride in progress keeps its id: its live session still uses it.
-      expect(await phone.count('rides', '"id" = \'$ride2\''), 1);
-      expect((await phone.one('rides', ride2))['plan_id'], plan);
-
       // All of it is now B's, on the server, and A's account is untouched.
       for (final table in [
         'ride_plans',
@@ -2707,20 +2702,60 @@ void main() {
         ]),
         aBefore,
       );
-      // Nothing is left to send but the ride in progress, which never is.
+      // Nothing is left to send.
       for (final table in AppDatabase.syncedTables) {
-        expect(
-          await phone.count(
-            table,
-            table == 'rides'
-                ? '"dirty" = 1 AND "status" <> \'active\''
-                : '"dirty" = 1',
-          ),
-          0,
-          reason: table,
-        );
+        expect(await phone.count(table, '"dirty" = 1'), 0, reason: table);
       }
     });
+
+    test(
+      'adding this phone\'s data waits until the ride in progress is '
+      'over: its live session still packs the foods by their old ids',
+      () async {
+        await phone.addFood(food1);
+        await phone.addRide(ride2, status: 'active');
+        await phone.addIntake(intake1, ride2, foodId: food1);
+        await phone.sync();
+        final cursor = await phone.setting(SyncService.cursorKey('foods'));
+        expect(cursor, isNotNull);
+
+        final asB = SyncService(phone.db, serverB);
+        await expectLater(
+          asB.adoptLocalData(),
+          throwsA(isA<RideInProgressException>()),
+        );
+        expect(
+          await phone.setting(SyncService.ownerKey),
+          FakeRemoteStore.riderId,
+        );
+        expect(await asB.holdsOtherAccountData(), isTrue);
+        expect(await phone.count('foods', '"id" = \'$food1\''), 1);
+        expect(await phone.setting(SyncService.cursorKey('foods')), cursor);
+        expect(serverB.calls, isEmpty);
+
+        await phone.edit('rides', ride2, {
+          'status': 'finished',
+        }, t0.add(const Duration(days: 1)));
+        await asB.adoptLocalData();
+        expect(await phone.count('foods', '"id" = \'$food1\''), 0);
+        expect(await phone.count('rides', '"id" = \'$ride2\''), 0);
+        final report = await asB.sync();
+        expect(report.error, isNull);
+        expect(report.refused, isEmpty);
+        final food = (await phone.select(
+          'SELECT "id" FROM "foods" WHERE "built_in" = 0',
+        )).single['id'];
+        expect(
+          (await phone.select('SELECT "food_id" FROM "intake_logs"'))
+              .single['food_id'],
+          food,
+        );
+        expect(
+          rowsOf('intake_logs', FakeRemoteStore.otherRiderId),
+          hasLength(1),
+        );
+      },
+    );
 
     test('a sync stops if the account changes while it runs', () async {
       await phone.addPlan(plan1.replaceFirst('201', '202'), name: 'Second');

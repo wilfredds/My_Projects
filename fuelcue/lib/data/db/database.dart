@@ -143,7 +143,8 @@ class Rides extends Table with Synced {
   /// active, finished or discarded.
   TextColumn get status => text().withDefault(const Constant('active'))();
 
-  // -- Local only: never synced. -------------------------------------------
+  // -- Added later. name, carbsG, fluidMl, carbGPerH and fullyFueled sync
+  // (0003_ride_results.sql); setupJson and engineJson never leave the phone.
 
   /// What the ride was called, kept so history reads well offline.
   TextColumn get name => text().withDefault(const Constant(''))();

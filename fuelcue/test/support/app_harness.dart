@@ -41,6 +41,9 @@ final class Harness {
   /// cache.
   int cacheCopiesCleared = 0;
 
+  /// Thrown by the next clean-up of the cached copies, when set.
+  Object? cacheCleanError;
+
   /// What the next GPX import returns. Null means the rider cancelled.
   GpxRoute? gpx;
   Object? gpxError;
@@ -118,9 +121,11 @@ Future<Harness> pumpFuelCue(
         if (error != null) throw error;
         return harness.gpx;
       }),
-      cachedCopiesCleanerProvider.overrideWithValue(
-        () async => harness.cacheCopiesCleared++,
-      ),
+      cachedCopiesCleanerProvider.overrideWithValue(() async {
+        final error = harness.cacheCleanError;
+        if (error != null) throw error;
+        harness.cacheCopiesCleared++;
+      }),
       exportShareProvider.overrideWithValue(
         (data) async => harness.exported = data,
       ),

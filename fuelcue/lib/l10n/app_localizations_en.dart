@@ -1393,6 +1393,18 @@ class L10nEn extends L10n {
       'Do this if someone else will use this phone.';
 
   @override
+  String get settingsSignOutFailed =>
+      'You could not be signed out right now, so nothing was removed. Check your connection and try again.';
+
+  @override
+  String get settingsSignOutRemoveFailed =>
+      'You are signed out, but this phone\'s data could not be removed. Tap Delete my data to try again.';
+
+  @override
+  String get settingsOtherAccountRideOpen =>
+      'Finish your ride first. Then you can add this phone\'s data to this account.';
+
+  @override
   String settingsSyncRefused(String items) {
     return 'Backed up, except what the server would not accept. It stays on this phone: $items.';
   }

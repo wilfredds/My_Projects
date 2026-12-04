@@ -88,10 +88,19 @@ final class _FakeAccount implements Account {
   @override
   Future<void> sendCode(String email) async {}
 
+  /// Thrown by [signOut], when set. Supabase drops the session on the
+  /// phone before it tells the server, so an offline sign-out throws with
+  /// the rider already signed out here; [signOutKeepsSession] models a
+  /// sign-out that failed before that.
+  Object? signOutError;
+  bool signOutKeepsSession = false;
+
   @override
   Future<void> signOut() async {
     signedOut++;
-    email = null;
+    final error = signOutError;
+    if (error == null || !signOutKeepsSession) email = null;
+    if (error != null) throw error;
   }
 
   @override
@@ -380,6 +389,103 @@ void main() {
         reason: 'the built-in Baon stays',
       );
       expect(find.byType(OnboardingScreen), findsOneWidget);
+    });
+
+    testWidgets('an offline sign-out still removes this phone\'s data '
+        'when asked', (tester) async {
+      final account = _FakeAccount('rider@example.com')
+        ..signOutError = Exception('no connection');
+      final h = await pumpFuelCue(tester, account: account);
+      await tester.tapOn(find.text('Settings'));
+      await tester.tapOn(find.widgetWithText(OutlinedButton, 'Sign out'));
+      await tester.tapOn(find.text('Also remove this phone\'s data'));
+      await tester.tapOn(find.widgetWithText(FilledButton, 'Sign out'));
+      await settle(tester);
+      expect(account.signedOut, 1);
+      expect(account.email, isNull);
+      expect(
+        await tester.runAsync(h.repo.profile),
+        isNull,
+        reason: 'signed out on the phone, so the removal goes ahead',
+      );
+      expect(h.cacheCopiesCleared, 1);
+      expect(find.byType(OnboardingScreen), findsOneWidget);
+    });
+
+    testWidgets('a sign-out that did not happen removes nothing and says so', (
+      tester,
+    ) async {
+      final account = _FakeAccount('rider@example.com')
+        ..signOutError = Exception('storage')
+        ..signOutKeepsSession = true;
+      final h = await pumpFuelCue(tester, account: account);
+      await tester.tapOn(find.text('Settings'));
+      await tester.tapOn(find.widgetWithText(OutlinedButton, 'Sign out'));
+      await tester.tapOn(find.text('Also remove this phone\'s data'));
+      await tester.tapOn(find.widgetWithText(FilledButton, 'Sign out'));
+      await settle(tester);
+      expect(account.email, 'rider@example.com');
+      expect(await tester.runAsync(h.repo.profile), isNotNull);
+      expect(
+        find.textContaining('You could not be signed out right now'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('if the phone\'s data cannot be removed after signing out, '
+        'the rider is told', (tester) async {
+      final account = _FakeAccount('rider@example.com');
+      final h = await pumpFuelCue(tester, account: account);
+      h.cacheCleanError = Exception('disk');
+      await tester.tapOn(find.text('Settings'));
+      await tester.tapOn(find.widgetWithText(OutlinedButton, 'Sign out'));
+      await tester.tapOn(find.text('Also remove this phone\'s data'));
+      await tester.tapOn(find.widgetWithText(FilledButton, 'Sign out'));
+      await settle(tester);
+      expect(account.signedOut, 1);
+      expect(
+        find.textContaining('this phone\'s data could not be removed'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('another account\'s data is not added during a ride: the '
+        'rider is asked to finish it first', (tester) async {
+      final account = _FakeAccount('rider@example.com');
+      const other = '22222222-2222-4222-8222-222222222222';
+      // Written before the app starts: a write while it watches would
+      // never finish under the test clock.
+      final h = await pumpFuelCue(
+        tester,
+        account: account,
+        seed: (db) async {
+          final repo = Repository(db);
+          await repo.setSetting(SyncService.ownerKey, other);
+          await repo.startRide(
+            setup: testSetup(),
+            name: 'Open ride',
+            startedAt: DateTime.now(),
+          );
+        },
+      );
+      await settle(tester);
+      await tester.tapOn(find.text('Settings'));
+      await tester.tapOn(find.text('Add it to this account'));
+      expect(
+        find.text('Add this phone\'s data to rider@example.com?'),
+        findsNothing,
+      );
+      expect(
+        find.text(
+          'Finish your ride first. Then you can add this phone\'s data to '
+          'this account.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        await tester.runAsync(() => h.repo.setting(SyncService.ownerKey)),
+        other,
+      );
     });
 
     testWidgets('another account\'s data waits for the rider to choose; '
@@ -717,7 +823,10 @@ void main() {
       expect(find.textContaining('g of carbs to eat in total'), findsNothing);
       // The schedule's eat cues name the same foods.
       await tester.tapOn(find.text('What the ride will tell you'));
-      expect(find.textContaining(RegExp(r'about \d+ g of carbs')), findsNothing);
+      expect(
+        find.textContaining(RegExp(r'about \d+ g of carbs')),
+        findsNothing,
+      );
       expect(find.textContaining('suman'), findsWidgets);
     });
 

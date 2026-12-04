@@ -876,6 +876,9 @@
   "settingsSignOutBody": "Your backup stays in your account.",
   "settingsSignOutRemove": "Also remove this phone's data",
   "settingsSignOutRemoveNote": "Do this if someone else will use this phone.",
+  "settingsSignOutFailed": "You could not be signed out right now, so nothing was removed. Check your connection and try again.",
+  "settingsSignOutRemoveFailed": "You are signed out, but this phone's data could not be removed. Tap Delete my data to try again.",
+  "settingsOtherAccountRideOpen": "Finish your ride first. Then you can add this phone's data to this account.",
   "settingsSyncRefused": "Backed up, except what the server would not accept. It stays on this phone: {items}.",
   "@settingsSyncRefused": {
     "placeholders": {

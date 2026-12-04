@@ -598,28 +598,66 @@ class _AccountCardState extends ConsumerState<_AccountCard> {
       ),
     );
     if (confirmed != true || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
     await _run(() async {
       await stopSync(ref);
-      await account.signOut();
+      try {
+        await account.signOut();
+      } on Object {
+        // Supabase drops the session on the phone first and only then tells
+        // the server, so offline only that second step fails and the rider
+        // is signed out here all the same: carry on, removal included. Still
+        // signed in means it really failed; nothing is removed.
+        if (account.email != null) {
+          ref.invalidate(syncServiceProvider);
+          rethrow;
+        }
+      }
       ref.invalidate(syncServiceProvider);
-      if (remove) await removePhoneData(ref);
-    });
+      if (!remove) return;
+      try {
+        await removePhoneData(ref);
+      } on Object {
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.settingsSignOutRemoveFailed)),
+        );
+      }
+    }, failure: l10n.settingsSignOutFailed);
   }
 
   /// The rider says the other account's data on this phone is theirs too:
   /// it is renamed into this account and backed up there.
   Future<void> _keepPhoneData(L10n l10n, String email) async {
+    final messenger = ScaffoldMessenger.of(context);
+    void showRideOpen() => messenger.showSnackBar(
+      SnackBar(content: Text(l10n.settingsOtherAccountRideOpen)),
+    );
+    // A ride in progress holds its foods by their ids: renaming them under
+    // it would point what it logs next at rows this account does not have.
+    final session = ref.read(rideSessionProvider);
+    final rideOpen =
+        (session != null && !session.isClosed) ||
+        await ref.read(repositoryProvider).activeRide() != null;
+    if (!mounted) return;
+    if (rideOpen) {
+      showRideOpen();
+      return;
+    }
     final ok = await _confirm(
       title: l10n.settingsOtherAccountKeepTitle(email),
       body: l10n.settingsOtherAccountKeepBody,
       confirm: l10n.settingsOtherAccountKeepConfirm,
     );
     if (!ok || !mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
     await _run(() async {
       final service = ref.read(syncServiceProvider);
       if (service == null) return;
-      await service.adoptLocalData();
+      try {
+        await service.adoptLocalData();
+      } on RideInProgressException {
+        showRideOpen();
+        return;
+      }
       final report = await service.sync();
       messenger.showSnackBar(
         SnackBar(content: Text(syncMessage(l10n, report))),

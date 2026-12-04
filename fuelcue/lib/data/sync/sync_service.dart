@@ -613,14 +613,25 @@ final class SyncService {
   /// Rows the previous account already holds cannot be written into another
   /// account under the same id (row-level security refuses it), so every
   /// row with a phone-made id gets a new one, and every reference to it
-  /// follows. The ride in progress, which has never left the phone, keeps
-  /// its ids so its live session carries on. Every row is then unsent again,
-  /// and the pull starts from the beginning.
+  /// follows. Every row is then unsent again, and the pull starts from the
+  /// beginning.
+  ///
+  /// Throws [RideInProgressException], changing nothing, while a ride is in
+  /// progress: its live session holds the foods it packed (and itself) by
+  /// their old ids, so whatever it logged after the renaming would point at
+  /// rows the new account does not have.
   Future<void> adoptLocalData() async {
     await _running?.then((_) {});
     final me = remote.userId;
     if (me == null) throw StateError('nobody is signed in');
     await _write(() async {
+      final open = await db
+          .customSelect(
+            'SELECT 1 FROM "rides" '
+            'WHERE "status" = \'active\' AND "deleted_at" IS NULL LIMIT 1',
+          )
+          .get();
+      if (open.isNotEmpty) throw const RideInProgressException();
       await db.customStatement(
         'CREATE TEMP TABLE IF NOT EXISTS "_rekey" '
         '("old" TEXT PRIMARY KEY, "new" TEXT NOT NULL)',
@@ -672,8 +683,6 @@ final class SyncService {
 
   /// The tables whose ids [adoptLocalData] renews: the condition a row must
   /// meet, and every (table, column) that refers to it.
-  static const _activeRide =
-      '"ride_id" IN (SELECT "id" FROM "rides" WHERE "status" = \'active\')';
   static const _rekeyed = <(String, String, List<(String, String)>)>[
     ('sweat_tests', '1 = 1', []),
     (
@@ -685,15 +694,15 @@ final class SyncService {
     ('plan_items', '1 = 1', []),
     (
       'rides',
-      '"status" <> \'active\'',
+      '1 = 1',
       [
         ('cues', 'ride_id'),
         ('intake_logs', 'ride_id'),
         ('ride_samples', 'ride_id'),
       ],
     ),
-    ('cues', 'NOT $_activeRide', []),
-    ('intake_logs', 'NOT $_activeRide', []),
+    ('cues', '1 = 1', []),
+    ('intake_logs', '1 = 1', []),
   ];
 
   Future<SyncReport> _run() async {
@@ -1434,4 +1443,14 @@ final class _SyncStop implements Exception {
     : message = 'the server sent $table.$column in a form this app cannot use';
 
   final String message;
+}
+
+/// [SyncService.adoptLocalData] was asked for while a ride is in progress.
+/// The ride's live session packs its foods by their ids, so nothing may be
+/// renamed until the ride is finished or ended.
+final class RideInProgressException implements Exception {
+  const RideInProgressException();
+
+  @override
+  String toString() => 'RideInProgressException: finish the ride first';
 }
