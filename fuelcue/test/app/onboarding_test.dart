@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fuelcue/app/app.dart';
 import 'package:fuelcue/features/onboarding/onboarding_screen.dart';
+import 'package:fuelcue/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/app_harness.dart';
@@ -201,4 +202,56 @@ void main() {
     expect(profile.weightKg, 68, reason: 'nothing else is asked again');
     expect(find.byType(HomeShell), findsOneWidget);
   });
+
+  // The rider already has a profile here, and its language is what the app
+  // speaks, so the toggle must change that, not only the first-run choice.
+  for (final (from, to) in [('en', 'tl'), ('tl', 'en')]) {
+    testWidgets('the language toggle works when consent is asked again '
+        '($from to $to)', (tester) async {
+      final h = await pumpFuelCue(
+        tester,
+        language: from,
+        consent: consentVersion - 1,
+      );
+      final before = lookupL10n(Locale(from));
+      final after = lookupL10n(Locale(to));
+      expect(find.text(before.consentRenewIntro), findsOneWidget);
+      expect(find.text(before.disclaimerTitle), findsOneWidget);
+
+      await tester.tapOn(
+        find.text(to == 'tl' ? after.languageTagalog : after.languageEnglish),
+      );
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(before.disclaimerTitle), findsNothing);
+      expect(find.text(after.disclaimerTitle), findsOneWidget);
+      expect(find.text(after.consentRenewIntro), findsOneWidget);
+      expect(find.text(after.privacyBirthYear), findsOneWidget);
+      final selected = tester
+          .widget<SegmentedButton<String>>(find.byType(SegmentedButton<String>))
+          .selected;
+      expect(selected, {to});
+
+      // Agreeing in the new language keeps it.
+      await tester.tapOn(find.text(after.consentAdult));
+      await tester.tapOn(find.text(after.consentAgree));
+      await tester.tapOn(
+        find.widgetWithText(FilledButton, after.actionContinue),
+      );
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pumpAndSettle();
+      final profile = (await tester.runAsync(h.repo.profile))!;
+      expect(profile.consentVersion, consentVersion);
+      expect(profile.language, to);
+      expect(find.byType(HomeShell), findsOneWidget);
+      expect(
+        Localizations.localeOf(tester.element(find.byType(HomeShell))),
+        Locale(to),
+      );
+    });
+  }
 }

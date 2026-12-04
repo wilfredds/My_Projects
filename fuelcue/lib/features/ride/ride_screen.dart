@@ -160,7 +160,14 @@ class _RideScreenState extends ConsumerState<RideScreen> {
         maxChildSize: 0.92,
         builder: (context, scroll) => ListView(
           controller: scroll,
-          padding: const EdgeInsets.fromLTRB(Gap.m, 0, Gap.m, Gap.l),
+          // The list runs behind the navigation bar; its end stops above it,
+          // so the last food can be read and tapped.
+          padding: EdgeInsets.fromLTRB(
+            Gap.m,
+            0,
+            Gap.m,
+            Gap.l + MediaQuery.paddingOf(context).bottom,
+          ),
           children: [
             Text(
               l10n.rideLogFoodTitle,
@@ -207,11 +214,16 @@ class _RideScreenState extends ConsumerState<RideScreen> {
   Future<void> _logDrink() async {
     final l10n = L10n.of(context);
     final fuel = FuelColors.of(context);
+    // Scroll-controlled, so the sheet is as tall as its four glove-sized
+    // buttons need instead of the default 9/16 of the screen, which cut
+    // off 500 mL on a 360x640 phone. It scrolls if even that does not fit.
     final ml = await showModalBottomSheet<int>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
       builder: (context) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(Gap.m, 0, Gap.m, Gap.l),
           child: Column(
             mainAxisSize: MainAxisSize.min,

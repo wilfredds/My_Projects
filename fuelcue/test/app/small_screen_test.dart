@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fuel_engine/fuel_engine.dart';
 import 'package:fuelcue/app/providers.dart';
 import 'package:fuelcue/app/theme.dart';
+import 'package:fuelcue/data/db/database.dart';
 import 'package:fuelcue/data/repository.dart';
 import 'package:fuelcue/features/baon/baon_screen.dart';
 import 'package:fuelcue/features/onboarding/onboarding_screen.dart';
@@ -123,6 +124,123 @@ void main() {
         kinds.add(cue.kind);
       }
       expect(kinds, hasLength(2), reason: 'a drink cue and an eat cue');
+      await tester.runAsync(session.settled);
+    });
+
+    testWidgets('the drink and eat sheets show every choice whole and '
+        'tappable, on a small phone with large text ($language)', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final l10n = lookupL10n(Locale(language));
+      final h = await pumpFuelCue(
+        tester,
+        language: language,
+        size: const Size(360, 640),
+      );
+      // A status bar and a three-button navigation bar.
+      const bars = FakeViewPadding(top: 24, bottom: 48);
+      tester.view
+        ..padding = bars
+        ..viewPadding = bars;
+      await tester.pumpAndSettle();
+      const visibleTop = 24.0;
+      const visibleBottom = 640.0 - 48;
+
+      // Whole, in view, glove-sized, and every part of it takes the tap:
+      // a button drawn past the edge of its sheet is seen but not tapped.
+      void usable(Finder finder, String what) {
+        final rect = tester.getRect(finder);
+        expect(rect.top, greaterThanOrEqualTo(visibleTop), reason: what);
+        expect(rect.bottom, lessThanOrEqualTo(visibleBottom), reason: what);
+        expect(rect.height, greaterThanOrEqualTo(Touch.ride), reason: what);
+        final box = tester.renderObject(finder);
+        for (final point in [
+          rect.topCenter + const Offset(0, 1),
+          rect.centerLeft + const Offset(1, 0),
+          rect.center,
+          rect.centerRight - const Offset(1, 0),
+          rect.bottomCenter - const Offset(0, 1),
+        ]) {
+          final hit = tester.hitTestOnBinding(point);
+          expect(
+            hit.path.any((entry) => entry.target == box),
+            isTrue,
+            reason: '$what does not take a tap at $point',
+          );
+        }
+      }
+
+      await tester.tapOn(find.widgetWithText(FilledButton, l10n.homePlanRide));
+      await tester.type(fieldLabelled(l10n.planName), 'Tagaytay loop');
+      await tester.type(fieldLabelled(l10n.planDistance), '60');
+      await tester.type(fieldLabelled(l10n.planClimb), '500');
+      await tester.type(fieldLabelled(l10n.planHours), '3');
+      await tester.type(fieldLabelled(l10n.planMinutes), '0');
+      await tester.tapOn(find.widgetWithText(FilledButton, l10n.planSeeBrief));
+      await tester.tapOn(find.widgetWithText(FilledButton, l10n.briefStart));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 150)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(RideScreen), findsOneWidget);
+      final session = h.container.read(rideSessionProvider)!;
+
+      // The drink sheet: every amount at once, no scrolling.
+      await tester.tapOn(find.text(l10n.rideIDrank));
+      expect(find.text(l10n.rideLogDrinkTitle), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      Finder amount(int ml) =>
+          find.widgetWithText(FilledButton, l10n.unitMl(ml.toString()));
+      for (final ml in const [100, 200, 300, 500]) {
+        usable(amount(ml), '$ml mL');
+      }
+      expect(
+        tester.getRect(find.text(l10n.rideLogDrinkTitle)).top,
+        greaterThanOrEqualTo(visibleTop),
+      );
+      await tester.tapAt(tester.getCenter(amount(500)));
+      await tester.pumpAndSettle();
+      expect(session.state.value.view.fluidLoggedMl, 500);
+      expect(find.text(l10n.rideLogDrinkTitle), findsNothing);
+
+      // The eat sheet scrolls: every food in it can be brought into view
+      // whole, above the navigation bar, and tapped.
+      await tester.tapOn(find.text(l10n.rideIAte));
+      expect(find.text(l10n.rideLogFoodTitle), findsOneWidget);
+      final all = h.container.read(foodsProvider).value!;
+      final packed = {for (final item in session.setup.pantry) item.id};
+      final foods = [
+        ...all.where((f) => packed.contains(f.id)),
+        ...all.where((f) => !packed.contains(f.id) && !f.isDrink),
+      ];
+      expect(foods.length, greaterThan(5));
+      final sheet = find.byType(BottomSheet);
+      Finder tile(FoodRow food) => find.ancestor(
+        of: find.descendant(
+          of: sheet,
+          matching: find.text(
+            language == 'tl' ? food.nameTl ?? food.name : food.name,
+          ),
+        ),
+        matching: find.byType(ListTile),
+      );
+      for (final food in foods) {
+        await tester.scrollUntilVisible(
+          tile(food),
+          100,
+          scrollable: find
+              .descendant(of: sheet, matching: find.byType(Scrollable))
+              .first,
+        );
+        await tester.ensureVisible(tile(food));
+        await tester.pumpAndSettle();
+        usable(tile(food), food.name);
+      }
+      await tester.tapAt(tester.getCenter(tile(foods.last)));
+      await tester.pumpAndSettle();
+      expect(session.state.value.view.carbsLoggedG, foods.last.carbsG);
       await tester.runAsync(session.settled);
     });
 

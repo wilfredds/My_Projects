@@ -70,7 +70,10 @@ not a measurement, and the screen says so: a bar and rough words for a
 screen reader, never a percentage or grams. Ending a ride, from the ride
 screen or from Home's "End it", always asks first. `test/app/small_screen_test.dart`
 checks that a cue can be answered without scrolling on a 360×640 phone
-with 130% text, in both languages.
+with 130% text, in both languages, and that every amount on the I drank
+sheet and every food on the I ate sheet is whole, above the navigation bar,
+glove-sized and tappable there. The drink sheet is as tall as its four
+buttons need (scroll-controlled), not the default 9/16 of the screen.
 
 The tank never moves while the rider is moving: it changes in one quiet
 step. At a stop (the catch-up card is up) and on the review it refills with
@@ -249,7 +252,9 @@ the phone's own settings list.
   to check the rider is 18 or older). Its version is `consentVersion` in
   `lib/features/onboarding/onboarding_screen.dart`; a rider who agreed to an
   older version is shown the consent step again on the next start (not in
-  the middle of a ride), and agreeing records the new version.
+  the middle of a ride), and agreeing records the new version. There its
+  language toggle stores the choice in the profile, as Settings does, since
+  the profile's language is what the app speaks once there is one.
 - Sync is optional. The app runs fully without an account or a server.
 - Signed in, it backs up by itself when the app starts, when the rider signs
   in and whenever FuelCue comes back to the foreground (at most every
@@ -423,14 +428,14 @@ Verified by automated tests, here and in CI:
   fixed clock at 06:00 in Manila), a re-opened review showing the stored
   answers, built-in foods corrected and retired by a newer app, the
   export's and the GPX picker's cache copies deleted, and a GPX file
-  crafted to stall the parser (432 tests). Also: cue wording that
+  crafted to stall the parser (436 tests). Also: cue wording that
   says each food's portion (puto, dried mango, English plurals, Filipino
   names left as they are, grams as a number, Tagalog), the brief's packing
   list in food (packed, suggested, what more to bring, including when only
   a drink is packed) with no eat cue falling back to grams,
   a measured sweat rate shown with its test, GPX climbing rounded to 10 m,
   Back on onboarding's second step, the consent step asked again after its
-  text changed, the under-fueling flag and streak on the review, and the
+  text changed (and its language toggle, both ways), the under-fueling flag and streak on the review, and the
   tank's wave only at a stop and on the review, never with animations off. Also: two accounts on one phone (nothing moves
   until the rider chooses; removing or adding the phone's data, but not
   adding it during a ride; an offline sign-out that still removes it; a sync that

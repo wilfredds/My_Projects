@@ -123,8 +123,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             ButtonSegment(value: 'tl', label: Text(l10n.languageTagalog)),
           ],
           selected: {language == 'tl' ? 'tl' : 'en'},
-          onSelectionChanged: (choice) =>
-              ref.read(languageOverrideProvider.notifier).choose(choice.first),
+          // A renewing rider has a profile, and its language wins over the
+          // first-run choice ([localeProvider]), so store it there, as
+          // Settings does.
+          onSelectionChanged: (choice) => widget.renewing
+              ? ref
+                    .read(repositoryProvider)
+                    .updateProfile(
+                      ProfilesCompanion(language: Value(choice.first)),
+                    )
+              : ref
+                    .read(languageOverrideProvider.notifier)
+                    .choose(choice.first),
         ),
         SectionCard(
           title: l10n.disclaimerTitle,
