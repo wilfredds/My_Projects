@@ -17,7 +17,7 @@ automated tests, but **no part of it has run on a real phone yet**. See
 
 | Area | State |
 |---|---|
-| Coaching engine (`packages/fuel_engine`) | Done — 152 tests |
+| Coaching engine (`packages/fuel_engine`) | Done — 154 tests |
 | Local encrypted database, repository | Done |
 | Onboarding, profile, sweat test, weight log | Done |
 | Baon (food) library, 23 built-in Filipino ride foods | Done — values approximate |
@@ -177,6 +177,15 @@ The check comes back to life when the rider returns from the phone's
 Settings. The ride itself never shows a permission prompt: `PhoneSensors`
 and `PhoneOutput` only look, so a ride resumed in a pocket stays quiet.
 
+The one other place the location prompt can appear is the planner's
+"Check the forecast" button, which says beside it what it sends. It asks
+through the same `PhoneReadiness.askLocation`, only while the phone will
+still show the prompt, and remembers a refusal for good in
+`ride.location_refused` the same way (`askLocationForForecast` in
+`ride_check_screen.dart`), so the check offers Settings straight away
+afterwards. The lookup itself (`placeLookupProvider` in
+`lib/app/device.dart`) only looks.
+
 During the ride, GPS counts as working only while usable fixes arrive (one
 in the last 12 s); otherwise the ride screen says it is running as a timer,
 and why when the phone has said (location switched off mid-ride, approximate
@@ -279,6 +288,10 @@ the phone's own settings list.
   nothing else. The forecast belongs to the start time and ride length it
   was fetched for: change either and the planner drops it and asks for it
   again, so a cool morning forecast is never read against a midday ride.
+  The ride reads it from when it really starts: Start on the brief moves
+  the forecast to count from now (`startingAt` in `brief_screen.dart`), or,
+  when it no longer reaches from now to the end of the ride, drops it and
+  shows the re-planned brief with a note before anything starts.
 - Unencrypted copies do not linger. The export's own file goes when the
   share sheet closes, and the copy share_plus makes for the receiving app
   (`cache/share_plus`) five minutes later. A GPX file is deleted from the
@@ -375,7 +388,7 @@ Verified by automated tests, here and in CI:
 
 - The engine: targets, the fuel tank, heat bands, caps, cue scheduling,
   snooze/skip/return, catch-up, save and restore, the packing suggestion
-  (152 tests).
+  (154 tests).
 - The app against a real in-memory database with fake hardware: onboarding,
   plan → brief → ride → cue → review → history, resume, settings, export,
   delete, Baon, sweat test, GPX import, forecast privacy, sync logic, cue
@@ -403,11 +416,14 @@ Verified by automated tests, here and in CI:
   server CHECK matched by the forms and by what sync sends: the fake server
   in `test/data/sync_service_test.dart` enforces each CHECK it reads from
   the migration. Also: a forecast dropped when the start or length
-  changes, the 7-day weight average on the rider's own calendar day (a
+  changes, moved to the real start (or dropped, with a note) when a ride
+  starts early or late, the forecast's location prompt remembered like the
+  check's, the brief citing the sweat tests its rate came from and its
+  schedule's times never running into their sentences, the 7-day weight average on the rider's own calendar day (a
   fixed clock at 06:00 in Manila), a re-opened review showing the stored
   answers, built-in foods corrected and retired by a newer app, the
   export's and the GPX picker's cache copies deleted, and a GPX file
-  crafted to stall the parser (416 tests). Also: cue wording that
+  crafted to stall the parser (432 tests). Also: cue wording that
   says each food's portion (puto, dried mango, English plurals, Filipino
   names left as they are, grams as a number, Tagalog), the brief's packing
   list in food (packed, suggested, what more to bring, including when only

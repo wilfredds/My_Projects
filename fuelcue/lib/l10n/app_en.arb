@@ -221,6 +221,7 @@
     }
   },
   "briefHeatAssumed": "No forecast. Planned as a normal warm day, about 30°C.",
+  "briefHeatMoved": "You are starting at a different time from the plan, and the forecast does not cover the ride from now, so FuelCue dropped it. Go back to check the forecast again, or start without it.",
   "briefEatTitle": "Eat",
   "briefEatPerHour": "{g} g of carbs per hour",
   "@briefEatPerHour": {
@@ -269,23 +270,42 @@
     }
   },
   "briefSweatEstimate": "Estimate. A sweat test makes it yours.",
-  "briefSweatMeasured": "About {rate} L of sweat an hour in this heat, from your sweat test on {date}.",
+  "briefSweatMeasured": "About {rate} L of sweat an hour in this heat, from your sweat test on {test}.",
   "@briefSweatMeasured": {
     "placeholders": {
       "rate": {
         "type": "String"
       },
-      "date": {
+      "test": {
         "type": "String"
       }
     }
   },
-  "briefSweatMeasuredHeat": "About {rate} L of sweat an hour in this heat, from your sweat test on {date} at a heat index of {heat} °C.",
-  "@briefSweatMeasuredHeat": {
+  "briefSweatMeasuredTwo": "About {rate} L of sweat an hour in this heat, the average of your sweat tests on {first} and {second}.",
+  "@briefSweatMeasuredTwo": {
     "placeholders": {
       "rate": {
         "type": "String"
       },
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "briefSweatMeasuredUnnamed": "About {rate} L of sweat an hour in this heat, from your sweat tests.",
+  "@briefSweatMeasuredUnnamed": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "briefSweatTestHeat": "{date} at a heat index of {heat} °C",
+  "@briefSweatTestHeat": {
+    "placeholders": {
       "date": {
         "type": "String"
       },
@@ -498,7 +518,7 @@
   "checkStartTimer": "Start as a timer",
   "catchUpTitle": "While you are stopped",
   "catchUpRefill": "Refill your bottles",
-  "catchUpDrink": "Drink {ml} mL, about {sips} big sips",
+  "catchUpDrink": "Drink {ml} mL, about {sips}",
   "@catchUpDrink": {
     "placeholders": {
       "ml": {
@@ -537,8 +557,17 @@
   "cueTitleShade": "Shade stop",
   "cueTitleRefill": "Refill",
   "cueTitleInfo": "Heads up",
-  "cueDrink": "Sip check. {sips} big sips.",
+  "cueDrink": "Sip check. {sips}.",
   "@cueDrink": {
+    "placeholders": {
+      "sips": {
+        "type": "String"
+      }
+    }
+  },
+  "sipsOne": "1 big sip",
+  "sipsMany": "{sips} big sips",
+  "@sipsMany": {
     "placeholders": {
       "sips": {
         "type": "String"
@@ -578,7 +607,7 @@
       }
     }
   },
-  "cueDrinkAndEat": "Drink and eat. {sips} big sips, then {what}.",
+  "cueDrinkAndEat": "Drink and eat. {sips}, then {what}.",
   "@cueDrinkAndEat": {
     "placeholders": {
       "sips": {

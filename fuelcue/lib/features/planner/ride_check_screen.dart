@@ -24,18 +24,44 @@ typedef Readiness = ({
 /// [Repository.settingLocationRefused] until location is allowed, so the
 /// check offers the phone's Settings instead of a prompt that never shows.
 Future<Readiness> readinessOf(PhoneReadiness phone, Repository repo) async {
-  var location = await phone.location();
+  return (
+    location: await locationOf(phone, repo),
+    notifications: await phone.notificationsAllowed(),
+    battery: await phone.batteryUnrestricted(),
+  );
+}
+
+/// Location as [readinessOf] sees it: a look, corrected by what the last
+/// prompt answered.
+Future<LocationAccess> locationOf(PhoneReadiness phone, Repository repo) async {
+  final location = await phone.location();
   final refused = await repo.setting(Repository.settingLocationRefused) == 'on';
   if (refused && location.allowed) {
     await repo.setSetting(Repository.settingLocationRefused, 'off');
   } else if (refused && location == LocationAccess.notAsked) {
-    location = LocationAccess.blocked;
+    return LocationAccess.blocked;
   }
-  return (
-    location: location,
-    notifications: await phone.notificationsAllowed(),
-    battery: await phone.batteryUnrestricted(),
-  );
+  return location;
+}
+
+/// Whether the planner may look up where the rider is for the forecast.
+///
+/// The one prompt outside this check: "Check the forecast" is the rider's
+/// own request, and the planner says beside it what is sent. It asks the
+/// way the check does, only while the phone will still show the prompt,
+/// and a refusal for good is remembered ([rememberLocationAnswer]), so the
+/// check offers Settings straight away. Approximate location is enough for
+/// a forecast.
+Future<bool> askLocationForForecast(
+  PhoneReadiness phone,
+  Repository repo,
+) async {
+  var location = await locationOf(phone, repo);
+  if (location == LocationAccess.notAsked) {
+    location = await phone.askLocation();
+    await rememberLocationAnswer(repo, location);
+  }
+  return location.allowed;
 }
 
 /// Keeps what the location prompt answered where [readinessOf] will find

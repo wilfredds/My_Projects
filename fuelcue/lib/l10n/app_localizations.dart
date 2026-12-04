@@ -781,6 +781,12 @@ abstract class L10n {
   /// **'No forecast. Planned as a normal warm day, about 30°C.'**
   String get briefHeatAssumed;
 
+  /// No description provided for @briefHeatMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'You are starting at a different time from the plan, and the forecast does not cover the ride from now, so FuelCue dropped it. Go back to check the forecast again, or start without it.'**
+  String get briefHeatMoved;
+
   /// No description provided for @briefEatTitle.
   ///
   /// In en, this message translates to:
@@ -844,14 +850,26 @@ abstract class L10n {
   /// No description provided for @briefSweatMeasured.
   ///
   /// In en, this message translates to:
-  /// **'About {rate} L of sweat an hour in this heat, from your sweat test on {date}.'**
-  String briefSweatMeasured(String rate, String date);
+  /// **'About {rate} L of sweat an hour in this heat, from your sweat test on {test}.'**
+  String briefSweatMeasured(String rate, String test);
 
-  /// No description provided for @briefSweatMeasuredHeat.
+  /// No description provided for @briefSweatMeasuredTwo.
   ///
   /// In en, this message translates to:
-  /// **'About {rate} L of sweat an hour in this heat, from your sweat test on {date} at a heat index of {heat} °C.'**
-  String briefSweatMeasuredHeat(String rate, String date, String heat);
+  /// **'About {rate} L of sweat an hour in this heat, the average of your sweat tests on {first} and {second}.'**
+  String briefSweatMeasuredTwo(String rate, String first, String second);
+
+  /// No description provided for @briefSweatMeasuredUnnamed.
+  ///
+  /// In en, this message translates to:
+  /// **'About {rate} L of sweat an hour in this heat, from your sweat tests.'**
+  String briefSweatMeasuredUnnamed(String rate);
+
+  /// No description provided for @briefSweatTestHeat.
+  ///
+  /// In en, this message translates to:
+  /// **'{date} at a heat index of {heat} °C'**
+  String briefSweatTestHeat(String date, String heat);
 
   /// No description provided for @briefPackTitle.
   ///
@@ -1408,7 +1426,7 @@ abstract class L10n {
   /// No description provided for @catchUpDrink.
   ///
   /// In en, this message translates to:
-  /// **'Drink {ml} mL, about {sips} big sips'**
+  /// **'Drink {ml} mL, about {sips}'**
   String catchUpDrink(String ml, String sips);
 
   /// No description provided for @catchUpEat.
@@ -1492,8 +1510,20 @@ abstract class L10n {
   /// No description provided for @cueDrink.
   ///
   /// In en, this message translates to:
-  /// **'Sip check. {sips} big sips.'**
+  /// **'Sip check. {sips}.'**
   String cueDrink(String sips);
+
+  /// No description provided for @sipsOne.
+  ///
+  /// In en, this message translates to:
+  /// **'1 big sip'**
+  String get sipsOne;
+
+  /// No description provided for @sipsMany.
+  ///
+  /// In en, this message translates to:
+  /// **'{sips} big sips'**
+  String sipsMany(String sips);
 
   /// No description provided for @cueElectrolytes.
   ///
@@ -1528,7 +1558,7 @@ abstract class L10n {
   /// No description provided for @cueDrinkAndEat.
   ///
   /// In en, this message translates to:
-  /// **'Drink and eat. {sips} big sips, then {what}.'**
+  /// **'Drink and eat. {sips}, then {what}.'**
   String cueDrinkAndEat(String sips, String what);
 
   /// No description provided for @cueReminder.

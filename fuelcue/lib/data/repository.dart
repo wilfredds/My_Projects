@@ -332,18 +332,18 @@ final class Repository {
               ..where((t) => t.deletedAt.isNull())
               ..orderBy([(t) => OrderingTerm.asc(t.testedAt)]))
             .get();
-    return [
-      for (final r in rows)
-        SweatTest(
-          weightBeforeKg: r.weightBeforeKg,
-          weightAfterKg: r.weightAfterKg,
-          fluidDrunkMl: r.fluidDrunkMl.toDouble(),
-          urineMl: r.urineMl.toDouble(),
-          duration: Duration(minutes: r.durationMin),
-          heatIndexC: r.heatIndexC,
-        ),
-    ];
+    return [for (final r in rows) sweatTestOf(r)];
   }
+
+  /// A stored test in the engine's form.
+  static SweatTest sweatTestOf(SweatTestRow r) => SweatTest(
+    weightBeforeKg: r.weightBeforeKg,
+    weightAfterKg: r.weightAfterKg,
+    fluidDrunkMl: r.fluidDrunkMl.toDouble(),
+    urineMl: r.urineMl.toDouble(),
+    duration: Duration(minutes: r.durationMin),
+    heatIndexC: r.heatIndexC,
+  );
 
   /// Saves a sweat test. Only a usable one may be saved: a weighing slip
   /// must never become a drinking target.

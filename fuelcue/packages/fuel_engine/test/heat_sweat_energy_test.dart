@@ -175,6 +175,29 @@ void main() {
       );
     });
 
+    test('a prediction names the tests it used, newest first', () {
+      // The brief cites the test behind the number, so it must be the one
+      // the number came from, not merely the newest.
+      final profile = SweatProfile([at(30, 0.9), at(36, 1.4), at(30, 1.1)]);
+      expect(profile.predict(HeatBand.caution).used, [
+        at(30, 1.1),
+        at(30, 0.9),
+      ]);
+      expect(profile.predict(HeatBand.extremeCaution).used, [at(36, 1.4)]);
+      expect(profile.predict(HeatBand.danger).used, [at(36, 1.4)]);
+      expect(
+        const SweatProfile.untested().predict(HeatBand.none).used,
+        isEmpty,
+      );
+    });
+
+    test('two tests with the same numbers are equal', () {
+      expect(at(30, 1.0), at(30, 1.0));
+      expect(at(30, 1.0).hashCode, at(30, 1.0).hashCode);
+      expect(at(30, 1.0), isNot(at(31, 1.0)));
+      expect(at(30, 1.0), isNot(at(30, 1.1)));
+    });
+
     test('a test from another band is shifted, a step per band', () {
       final profile = SweatProfile([at(30, 1.0)]);
       expect(

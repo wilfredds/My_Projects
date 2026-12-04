@@ -66,6 +66,28 @@ final class SweatTest {
     'hi': heatIndexC,
   };
 
+  /// Two tests with the same numbers are the same test: how the app finds
+  /// the stored test behind a [SweatEstimate.used] entry.
+  @override
+  bool operator ==(Object other) =>
+      other is SweatTest &&
+      other.weightBeforeKg == weightBeforeKg &&
+      other.weightAfterKg == weightAfterKg &&
+      other.fluidDrunkMl == fluidDrunkMl &&
+      other.urineMl == urineMl &&
+      other.duration == duration &&
+      other.heatIndexC == heatIndexC;
+
+  @override
+  int get hashCode => Object.hash(
+    weightBeforeKg,
+    weightAfterKg,
+    fluidDrunkMl,
+    urineMl,
+    duration,
+    heatIndexC,
+  );
+
   static SweatTest fromJson(Map<String, Object?> json) => SweatTest(
     weightBeforeKg: (json['b']! as num).toDouble(),
     weightAfterKg: (json['a']! as num).toDouble(),
@@ -82,6 +104,7 @@ final class SweatEstimate {
     required this.litresPerHour,
     required this.measured,
     required this.testsUsed,
+    this.used = const [],
   });
 
   final double litresPerHour;
@@ -90,6 +113,10 @@ final class SweatEstimate {
   /// must label an unmeasured estimate as such.
   final bool measured;
   final int testsUsed;
+
+  /// The tests the rate came from, newest first; empty for the built-in
+  /// guess. The brief cites these, and only these, beside the number.
+  final List<SweatTest> used;
 }
 
 /// What the live engine needs to re-predict sweat when the heat band changes
@@ -143,6 +170,7 @@ final class SweatProfile {
       litresPerHour: rate,
       measured: true,
       testsUsed: chosen.length,
+      used: List.unmodifiable(chosen),
     );
   }
 }

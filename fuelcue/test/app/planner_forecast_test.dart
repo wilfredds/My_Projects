@@ -1,7 +1,9 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fuelcue/data/repository.dart';
 import 'package:fuelcue/features/planner/brief_screen.dart';
+import 'package:fuelcue/ride/ride_io.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/app_harness.dart';
@@ -89,6 +91,62 @@ void main() {
       _brief(tester).draft.heat.last.offset,
       greaterThanOrEqualTo(const Duration(hours: 6)),
     );
+  });
+
+  group('the forecast asks for location as the pre-ride check does', () {
+    const noLocation =
+        'FuelCue could not get your location. Enter the heat index '
+        'yourself, or leave it blank.';
+
+    testWidgets('allowed at its prompt, the forecast loads', (tester) async {
+      final h = await pumpFuelCue(tester);
+      h.weatherBody = _forecast();
+      h.readiness
+        ..locationNow = LocationAccess.notAsked
+        ..locationAfterAsking = LocationAccess.ready;
+      await tester.tapOn(find.widgetWithText(FilledButton, 'Plan a ride'));
+      await tester.tapOn(find.text('Check the forecast'));
+      await settle(tester);
+      expect(h.readiness.locationAsks, 1);
+      expect(find.textContaining(_loaded), findsOneWidget);
+    });
+
+    testWidgets('refused for good there, it is remembered, and the pre-ride '
+        'check offers Settings straight away', (tester) async {
+      final h = await pumpFuelCue(tester);
+      h.weatherBody = _forecast();
+      // As on Android: a look says "not asked" even after "refused for
+      // good"; only the prompt's answer says so.
+      h.readiness
+        ..locationNow = LocationAccess.notAsked
+        ..locationAfterAsking = LocationAccess.blocked;
+      await tester.tapOn(find.widgetWithText(FilledButton, 'Plan a ride'));
+      await tester.type(fieldLabelled('Distance (km)'), '60');
+      await tester.tapOn(find.text('Check the forecast'));
+      await settle(tester);
+      expect(h.readiness.locationAsks, 1);
+      expect(find.text(noLocation), findsOneWidget);
+      expect(h.weatherRequests, isEmpty);
+      expect(
+        await tester.runAsync(
+          () => h.repo.setting(Repository.settingLocationRefused),
+        ),
+        'on',
+      );
+
+      // Asked again, the phone would answer at once with no prompt: no
+      // second ask.
+      await tester.tapOn(find.text('Check the forecast'));
+      await settle(tester);
+      expect(h.readiness.locationAsks, 1);
+
+      await tester.tapOn(find.widgetWithText(FilledButton, 'See my plan'));
+      await tester.tapOn(find.widgetWithText(FilledButton, 'Start ride'));
+      await settle(tester);
+      expect(find.text('Open Settings'), findsOneWidget);
+      expect(find.text('Allow location'), findsNothing);
+      expect(h.readiness.locationAsks, 1);
+    });
   });
 
   testWidgets('a new start time drops the forecast and asks for it again', (

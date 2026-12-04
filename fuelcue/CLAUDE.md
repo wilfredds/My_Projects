@@ -23,10 +23,15 @@ overview; `supabase/README.md` has the database rules.
   `platform_io.dart`; tests use the fakes in `test/support/fakes.dart`.
 - Permission prompts belong to the pre-ride check
   (`features/planner/ride_check_screen.dart`), always after an explanation.
-  `PhoneSensors.start` and `PhoneOutput.prepare` only look; a prompt during
-  a ride, or when a killed ride resumes, is a bug. On Android only the
-  prompt's answer can say "refused for good" (`checkPermission` says
-  `denied` either way), so the check keeps it in `ride.location_refused`;
+  The one other prompt is location from the planner's "Check the forecast"
+  button, whose privacy line says what is sent; it goes through
+  `askLocationForForecast` in the same file, which asks through
+  `PhoneReadiness.askLocation` only while the phone still shows the prompt.
+  `placeLookupProvider` (`lib/app/device.dart`), `PhoneSensors.start` and
+  `PhoneOutput.prepare` only look; a prompt during a ride, or when a killed
+  ride resumes, is a bug. On Android only the prompt's answer can say
+  "refused for good" (`checkPermission` says `denied` either way), so both
+  places keep it in `ride.location_refused` (`rememberLocationAnswer`);
   `FakeReadiness` models that and never reports `blocked` from a look.
   Never declare
   `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`: the check opens the phone's own

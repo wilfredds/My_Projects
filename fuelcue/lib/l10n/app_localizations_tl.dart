@@ -414,6 +414,10 @@ class L10nTl extends L10n {
       'Walang forecast. Pinlano bilang karaniwang mainit na araw, mga 30°C.';
 
   @override
+  String get briefHeatMoved =>
+      'Iba ang oras ng simula mo sa plano, at hindi na sakop ng forecast ang ride mula ngayon, kaya tinanggal ito ng FuelCue. Bumalik para i-check ulit ang forecast, o magsimula nang wala ito.';
+
+  @override
   String get briefEatTitle => 'Kain';
 
   @override
@@ -456,13 +460,23 @@ class L10nTl extends L10n {
       'Tantiya. Mag-sweat test para maging sa iyo.';
 
   @override
-  String briefSweatMeasured(String rate, String date) {
-    return 'Mga $rate L na pawis kada oras sa init na ito, mula sa sweat test mo noong $date.';
+  String briefSweatMeasured(String rate, String test) {
+    return 'Mga $rate L na pawis kada oras sa init na ito, mula sa sweat test mo noong $test.';
   }
 
   @override
-  String briefSweatMeasuredHeat(String rate, String date, String heat) {
-    return 'Mga $rate L na pawis kada oras sa init na ito, mula sa sweat test mo noong $date, sa heat index na $heat °C.';
+  String briefSweatMeasuredTwo(String rate, String first, String second) {
+    return 'Mga $rate L na pawis kada oras sa init na ito, average ng mga sweat test mo noong $first at noong $second.';
+  }
+
+  @override
+  String briefSweatMeasuredUnnamed(String rate) {
+    return 'Mga $rate L na pawis kada oras sa init na ito, mula sa mga sweat test mo.';
+  }
+
+  @override
+  String briefSweatTestHeat(String date, String heat) {
+    return '$date, sa heat index na $heat °C';
   }
 
   @override
@@ -821,7 +835,7 @@ class L10nTl extends L10n {
 
   @override
   String catchUpDrink(String ml, String sips) {
-    return 'Uminom ng $ml mL, mga $sips malalaking lagok';
+    return 'Uminom ng $ml mL, mga $sips';
   }
 
   @override
@@ -869,7 +883,15 @@ class L10nTl extends L10n {
 
   @override
   String cueDrink(String sips) {
-    return 'Inom muna. $sips malalaking lagok.';
+    return 'Inom muna. $sips.';
+  }
+
+  @override
+  String get sipsOne => '1 malaking lagok';
+
+  @override
+  String sipsMany(String sips) {
+    return '$sips malalaking lagok';
   }
 
   @override
@@ -897,7 +919,7 @@ class L10nTl extends L10n {
 
   @override
   String cueDrinkAndEat(String sips, String what) {
-    return 'Inom at kain. $sips malalaking lagok, tapos $what.';
+    return 'Inom at kain. $sips, tapos $what.';
   }
 
   @override

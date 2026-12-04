@@ -231,7 +231,7 @@ final class CueText {
   }
 
   String _sentence(Cue cue) {
-    final sips = cue.sips.toString();
+    final sips = bigSips(cue.sips);
     final eat = what(carbsG: cue.carbsG, food: cue.food);
     String withElectrolytes(String text) =>
         cue.withElectrolytes ? '$text ${l10n.cueElectrolytes}' : text;
@@ -271,6 +271,13 @@ final class CueText {
     }
   }
 
+  /// "1 big sip", "3 big sips". Chosen here, not by a plural message:
+  /// intl's Tagalog rule puts 2, 3, 5 and 7 in the same "one" branch as 1,
+  /// and Tagalog's singular ("malaking") differs from its plural
+  /// ("malalaking").
+  String bigSips(int sips) =>
+      sips == 1 ? l10n.sipsOne : l10n.sipsMany(sips.toString());
+
   String band(HeatBand band) => switch (band) {
     HeatBand.none => l10n.bandNone,
     HeatBand.caution => l10n.bandCaution,
@@ -295,7 +302,7 @@ final class CueText {
     CatchUpKind.refill => l10n.catchUpRefill,
     CatchUpKind.drink => l10n.catchUpDrink(
       item.fluidMl.round().toString(),
-      item.sips.toString(),
+      bigSips(item.sips),
     ),
     CatchUpKind.eat => l10n.catchUpEat(
       what(carbsG: item.carbsG, food: item.food),

@@ -21,14 +21,15 @@ typedef Place = ({double latitude, double longitude});
 
 /// Roughly where the rider is, for the weather forecast only. Low accuracy
 /// on purpose: the forecast is asked for a point rounded to about 11 km.
+///
+/// Only looks, never prompts: the planner asks first, through
+/// `PhoneReadiness` (`askLocationForForecast`), so the answer is
+/// remembered as the pre-ride check remembers it.
 final placeLookupProvider = Provider<Future<Place?> Function()>(
   (ref) => () async {
     try {
       if (!await Geolocator.isLocationServiceEnabled()) return null;
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
+      final permission = await Geolocator.checkPermission();
       if (permission != LocationPermission.whileInUse &&
           permission != LocationPermission.always) {
         return null;

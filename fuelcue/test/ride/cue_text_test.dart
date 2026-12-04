@@ -263,6 +263,52 @@ void main() {
     });
   });
 
+  group('big sips', () {
+    Cue drink(CueKind kind, int sips) => Cue(
+      id: 'c1',
+      slotId: 'c1',
+      presentation: 1,
+      kind: kind,
+      priority: CuePriority.drink,
+      rideClock: const Duration(minutes: 15),
+      wall: const Duration(minutes: 15),
+      fluidMl: 50.0 * sips,
+      sips: sips,
+      carbsG: 20,
+    );
+    String drinkUp(L10n l10n, int sips) => CueText(
+      l10n,
+    ).catchUp(CatchUpItem(CatchUpKind.drink, fluidMl: 50.0 * sips, sips: sips));
+
+    // Intl's Tagalog plural rule calls 2, 3, 5 and 7 "one" as well, so
+    // each count is checked in both languages.
+    for (final sips in [1, 2, 3, 4, 5, 7]) {
+      test('$sips in English and Tagalog', () {
+        final one = sips == 1;
+        final enSips = one ? '1 big sip' : '$sips big sips';
+        final tlSips = one ? '1 malaking lagok' : '$sips malalaking lagok';
+        expect(
+          CueText(en).sentence(drink(CueKind.drink, sips)),
+          'Sip check. $enSips.',
+        );
+        expect(
+          CueText(tl).sentence(drink(CueKind.drink, sips)),
+          'Inom muna. $tlSips.',
+        );
+        expect(
+          CueText(en).sentence(drink(CueKind.drinkAndEat, sips)),
+          startsWith('Drink and eat. $enSips, then '),
+        );
+        expect(
+          CueText(tl).sentence(drink(CueKind.drinkAndEat, sips)),
+          startsWith('Inom at kain. $tlSips, tapos '),
+        );
+        expect(drinkUp(en, sips), 'Drink ${50 * sips} mL, about $enSips');
+        expect(drinkUp(tl, sips), 'Uminom ng ${50 * sips} mL, mga $tlSips');
+      });
+    }
+  });
+
   test('a food the app has no name for falls back to grams', () {
     final text = CueText(en);
     expect(

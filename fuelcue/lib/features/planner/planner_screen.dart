@@ -15,6 +15,7 @@ import '../../l10n/app_localizations.dart';
 import '../../ui/format.dart';
 import '../../ui/widgets.dart';
 import 'brief_screen.dart';
+import 'ride_check_screen.dart';
 
 /// Step 3 of the app's loop: tell FuelCue the ride.
 ///
@@ -153,7 +154,10 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
       // [BLUEPRINT] Accuracy: climbing measured by GPS altitude is "poor"
       // and shown "rounded to 10 m"; a figure to the metre would claim
       // more than the file can give.
-      final climb = math.min((route.climbM / 10).round() * 10, Limits.climbMMax);
+      final climb = math.min(
+        (route.climbM / 10).round() * 10,
+        Limits.climbMMax,
+      );
       setState(() {
         _route = route.profile;
         _distance.text = Fmt.number(km);
@@ -182,9 +186,14 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
 
   Future<void> _fetchForecast() async {
     final l10n = L10n.of(context);
+    final lookUp = ref.read(placeLookupProvider);
     setState(() => _busy = true);
     try {
-      final place = await ref.read(placeLookupProvider)();
+      final allowed = await askLocationForForecast(
+        ref.read(phoneReadinessProvider),
+        ref.read(repositoryProvider),
+      );
+      final place = allowed ? await lookUp() : null;
       if (!mounted) return;
       if (place == null) {
         setState(() {
