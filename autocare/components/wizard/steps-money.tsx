@@ -228,9 +228,9 @@ export function PaymentStep({
               key={value}
               size="lg"
               active={draft.paymentMethod === value}
-              onClick={() =>
-                onChange({ paymentMethod: draft.paymentMethod === value ? '' : value })
-              }
+              // Only ever chooses. Cash is already marked once an amount is
+              // typed, and tapping it to be sure must not take it away.
+              onClick={() => onChange({ paymentMethod: value })}
             >
               <Icon aria-hidden />
               <span>{tj(`method_${value}` as never)}</span>

@@ -557,7 +557,8 @@
     "futureDate": "아직 오지 않은 날짜입니다.",
     "invalidEmail": "이메일 주소가 올바르지 않습니다.",
     "invalidYear": "연도가 올바르지 않습니다. 예: 2018",
-    "balanceTooHigh": "남은 금액 {balance}보다 큽니다. 거스름돈이 있었다면 {balance}만 기록하세요."
+    "balanceTooHigh": "남은 금액 {balance}보다 큽니다. 거스름돈이 있었다면 {balance}만 기록하세요.",
+    "wholeNumber": "수량은 1, 2, 3처럼 정수로 입력하세요. 2.5리터라면 이름에 적고 수량을 1로 하세요."
   },
   "footer": {
     "rules": "이용 수칙",

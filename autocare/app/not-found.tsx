@@ -8,7 +8,7 @@ export default async function NotFound() {
   const t = await getTranslations('errors');
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <main className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="w-full max-w-lg space-y-6 rounded-2xl border border-border bg-card shadow-surface p-6 text-center sm:p-8">
         <span className="mx-auto flex size-20 items-center justify-center rounded-full bg-muted text-muted-foreground">
           <SearchX className="size-11" aria-hidden />
@@ -22,6 +22,6 @@ export default async function NotFound() {
           </Link>
         </Button>
       </div>
-    </div>
+    </main>
   );
 }

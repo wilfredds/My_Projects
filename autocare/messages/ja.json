@@ -557,7 +557,8 @@
     "futureDate": "その日付はまだ来ていません。",
     "invalidEmail": "メールアドレスが正しくありません。",
     "invalidYear": "年が正しくありません。例：2018",
-    "balanceTooHigh": "未払いの {balance} を超えています。おつりがある場合は、{balance} だけを記録してください。"
+    "balanceTooHigh": "未払いの {balance} を超えています。おつりがある場合は、{balance} だけを記録してください。",
+    "wholeNumber": "数量は 1、2、3 のような整数で入力してください。2.5 リットルの場合は、名前に書いて数量を 1 にしてください。"
   },
   "footer": {
     "rules": "利用ルール",

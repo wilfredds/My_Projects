@@ -8,7 +8,6 @@ import { Banknote, Check, MoreHorizontal, Save, Smartphone, Wallet } from 'lucid
 import { Button } from '@/components/ui/button';
 import { MoneyInput } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
-import { Separator } from '@/components/ui/misc';
 import {
   Dialog,
   DialogContent,
@@ -145,8 +144,7 @@ export function ReceivePaymentButton({
                 <dt className="text-muted-foreground">{tj('amountPaid')}</dt>
                 <dd className="num font-semibold">{peso(amountPaid)}</dd>
               </div>
-              <Separator />
-              <div className="flex items-baseline justify-between gap-4">
+              <div className="flex items-baseline justify-between gap-4 border-t border-border pt-2">
                 <dt className="font-semibold">{tj('balance')}</dt>
                 <dd className="money font-bold text-destructive">{peso(balance)}</dd>
               </div>

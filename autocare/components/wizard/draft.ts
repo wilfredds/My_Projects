@@ -96,6 +96,8 @@ export function findProblems(draft: JobDraft, today: string): DraftProblem[] {
   }
   for (const p of parts) {
     if (!p.partName.trim()) add('parts', `${p.key}-name`, 'errors.partNameRequired');
+    if (!/^\d+$/.test(p.quantity)) add('parts', `${p.key}-qty`, 'errors.wholeNumber');
+    else if (Number(p.quantity) < 1) add('parts', `${p.key}-qty`, 'errors.quantityMin');
     checkAmount('parts', `${p.key}-price`, p.unitPrice);
   }
 

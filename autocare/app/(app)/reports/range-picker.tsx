@@ -7,14 +7,22 @@ import { CalendarRange } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
+import { addDays, readRange } from '@/lib/reminders';
 
-/** Date-range picker with one-tap presets so no typing is needed. */
+/**
+ * Date-range picker with one-tap presets so no typing is needed.
+ *
+ * `today` is the shop's day, from the server. Worked out from the phone's own
+ * clock, "Ngayong araw" was the wrong day on a phone set to another timezone.
+ */
 export function ReportRangePicker({
   defaultFrom,
   defaultTo,
+  today,
 }: {
   defaultFrom: string;
   defaultTo: string;
+  today: string;
 }) {
   const t = useTranslations('reports');
   const tcom = useTranslations('common');
@@ -23,48 +31,19 @@ export function ReportRangePicker({
   const [from, setFrom] = React.useState(defaultFrom);
   const [to, setTo] = React.useState(defaultTo);
 
-  const iso = (d: Date) => {
-    const offset = d.getTimezoneOffset() * 60_000;
-    return new Date(d.getTime() - offset).toISOString().slice(0, 10);
-  };
-
   function go(nextFrom: string, nextTo: string) {
-    setFrom(nextFrom);
-    setTo(nextTo);
-    router.push(`/reports?from=${nextFrom}&to=${nextTo}`);
+    const range = readRange(nextFrom, nextTo);
+    const sp = new URLSearchParams();
+    if (range.from) sp.set('from', range.from);
+    if (range.to) sp.set('to', range.to);
+    router.push(`/reports${sp.size > 0 ? `?${sp.toString()}` : ''}`);
   }
 
   const presets = [
-    {
-      label: t('presetToday'),
-      run: () => {
-        const today = iso(new Date());
-        go(today, today);
-      },
-    },
-    {
-      label: t('presetWeek'),
-      run: () => {
-        const now = new Date();
-        const start = new Date(now);
-        start.setDate(start.getDate() - 6);
-        go(iso(start), iso(now));
-      },
-    },
-    {
-      label: t('presetMonth'),
-      run: () => {
-        const now = new Date();
-        go(iso(new Date(now.getFullYear(), now.getMonth(), 1)), iso(now));
-      },
-    },
-    {
-      label: t('presetYear'),
-      run: () => {
-        const now = new Date();
-        go(iso(new Date(now.getFullYear(), 0, 1)), iso(now));
-      },
-    },
+    { label: t('presetToday'), from: today },
+    { label: t('presetWeek'), from: addDays(today, -6) },
+    { label: t('presetMonth'), from: `${today.slice(0, 7)}-01` },
+    { label: t('presetYear'), from: `${today.slice(0, 4)}-01-01` },
   ];
 
   return (
@@ -73,7 +52,12 @@ export function ReportRangePicker({
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {presets.map((preset) => (
-          <Button key={preset.label} variant="outline" size="default" onClick={preset.run}>
+          <Button
+            key={preset.label}
+            variant="outline"
+            size="default"
+            onClick={() => go(preset.from, today)}
+          >
             <span>{preset.label}</span>
           </Button>
         ))}

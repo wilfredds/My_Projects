@@ -180,13 +180,11 @@ export function ReceiptPdf({
           {shop.logo ? <Image src={shop.logo} style={styles.logo} /> : null}
           <Text style={styles.shopName}>{shop.name.toUpperCase()}</Text>
           <Text style={styles.shopLine}>{shop.address}</Text>
-          <Text style={styles.shopLine}>{shop.phone}</Text>
-          {shop.email ? <Text style={styles.shopLine}>{shop.email}</Text> : null}
-          {shop.tin ? (
-            <Text style={styles.shopLine}>
-              {labels.tin}: {shop.tin}
-            </Text>
-          ) : null}
+          <Text style={styles.shopLine}>
+            {[shop.phone, shop.email, shop.tin ? `${labels.tin}: ${shop.tin}` : null]
+              .filter(Boolean)
+              .join('  ·  ')}
+          </Text>
         </View>
 
         <View style={styles.metaRow}>
@@ -195,6 +193,14 @@ export function ReceiptPdf({
             <Text style={styles.metaValue}>{job.jobNumber}</Text>
             <Text style={styles.metaLabel}>{labels.date}</Text>
             <Text style={styles.metaValue}>{formatDate(job.date, intlTag)}</Text>
+            {job.odometerKm !== null ? (
+              <>
+                <Text style={styles.metaLabel}>{labels.odometer}</Text>
+                <Text style={styles.metaValue}>
+                  {new Intl.NumberFormat(intlTag).format(job.odometerKm)} km
+                </Text>
+              </>
+            ) : null}
           </View>
           <View style={styles.metaBlock}>
             <Text style={styles.metaLabel}>{labels.customer}</Text>
@@ -204,14 +210,6 @@ export function ReceiptPdf({
             ) : null}
             <Text style={styles.metaLabel}>{labels.vehicle}</Text>
             <Text style={styles.metaValue}>{describeVehicle(job.vehicle)}</Text>
-            {job.odometerKm !== null ? (
-              <>
-                <Text style={styles.metaLabel}>{labels.odometer}</Text>
-                <Text style={styles.metaValue}>
-                  {new Intl.NumberFormat(intlTag).format(job.odometerKm)} km
-                </Text>
-              </>
-            ) : null}
           </View>
         </View>
 

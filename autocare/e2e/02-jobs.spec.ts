@@ -102,8 +102,13 @@ test('record a job through the wizard; the total matches what is stored', async 
   await expect(meter).toHaveText(peso(expectedTotal));
   await page.getByRole('button', { name: t.common.next }).click();
 
+  // Money typed in is cash until told otherwise, and tapping Cash to be sure
+  // does not take it away again.
+  const cash = page.getByRole('button', { name: /^Cash/ });
   await page.locator('#amount-paid').fill('500');
-  await page.getByRole('button', { name: /^Cash/ }).click();
+  await expect(cash).toHaveAttribute('aria-pressed', 'true');
+  await cash.click();
+  await expect(cash).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: t.common.next }).click();
 
   await expect(page.getByRole('heading', { name: t.wizard.stepReview })).toBeVisible();

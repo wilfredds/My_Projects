@@ -557,7 +557,8 @@
     "futureDate": "Esa fecha todavía no ha llegado.",
     "invalidEmail": "Este correo electrónico no es correcto.",
     "invalidYear": "Ese año no es correcto. Por ejemplo: 2018.",
-    "balanceTooHigh": "Es más de los {balance} que se deben. Si dio cambio, registre solo {balance}."
+    "balanceTooHigh": "Es más de los {balance} que se deben. Si dio cambio, registre solo {balance}.",
+    "wholeNumber": "La cantidad es un número entero: 1, 2, 3. Para 2,5 litros, escríbalo en el nombre y ponga 1 de cantidad."
   },
   "footer": {
     "rules": "Normas de uso",

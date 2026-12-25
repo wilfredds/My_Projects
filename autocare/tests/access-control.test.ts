@@ -17,6 +17,7 @@
 import assert from 'node:assert/strict';
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+import { refreshedClaims } from '../lib/session-user.ts';
 import { resolveSessionUser, revokeSession } from '../lib/session.ts';
 import { notDeleted, onlyDeleted } from '../lib/jobs.ts';
 import { can } from '../lib/rbac.ts';
@@ -204,6 +205,35 @@ async function main() {
     const resolved = await resolveSessionUser(user.id, 1);
     assert.equal(resolved?.role, 'ADMIN', 'the re-read must pick up the new role');
     await prisma.user.update({ where: { id: user.id }, data: { role: 'STAFF' } });
+  });
+
+  await check('refreshing a session reads the account again, so nobody stays stuck on a finished step', async () => {
+    // A new employee has just chosen their own password. Their token still says
+    // they must, and kept sending them back to the page they had finished.
+    await prisma.user.update({ where: { id: user.id }, data: { mustChangePassword: false } });
+    const stale = { id: user.id, tokenVersion: 1, sid: 'test-refresh', role: 'STAFF', mustChangePassword: true, policyAccepted: false };
+    assert.deepEqual(await refreshedClaims(stale), {
+      ...stale,
+      locale: 'fil',
+      mustChangePassword: false,
+      policyAccepted: true,
+    });
+  });
+
+  await check('a session that was cut off cannot be refreshed back to life', async () => {
+    // From before the password reset (version 0; the account is at 1).
+    const cutOff = { id: user.id, tokenVersion: 0, sid: 'test-refresh', role: 'STAFF' };
+    const answer = await refreshedClaims(cutOff);
+    assert.equal(answer.tokenVersion, 0, 'it is not handed the new version');
+    assert.equal(await resolveSessionUser(user.id, answer.tokenVersion, answer.sid), null);
+
+    // One that was logged out.
+    const sid = `test-sid-refresh-${Date.now()}`;
+    await revokeSession(sid, user.id);
+    const loggedOut = { id: user.id, tokenVersion: 1, sid };
+    assert.deepEqual(await refreshedClaims(loggedOut), loggedOut);
+    assert.equal(await resolveSessionUser(user.id, 1, sid), null);
+    await prisma.revokedSession.deleteMany({ where: { sid } });
   });
 
   // ------------------------------------------------------- soft delete

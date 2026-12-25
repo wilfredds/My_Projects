@@ -557,7 +557,8 @@
     "futureDate": "Hindi pa po dumarating ang petsang iyan.",
     "invalidEmail": "Hindi po tama ang email na ito.",
     "invalidYear": "Hindi po tama ang taon. Halimbawa: 2018.",
-    "balanceTooHigh": "Mas malaki po ito sa utang na {balance}. Kung may sukli, {balance} lang ang itala."
+    "balanceTooHigh": "Mas malaki po ito sa utang na {balance}. Kung may sukli, {balance} lang ang itala.",
+    "wholeNumber": "Buong bilang po ang dami: 1, 2, 3. Kung 2.5 litro, isulat iyon sa pangalan at gawing 1 ang dami."
   },
   "footer": {
     "rules": "Patakaran sa Paggamit",

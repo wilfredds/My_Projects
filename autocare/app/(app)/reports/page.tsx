@@ -5,10 +5,10 @@ import { prisma } from '@/lib/prisma';
 import { requirePageAdmin } from '@/lib/session';
 import { formatPeso } from '@/lib/calc';
 import { intlTagFor } from '@/i18n/locales';
-import { notDeleted } from '@/lib/jobs';
+import { datedWithin, notDeleted } from '@/lib/jobs';
 import { decimalToNumber, formatDate } from '@/lib/utils';
-import { byMonth, dayAfter, incomeBetween, incomeByDay, monthStart } from '@/lib/payments';
-import { isYmd, shopToday, ymdToDate } from '@/lib/reminders';
+import { byMonth, incomeBetween, incomeByDay, monthStart } from '@/lib/payments';
+import { readRange, shopToday } from '@/lib/reminders';
 import { expensesBetween, lessExpenses, summarizeExpenses } from '@/lib/expenses';
 import { Button } from '@/components/ui/button';
 import { Card, Ledger, LedgerRow, RowList } from '@/components/ui/card';
@@ -40,15 +40,17 @@ export default async function ReportsPage({
 
   // The range is in the shop's calendar days. With none given: this month.
   const today = shopToday();
-  const fromYmd = params.from && isYmd(params.from) ? params.from : monthStart(today);
-  const toYmd = params.to && isYmd(params.to) ? params.to : today;
+  const asked = readRange(params.from, params.to);
+  const range = readRange(asked.from ?? monthStart(asked.to ?? today), asked.to ?? today);
+  const fromYmd = range.from!;
+  const toYmd = range.to!;
 
   // Billed work follows the job's date; money received follows the day it
   // arrived (the payment ledger), so a debt collected this month counts as
   // this month's income even if the job was last month's.
   const [jobs, totalIncome, daily, expenses] = await Promise.all([
     prisma.job.findMany({
-      where: { ...notDeleted, date: { gte: ymdToDate(fromYmd), lt: dayAfter(toYmd) } },
+      where: { ...notDeleted, ...datedWithin(range) },
       include: {
         customer: { select: { id: true, fullName: true } },
         parts: { select: { partName: true, quantity: true, lineTotal: true } },
@@ -136,8 +138,10 @@ export default async function ReportsPage({
       />
 
       <ReportRangePicker
+        key={`${fromYmd}|${toYmd}`}
         defaultFrom={fromYmd}
         defaultTo={toYmd}
+        today={today}
       />
 
       <Ledger>

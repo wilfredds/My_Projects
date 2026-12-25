@@ -254,9 +254,14 @@ export function PartsStep({
               </Field>
 
               <div className="grid gap-5 sm:grid-cols-2">
-                <Field label={t('partsQty')} htmlFor={`${part.key}-qty`}>
+                <Field
+                  label={t('partsQty')}
+                  htmlFor={`${part.key}-qty`}
+                  error={errorFor(`${part.key}-qty`)}
+                >
                   <QuantityStepper
                     id={`${part.key}-qty`}
+                    invalid={Boolean(errorFor(`${part.key}-qty`))}
                     label={t('partsQty')}
                     value={part.quantity}
                     onChange={(quantity) => update(part.key, { quantity })}

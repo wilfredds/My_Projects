@@ -78,7 +78,13 @@ test("a new staff account, and that person's first day", async ({ page, browser 
   await phone.locator('#own-password').fill(staff.own);
   await phone.locator('#own-confirm').fill(staff.own);
   await phone.getByRole('button', { name: t.account.changePassword }).click();
-  await toast(phone, t.account.passwordChanged);
+  // And then to work: Home, told that it worked. They used to be left on the
+  // password page, and every link brought them back to it.
+  await expect(phone).toHaveURL(/\/dashboard/);
+  await expect(phone.getByRole('status').filter({ hasText: t.account.passwordChanged })).toBeVisible();
+  await phone.getByRole('button', { name: t.nav.menu }).click();
+  await phone.locator('#mobile-nav').getByRole('link', { name: t.nav.jobs }).click();
+  await expect(phone).toHaveURL(/\/jobs/);
 
   // Staff can do the day's work but not the owner's pages.
   await phone.goto('/dashboard');

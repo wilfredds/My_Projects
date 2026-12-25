@@ -39,7 +39,7 @@ export async function ReceiptView({
     <article className="receipt-sheet mx-auto max-w-3xl rounded-2xl border border-border bg-card shadow-surface p-5 text-lg text-foreground sm:p-8">
       <header className="flex flex-col items-center border-b-4 border-foreground pb-4 text-center">
         {shop.logo ? <ShopLogo name={shop.name} logo={shop.logo} className="mb-2 size-16" /> : null}
-        <ShopName className="font-display text-2xl font-bold uppercase tracking-wide">
+        <ShopName className="receipt-shop font-display text-2xl font-bold uppercase tracking-wide">
           {shop.name}
         </ShopName>
         <p className="mt-1 text-base leading-snug">{shop.address}</p>
@@ -129,7 +129,7 @@ export async function ReceiptView({
         </section>
       ) : null}
 
-      <section className="mt-6 space-y-1.5">
+      <section className="receipt-totals mt-6 space-y-1.5">
         <Line label={t('labor')} value={peso(job.laborCharge)} />
         <Line label={t('expenses')} value={peso(job.expenses)} />
         <div className="border-t-2 border-foreground pt-1.5">
@@ -139,7 +139,7 @@ export async function ReceiptView({
           <Line label={t('discount')} value={`− ${peso(job.discount)}`} />
         ) : null}
 
-        <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-y-4 border-foreground py-3">
+        <div className="receipt-total mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-y-4 border-foreground py-3">
           <span className="font-display text-xl font-bold uppercase tracking-wide">{t('total')}</span>
           <span className="grand-total ml-auto font-bold">{peso(job.total)}</span>
         </div>

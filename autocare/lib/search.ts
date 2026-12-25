@@ -73,6 +73,16 @@ export function phoneKey(phone: string): string {
 }
 
 /**
+ * A phone number written so that a spreadsheet leaves it alone. Excel reads
+ * "09171234567" as a number and drops the first 0; with spaces it stays text.
+ */
+export function phoneForSheet(phone: string | null | undefined): string {
+  const local = phoneKey(phone ?? '');
+  if (!/^0\d{8,10}$/.test(local)) return phone ?? '';
+  return `${local.slice(0, -7)} ${local.slice(-7, -4)} ${local.slice(-4)}`;
+}
+
+/**
  * A search box's text, ready to be looked up as each of the things it could be.
  * `plate` and `phone` are empty when the text cannot be one: two letters of a
  * plate, three digits of a number, so that a single "a" does not match plates.

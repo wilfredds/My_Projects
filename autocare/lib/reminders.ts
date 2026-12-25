@@ -79,6 +79,20 @@ export function addDays(ymd: string, days: number): string {
   return dateToYmd(new Date(ymdToDate(ymd).getTime() + days * 86_400_000));
 }
 
+/**
+ * A range of days as somebody typed it, or as an address carries it. Anything
+ * that is not a date counts as left blank, and dates the wrong way round are
+ * put in order — they used to give an empty report, with nothing to say why.
+ */
+export function readRange(
+  from: string | null | undefined,
+  to: string | null | undefined,
+): { from: string | null; to: string | null } {
+  const start = from && isYmd(from) ? from : null;
+  const end = to && isYmd(to) ? to : null;
+  return start && end && start > end ? { from: end, to: start } : { from: start, to: end };
+}
+
 /** Whole days from `from` to `to` (negative if `to` is earlier). */
 export function daysBetween(from: string, to: string): number {
   return Math.round((ymdToDate(to).getTime() - ymdToDate(from).getTime()) / 86_400_000);

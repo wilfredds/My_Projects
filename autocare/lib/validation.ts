@@ -142,8 +142,8 @@ export type ServiceInput = z.infer<typeof serviceSchema>;
 export const jobPartSchema = z.object({
   partName: z.string().trim().min(1, 'errors.partNameRequired').max(120, 'errors.tooLong'),
   quantity: z.coerce
-    .number({ invalid_type_error: 'errors.invalidNumber' })
-    .int('errors.invalidNumber')
+    .number({ invalid_type_error: 'errors.wholeNumber' })
+    .int('errors.wholeNumber')
     .min(1, 'errors.quantityMin')
     .max(10_000, 'errors.invalidNumber'),
   unitPrice: money,
@@ -356,11 +356,6 @@ export const jobFilterSchema = z.object({
   from: z.string().trim().optional(),
   to: z.string().trim().optional(),
   page: z.coerce.number().int().min(1).default(1).catch(1),
-});
-
-export const dateRangeSchema = z.object({
-  from: z.string().trim().optional(),
-  to: z.string().trim().optional(),
 });
 
 /**

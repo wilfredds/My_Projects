@@ -557,7 +557,8 @@
     "futureDate": "That date has not come yet.",
     "invalidEmail": "This email address is not right.",
     "invalidYear": "That year is not right. For example: 2018.",
-    "balanceTooHigh": "That is more than the {balance} still owed. If there was change, record only {balance}."
+    "balanceTooHigh": "That is more than the {balance} still owed. If there was change, record only {balance}.",
+    "wholeNumber": "Quantities are whole numbers: 1, 2, 3. For 2.5 litres, write that in the name and make the quantity 1."
   },
   "footer": {
     "rules": "Rules of Use",

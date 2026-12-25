@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
 import { decimalToNumber } from './utils';
+import { addDays, ymdToDate } from './reminders';
 
 type TxClient = Prisma.TransactionClient | PrismaClient;
 
@@ -35,6 +36,17 @@ export const notDeleted = { deletedAt: null } as const;
 
 /** The mirror of the above, for the Trash page. */
 export const onlyDeleted = { deletedAt: { not: null } } as const;
+
+/** Jobs dated within these days, both included. Either end may be left open. */
+export function datedWithin(range: { from: string | null; to: string | null }): Prisma.JobWhereInput {
+  if (!range.from && !range.to) return {};
+  return {
+    date: {
+      ...(range.from ? { gte: ymdToDate(range.from) } : {}),
+      ...(range.to ? { lt: ymdToDate(addDays(range.to, 1)) } : {}),
+    },
+  };
+}
 
 /** A job with everything a receipt or a detail page needs. */
 export const jobInclude = {

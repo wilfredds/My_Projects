@@ -83,23 +83,15 @@ export function formatTime(date: Date | string, locale = 'en-PH'): string {
   }
 }
 
-/** Start of day / end of day helpers for date-range filters. */
-export function startOfDay(date: Date): Date {
-  const d = new Date(date);
-  d.setHours(0, 0, 0, 0);
-  return d;
-}
-
-export function endOfDay(date: Date): Date {
-  const d = new Date(date);
-  d.setHours(23, 59, 59, 999);
-  return d;
-}
-
-/** Escape a value for a CSV cell. */
+/**
+ * Escape a value for a CSV cell. Text that starts like a formula is marked as
+ * text: a customer saved as "=1+1" must not run when the owner opens the file.
+ * A plain amount such as -750.00 is a number, and stays one.
+ */
 export function csvCell(value: unknown): string {
   if (value === null || value === undefined) return '';
-  const s = String(value);
+  let s = String(value);
+  if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = `'${s}`;
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 

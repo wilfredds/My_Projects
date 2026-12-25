@@ -7,6 +7,7 @@ import { ChevronDown, Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
+import { readRange } from '@/lib/reminders';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const STATUSES = ['PAID', 'UNPAID', 'PARTIAL'] as const;
@@ -33,11 +34,12 @@ export function JobFilters() {
 
   function apply(event?: React.FormEvent) {
     event?.preventDefault();
+    const range = readRange(from, to);
     const sp = new URLSearchParams();
     if (q.trim()) sp.set('q', q.trim());
     if (status !== 'all') sp.set('status', status);
-    if (from) sp.set('from', from);
-    if (to) sp.set('to', to);
+    if (range.from) sp.set('from', range.from);
+    if (range.to) sp.set('to', range.to);
     router.push(`/jobs${sp.toString() ? `?${sp.toString()}` : ''}`);
   }
 

@@ -7,8 +7,9 @@ import { prisma } from '@/lib/prisma';
 import { requirePageUser } from '@/lib/session';
 import { formatPeso } from '@/lib/calc';
 import { intlTagFor } from '@/i18n/locales';
-import { decimalToNumber, formatDate, startOfDay, endOfDay } from '@/lib/utils';
-import { notDeleted } from '@/lib/jobs';
+import { decimalToNumber, formatDate } from '@/lib/utils';
+import { readRange } from '@/lib/reminders';
+import { datedWithin, notDeleted } from '@/lib/jobs';
 import { jobFilterSchema } from '@/lib/validation';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/misc';
@@ -40,7 +41,8 @@ export default async function JobsPage({
   const filters = jobFilterSchema.parse(raw);
 
   // Trashed jobs never appear in the list; they live on /trash.
-  const where: Prisma.JobWhereInput = { ...notDeleted };
+  const range = readRange(filters.from, filters.to);
+  const where: Prisma.JobWhereInput = { ...notDeleted, ...datedWithin(range) };
 
   if (filters.q) {
     // A name or phone finds everything done for that customer; a plate, only
@@ -54,14 +56,6 @@ export default async function JobsPage({
   }
   if (filters.status === 'OWED') where.status = { not: 'PAID' };
   else if (filters.status) where.status = filters.status;
-
-  const fromDate = filters.from ? new Date(filters.from) : null;
-  const toDate = filters.to ? new Date(filters.to) : null;
-  if ((fromDate && !Number.isNaN(fromDate.getTime())) || (toDate && !Number.isNaN(toDate.getTime()))) {
-    where.date = {};
-    if (fromDate && !Number.isNaN(fromDate.getTime())) where.date.gte = startOfDay(fromDate);
-    if (toDate && !Number.isNaN(toDate.getTime())) where.date.lte = endOfDay(toDate);
-  }
 
   const [total, jobs] = await Promise.all([
     prisma.job.count({ where }),
@@ -80,7 +74,7 @@ export default async function JobsPage({
   ]);
 
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const filtered = Boolean(filters.q || filters.status || filters.from || filters.to);
+  const filtered = Boolean(filters.q || filters.status || range.from || range.to);
 
   const pageHref = (page: number) => {
     const sp = new URLSearchParams();

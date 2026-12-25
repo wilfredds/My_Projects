@@ -557,7 +557,8 @@
     "futureDate": "那一天还没有到。",
     "invalidEmail": "这个邮箱地址不正确。",
     "invalidYear": "年份不正确。例如：2018。",
-    "balanceTooHigh": "超过了还欠的 {balance}。如果有找零，只记录 {balance} 即可。"
+    "balanceTooHigh": "超过了还欠的 {balance}。如果有找零，只记录 {balance} 即可。",
+    "wholeNumber": "数量请填整数：1、2、3。如果是 2.5 升，请写在名称里，数量填 1。"
   },
   "footer": {
     "rules": "使用守则",
