@@ -14,18 +14,20 @@ Tailwind · Radix/shadcn · next-intl · Zod · react-hook-form
 ```bash
 npm run lint        # next lint
 npm run typecheck   # tsc --noEmit
-npm test            # money maths, branding, reminders, collections, app install, daily closing, expenses — no database
-npm run test:db     # integrity, security, access control, setup, reminders, payments, expenses — needs PostgreSQL
+npm test            # money, typed amounts, wizard rules, search, messages, action guards, PDF pages… — no database
+npm run test:db     # saving, integrity, security, access control, setup, reminders, payments, expenses, search — needs PostgreSQL
 npm run test:all    # both
 npm run build       # prisma generate && next build
-npm run test:e2e    # 48 Playwright tests against the built app — run build first
+npm run test:e2e    # 66 Playwright tests against the built app — run build first
 npm run dev
 node scripts/check-contrast.mjs   # WCAG AA for every colour pairing × 4 accents
 ```
 
 `test:e2e` adds its own test accounts to the `.env` database and recreates a
 second, empty database (`<name>_e2e_fresh`) for the first-run setup tests. It
-starts `next start` on ports 3200 and 3201, so stop anything else using them.
+starts `next start` on ports 3200 and 3201, so stop anything else using them
+(`E2E_PORT` moves both; with a `DATABASE_URL` each, two halves of the suite can
+run at once).
 It uses the global Playwright 1.63.0 with the browsers in
 `/opt/pw-browsers` — never run `playwright install` here (CI does).
 
@@ -61,9 +63,53 @@ installing. The hook copies `.env.example` if it is missing.
   maths and `tests/calc.test.ts` covers it. `tests/security.test.ts` exists
   specifically to prove a client cannot dictate a total — if you touch pricing,
   pipeline or server actions, run `npm run test:db`, not just `npm test`.
+- **Typed money has one reader: `parseAmount` (`lib/calc.ts`).** The screen's
+  total and the server's record both go through it, so "1,450.50" can never be
+  nothing on one and ₱1,450.50 on the other again. Never call `Number()` on an
+  amount somebody typed. `tests/wizard-draft.test.ts` holds the wizard's rules
+  (`findProblems`, `components/wizard/draft.ts`) and `jobSchema` to the same
+  answer: change one, change the other.
+- **More than the total cannot be paid.** The difference is change, not income.
+  The wizard shows it and records the total.
+- **A save happens once, however often it is sent.** New jobs, payments and
+  expenses carry a `requestId` made on the phone (`lib/request-id.ts`, unique
+  column); the same id again returns what the first one made. A new form that
+  records money needs one too: a new id for each new record, the same id for a
+  retry.
+- **Jobs are written by `lib/save-job.ts` only.** `updateJob` takes
+  `expectedUpdatedAt` and refuses a save from an edit screen older than the
+  job. Without it, that save puts the old amount paid back over a payment just
+  taken on another phone.
+- **Every form calls its action through `callAction` and shows failures with
+  `useFailure`.** In React 19 a server action that rejects (no signal) replaces
+  the page and everything typed on it. `callAction` turns it into an ordinary
+  answer; `useFailure` picks the words and the way-out button.
+- **The unfinished job is kept on the phone** (`components/wizard/saved-draft.ts`)
+  and each wizard step is a history entry (`?step=`). To leave the wizard or the
+  edit screen for good, clear the draft first. If the shape of `JobDraft`
+  changes, raise `VERSION` there.
+- **Blank and missing are different.** In `lib/validation.ts`, a blank optional
+  field is `null` ("there is none"), one that was not sent is `undefined`
+  ("leave it"). Treating them alike made clearing a phone number say "Na-save
+  na" and keep the number.
+- **Search has one set of rules, written twice**: `lib/search.ts` for lists in
+  the browser, `lib/search-queries.ts` as SQL. `tests/search-db.test.ts` compares
+  them. Never go back to `contains` on a raw name or plate.
+- **Dates in an address go through `readRange`** (`lib/reminders.ts`): impossible
+  ones are ignored, reversed ones are swapped. Filter jobs with `datedWithin`.
+- **An ordinary receipt is one sheet**, the PDF and the browser's print, on A4
+  and on short bond (Letter). `tests/receipt-pdf.test.ts` and
+  `e2e/12-receipt.spec.ts` count pages. Do not put a paper size in `@page`.
 - **Authorization lives in `lib/rbac.ts`**, with `tests/access-control.test.ts`
   asserting that only admins may delete, restore or purge, and that a
   signed-out visitor has no capability at all.
+- **Every server action checks for itself.** Middleware lets action requests
+  through without a login so that the action can say "log in again" to a form;
+  the check inside it is the only one. `tests/requests.test.ts` fails on an
+  exported action without `requireUser` / `requireAdmin` / `requireCapability`.
+- **A session refresh ignores what the browser sent.** `refreshedClaims`
+  (`lib/session-user.ts`) reads the account again. Never merge `update()`'s
+  data into the token: `tokenVersion` is what cuts a session off.
 - **Sessions are invalidated eagerly.** Deactivating, locking, or resetting a
   password kills live sessions immediately (`lib/session.ts`,
   `lib/auth-logic.ts`). Tests cover each path.
@@ -125,7 +171,7 @@ installing. The hook copies `.env.example` if it is missing.
 
 - `app/(app)` authenticated screens · `app/(auth)` sign-in · `app/actions`
   server actions · `app/api` route handlers
-- `lib/` — `calc.ts` (money), `rbac.ts` (authorization), `session.ts`,
+- `lib/` — `calc.ts` (money), `save-job.ts`, `rbac.ts` (authorization), `session.ts`,
   `audit.ts`, `rate-limit.ts`, `security-headers.ts`, `validation.ts`, `pdf/`
 - `prisma/schema.prisma` — PostgreSQL; see its header comments for
   deliberately-deferred v2 work (customer portal, inventory, multi-branch)

@@ -33,6 +33,7 @@ export async function ReceiptView({
   const tag = intlTagFor(locale);
   const peso = (v: number) => formatPeso(v, tag);
   const km = (v: number) => new Intl.NumberFormat(tag).format(v);
+  const servedBy = job.mechanic?.name ?? job.createdBy?.name;
   const ShopName = alone ? 'h1' : 'p';
 
   return (
@@ -43,13 +44,16 @@ export async function ReceiptView({
           {shop.name}
         </ShopName>
         <p className="mt-1 text-base leading-snug">{shop.address}</p>
-        <p className="text-base">{shop.phone}</p>
-        {shop.email ? <p className="text-base">{shop.email}</p> : null}
-        {shop.tin ? (
-          <p className="text-base">
-            {t('tin')}: <span className="num">{shop.tin}</span>
-          </p>
-        ) : null}
+        {/* On one line where there is room, one under the other on a phone. */}
+        <p className="flex flex-wrap justify-center gap-x-5 text-base">
+          <span>{shop.phone}</span>
+          {shop.email ? <span className="[overflow-wrap:anywhere]">{shop.email}</span> : null}
+          {shop.tin ? (
+            <span>
+              {t('tin')}: <span className="num">{shop.tin}</span>
+            </span>
+          ) : null}
+        </p>
       </header>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
@@ -62,6 +66,12 @@ export async function ReceiptView({
             <dt className="font-bold">{t('date')}</dt>
             <dd>{formatDate(job.date, tag)}</dd>
           </div>
+          {job.odometerKm !== null ? (
+            <div className="flex flex-wrap gap-x-2">
+              <dt className="font-bold">{t('odometer')}</dt>
+              <dd className="num">{km(job.odometerKm)} km</dd>
+            </div>
+          ) : null}
         </dl>
         <dl className="space-y-1 sm:text-right">
           <div className="flex flex-wrap gap-x-2 sm:justify-end">
@@ -77,12 +87,6 @@ export async function ReceiptView({
             <dt className="font-bold">{t('vehicle')}</dt>
             <dd>{describeVehicle(job.vehicle)}</dd>
           </div>
-          {job.odometerKm !== null ? (
-            <div className="flex flex-wrap gap-x-2 sm:justify-end">
-              <dt className="font-bold">{t('odometer')}</dt>
-              <dd className="num">{km(job.odometerKm)} km</dd>
-            </div>
-          ) : null}
         </dl>
       </div>
 
@@ -110,18 +114,23 @@ export async function ReceiptView({
           <h2 className="border-b-2 border-foreground pb-1 text-lg font-bold uppercase tracking-wide">
             {t('spareParts')}
           </h2>
-          {/* Two lines per part rather than a four-column table, so it fits a
-              phone without sideways scrolling: the name, then "2 × ₱350.00"
-              and the line amount. */}
+          {/* On a phone, two lines per part rather than a four-column table, so
+              nothing scrolls sideways: the name, then "2 × ₱350.00" and the
+              line amount. On a wider screen and on paper, all on one line. */}
           <ul>
             {job.parts.map((part) => (
-              <li key={part.id} className="border-b border-border py-2">
-                <span className="block [overflow-wrap:anywhere]">{part.partName}</span>
-                <span className="flex items-baseline justify-between gap-4">
-                  <span className="num text-base text-muted-foreground">
-                    {part.quantity} × {peso(part.unitPrice)}
-                  </span>
-                  <span className="num">{peso(part.lineTotal)}</span>
+              <li
+                key={part.id}
+                className="flex flex-wrap items-baseline justify-between gap-x-4 border-b border-border py-2 sm:flex-nowrap print:flex-nowrap"
+              >
+                <span className="min-w-0 basis-full [overflow-wrap:anywhere] sm:flex-1 print:flex-1">
+                  {part.partName}
+                </span>
+                <span className="num text-base text-muted-foreground">
+                  {part.quantity} × {peso(part.unitPrice)}
+                </span>
+                <span className="num sm:min-w-28 sm:text-right print:min-w-28 print:text-right">
+                  {peso(part.lineTotal)}
                 </span>
               </li>
             ))}
@@ -181,17 +190,15 @@ export async function ReceiptView({
 
       <footer className="mt-8 space-y-1 border-t-2 border-foreground pt-4 text-center">
         <p className="text-lg font-bold">{shop.footer || t('thankYou')}</p>
-        {job.mechanic ? (
-          <p className="text-base">
-            {t('servedBy')}: {job.mechanic.name}
-          </p>
-        ) : job.createdBy ? (
-          <p className="text-base">
-            {t('servedBy')}: {job.createdBy.name}
-          </p>
-        ) : null}
-        <p className="text-base">
-          {t('printedOn')}: {formatDateTime(new Date(), tag)}
+        <p className="flex flex-wrap justify-center gap-x-5 text-base">
+          {servedBy ? (
+            <span>
+              {t('servedBy')}: {servedBy}
+            </span>
+          ) : null}
+          <span>
+            {t('printedOn')}: {formatDateTime(new Date(), tag)}
+          </span>
         </p>
         {/* This app is not a BIR-registered receipting system, so the printout
             must not pass for an official receipt. */}

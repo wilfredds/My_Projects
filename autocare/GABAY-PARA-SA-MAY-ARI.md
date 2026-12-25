@@ -52,10 +52,14 @@ screen. May **Bumalik** at **Susunod** sa ibaba.
 ### Hakbang 1 — Sino ang customer?
 
 - **Suki na siya?** I-type ang unang dalawa o tatlong letra ng pangalan niya sa
-  itaas. Lalabas ang pangalan niya — **pindutin lang po ito**.
-  Hindi na po kailangang i-type ulit ang buong pangalan.
+  itaas — o ang **plaka**, o ang **numero ng telepono**. Lalabas ang pangalan
+  niya — **pindutin lang po ito**. Hindi na po kailangang i-type ulit ang buong
+  pangalan. Ayos lang po kung walang **ñ** o walang puwang ang plaka.
 - **Bago siya?** Pindutin ang **Bagong Customer**, i-type ang pangalan
   (iyon lang po ang kailangan), tapos **I-save**.
+- **May tanong na "Siya po ba ito?"** May kapareho na po kasing pangalan sa
+  talaan. Kung siya nga, pindutin ang **Oo, siya ito** — para iisa lang ang
+  talaan niya at hindi mahati ang kanyang mga trabaho.
 
 ### Hakbang 2 — Aling sasakyan?
 
@@ -74,7 +78,9 @@ screen. May **Bumalik** at **Susunod** sa ibaba.
   ninyong alisin.
 - Puwede ninyong baguhin ang presyo — pindutin ang kahon ng presyo at i-type
   ang tama.
-- May ginawa kayong wala sa listahan? Pindutin ang **Ibang serbisyo**.
+- May ginawa kayong wala sa listahan? Pindutin ang **Ibang serbisyo**, tapos
+  i-type ang pangalan at ang presyo. Kasama na po agad iyon — wala nang ibang
+  pipindutin.
 
 ### Hakbang 4 — May piyesa ba?
 
@@ -82,7 +88,9 @@ screen. May **Bumalik** at **Susunod** sa ibaba.
 - Kung meron, pindutin ang **Magdagdag ng piyesa**:
   - **Pangalan ng piyesa** — halimbawa: Oil Filter
   - **Ilan** — pindutin ang **+** o **−**. Hindi na po kailangang mag-type.
-  - **Presyo ng isa**
+    Buong bilang lang po: kung 2.5 litro, isulat iyon sa pangalan
+    (*"Langis 2.5 L"*) at gawing **1** ang dami.
+  - **Presyo ng isa** — puwede pong may kuwit: `1,450.50`
   - Kusang lalabas sa ibaba ang kabuuan ng linyang iyon.
 
 ### Hakbang 5 — May iba pang bayarin?
@@ -101,7 +109,13 @@ Dalawang pindot lang po ang karaniwan:
 
 O kaya i-type po ang eksaktong halaga kung parte lang ang binayad.
 
-Pindutin din po kung paano nagbayad: **Cash**, **GCash**, o **Iba pa**.
+Kung hindi po cash ang binayad, pindutin ang **GCash** o **Iba pa**. (Kusang
+nakapili ang **Cash**.)
+
+> **Malaki ang perang iniabot?** Halimbawa, ₱1,000 para sa ₱850. I-type lang po
+> ang `1,000` at lalabas ang **Sukli: ₱150.00**. Pagkatapos, pindutin ang
+> **Bayad na lahat** — ang ₱850 lang po ang itatala, kasi iyon lang ang sa
+> shop.
 
 > Kusang lumalabas sa ibaba kung **magkano pa ang kulang** at kung **bayad na**
 > o **hindi pa**. Hindi po ninyo kailangang isipin ito.
@@ -110,6 +124,8 @@ Pindutin din po kung paano nagbayad: **Cash**, **GCash**, o **Iba pa**.
 
 - Makikita po ninyo ang lahat sa isang screen. Pakitingnan po kung tama.
 - May mali? Pindutin ang **Bumalik**.
+- Kahapon pa po ginawa? Pindutin ang **Baguhin ang petsa** at piliin ang tamang
+  araw.
 - Sa ibaba, may **Kailan po babalik?** Kadalasan, wala na po kayong gagawin
   dito: kapag **Change Oil**, kusang ilalagay ang **3 buwan** mula ngayon (o
   5,000 km pa). Kung iba ang gusto ninyo, pindutin ang **1 buwan**, **6 buwan**,
@@ -117,6 +133,23 @@ Pindutin din po kung paano nagbayad: **Cash**, **GCash**, o **Iba pa**.
 - Tama na? Pindutin ang orange na **I-save ang Trabaho**.
 
 Lalabas po ang **"Na-save na!"** — tapos na po.
+
+### Kung naputol kayo sa gitna
+
+**Hindi po nawawala ang inilagay ninyo.** Kahit may tumawag, napindot ninyo ang
+Back ng cellphone, nag-refresh ang screen, o nawala ang signal:
+
+- Ang **Back** ng cellphone ay bumabalik lang ng isang hakbang.
+- Buksan lang po ulit ang **Magtala ng Bagong Trabaho**. Lalabas ang *"Itinuloy
+  po namin ang hindi natapos na trabaho"* at nandoon pa ang lahat.
+  Kung ayaw na ninyo, pindutin ang **Magsimula ulit**.
+- **Nawala ang signal habang nagse-save?** Sasabihin po ng screen. Hintayin ang
+  signal, tapos pindutin ulit ang **I-save**. **Hindi po madodoble** ang
+  trabaho, kahit ilang beses ninyong pindutin.
+- **Na-log out kayo?** Pindutin ang **Mag-log in** sa lumabas na mensahe.
+  Pagkatapos, babalik po kayo sa mismong hakbang na iyon.
+
+Isang araw po itong nakatago, at sa cellphone o computer lang na ginamit ninyo.
 
 ---
 
@@ -142,6 +175,8 @@ sa itim na kahon, parang metro ng gasolinahan.
    - **I-print** (ang orange na button) — para may papel na ibibigay sa customer
    - **I-download ang PDF** — para may kopya sa cellphone o para i-email
 
+Kasya po ang karaniwang trabaho sa **isang papel** — short bond man o A4.
+
 Nasa resibo po ang logo at pangalan ng shop, address, numero ninyo, TIN (kung
 nailagay sa **Mga Setting**), ang lahat ng ginawa, ang mga piyesa, at ang
 kabuuan. Kung may **susunod na balik**, nasa kahong may putol-putol na guhit
@@ -157,7 +192,8 @@ ito — parang sticker ng change oil sa salamin.
 
 Pindutin ang **Mga Trabaho**, tapos:
 
-- I-type ang **pangalan ng customer** o ang **plaka** sa kahon ng paghahanap.
+- I-type ang **pangalan ng customer**, ang **plaka**, o ang **numero ng
+  telepono** sa kahon ng paghahanap. Kahit bahagi lang po.
 - O pindutin ang **Salain ayon sa kalagayan o petsa** para pumili ng **petsa**
   o ng **kalagayan** (halimbawa, **May utang pa**).
 
@@ -235,7 +271,7 @@ Lalabas po kung magkano pa ang kulang. Kapag bayad na lahat, **mawawala na po
 siya** sa Singilin.
 
 > Hindi po tatanggapin ng sistema ang bayad na mas malaki pa sa utang — para
-> walang maling ma-type.
+> walang maling ma-type. Kung may sukli, ang **utang lang** po ang itala.
 
 > **Pera ngayong araw** sa Home: ito po ang perang **talagang natanggap
 > ngayong araw** — kasama ang bayad sa lumang utang. Kaya kung may nagbayad
@@ -412,6 +448,8 @@ Sa **Mga Setting**, sa itaas po, ang **Itsura ng inyong shop**:
    nag-log out kayo, tapos na po talaga — sa cellphone o computer lang na iyon;
    hindi po nalalabas ang iba ninyong cellphone.
 3. Kusa pong nagla-log out ang sistema kapag **30 minutong** walang ginagawa.
+   Kung may hindi pa natatapos na trabaho, nandoon pa rin po iyon pagbalik
+   ninyo.
 4. Kapag **5 beses na maling password**, magsasara ang account nang **15
    minuto**. Maghintay lang po, o tawagan si Francis para buksan ulit.
 5. **Naitatala po ang lahat.** Kung may kakaiba kayong nakita — trabahong hindi
@@ -430,6 +468,10 @@ Sa **Mga Setting**, sa itaas po, ang **Itsura ng inyong shop**:
 | Bumili ng piyesa o nagbayad ng kuryente | **Gastos** → i-type ang halaga → piliin kung para saan → **I-save ang gastos**. |
 | Hindi tugma ang kaha sa dulo ng araw | **Home** → **Saan galing ang pera ngayong araw?** → tingnan ang **Bawat bayad** at ang **Gastos sa araw na ito**: baka may bayad na nai-save bilang Cash pero GCash pala, o may gastos na hindi pa naitala. |
 | Mali ang naitala sa trabaho | Buksan ang trabaho → **Baguhin** → ayusin → **I-save**. |
+| **Nawala ang signal** habang nagse-save | Huwag po munang isara. Kapag may signal na, pindutin ulit ang **I-save**. Hindi po ito madodoble. |
+| Nawala ang screen habang nagtatala | **Magtala ng Bagong Trabaho** ulit — itutuloy po kung saan kayo natigil. |
+| *"May nagbago sa trabahong ito habang binabago ninyo"* | May gumalaw po sa ibang cellphone — kadalasan, may tumanggap ng bayad. Pindutin ang **I-refresh**, tapos ulitin ang pagbabago. Ganito po para hindi mabura ang bayad. |
+| *"Mas malaki … ang naitalang bayad kaysa sa kabuuan"* sa lumang trabaho | Baka naisama po ang sukli noon. Pindutin ang **Baguhin**, tapos **Bayad na lahat**, tapos **I-save**. |
 | Gusto burahin ang trabaho | Buksan ang trabaho → sa pinakababa, **Burahin** → **Oo, burahin na**. Mapupunta po ito sa **Basurahan**. |
 | **Nabura ko po ang mali!** | **Basurahan** → hanapin → **Ibalik**. Babalik pong buo. Huwag mag-alala. |
 | May mali sa screen | I-refresh po (pababa-taas sa cellphone), o i-log out at mag-log in ulit. |
