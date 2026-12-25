@@ -442,7 +442,7 @@
   }
 
   /* The two figures that matter stay the largest thing on the sheet. */
-  .closing-sheet dd.text-total {
+  .closing-sheet dd .text-total {
     font-size: 13pt !important;
   }
 

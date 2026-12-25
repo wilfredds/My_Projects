@@ -17,6 +17,8 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { callAction } from '@/lib/call-action';
+import { useFailure } from '@/lib/use-failure';
 import { saveServiceAction, toggleServiceAction, deleteServiceAction } from './actions';
 
 interface ServiceValues {
@@ -47,7 +49,9 @@ function monthChoices(current: string): string[] {
 export function ServiceFormDialog({ initial }: { initial?: ServiceValues }) {
   const t = useTranslations('services');
   const tcom = useTranslations('common');
+  const terr = useTranslations('errors');
   const router = useRouter();
+  const failure = useFailure();
 
   const [open, setOpen] = React.useState(false);
   const [values, setValues] = React.useState<ServiceValues>(initial ?? EMPTY);
@@ -59,17 +63,16 @@ export function ServiceFormDialog({ initial }: { initial?: ServiceValues }) {
   function submit(event: React.FormEvent) {
     event.preventDefault();
     if (!values.name.trim()) {
-      setError(t('name'));
+      setError(terr('serviceNameRequired'));
       return;
     }
     startTransition(async () => {
-      const result = await saveServiceAction({ ...values, id: initial?.id });
+      const result = await callAction(() => saveServiceAction({ ...values, id: initial?.id }));
       if (!result.ok) {
-        toast.error(
-          result.messageKey === 'services.duplicateName' ? t('duplicateName') : tcom('unknownError'),
-        );
+        failure.show(result);
         return;
       }
+      toast.dismiss('failure');
       toast.success(isEdit ? t('updated') : t('created'));
       setOpen(false);
       if (!isEdit) setValues(EMPTY);
@@ -204,15 +207,16 @@ export function ServiceRowActions({ service }: { service: ServiceValues & { id: 
   const tj = useTranslations('jobs');
   const tcom = useTranslations('common');
   const router = useRouter();
+  const failure = useFailure();
 
   const [confirmOpen, setConfirmOpen] = React.useState(false);
   const [pending, startTransition] = React.useTransition();
 
   function toggle() {
     startTransition(async () => {
-      const result = await toggleServiceAction(service.id, !service.isActive);
+      const result = await callAction(() => toggleServiceAction(service.id, !service.isActive));
       if (!result.ok) {
-        toast.error(tcom('unknownError'));
+        failure.show(result);
         return;
       }
       toast.success(t('updated'));
@@ -222,9 +226,9 @@ export function ServiceRowActions({ service }: { service: ServiceValues & { id: 
 
   function remove() {
     startTransition(async () => {
-      const result = await deleteServiceAction(service.id);
+      const result = await callAction(() => deleteServiceAction(service.id));
       if (!result.ok) {
-        toast.error(tcom('unknownError'));
+        failure.show(result);
         setConfirmOpen(false);
         return;
       }

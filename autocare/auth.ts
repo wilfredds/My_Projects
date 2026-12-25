@@ -6,6 +6,7 @@ import { verifyCredentials } from './lib/auth-logic';
 import { loginSchema } from './lib/validation';
 import { prisma } from './lib/prisma';
 import { hit, reset } from './lib/rate-limit';
+import { refreshedClaims } from './lib/session-user';
 
 /**
  * The Node-runtime Auth.js instance: `authConfig` plus the Credentials
@@ -20,8 +21,17 @@ import { hit, reset } from './lib/rate-limit';
  * /api/auth/callback/credentials cannot bypass the lockout, sign in to a
  * disabled account, or be used to brute-force without tripping the IP limit.
  */
-export const { handlers, auth, signIn, signOut } = NextAuth({
+export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
   ...authConfig,
+  callbacks: {
+    ...authConfig.callbacks,
+    async jwt(params) {
+      // A fresh token is always made from the account as it is now, whatever
+      // the request says it should hold — see `refreshedClaims`.
+      if (params.trigger === 'update') return refreshedClaims(params.token);
+      return authConfig.callbacks.jwt(params);
+    },
+  },
   providers: [
     Credentials({
       name: 'credentials',
@@ -78,3 +88,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     }),
   ],
 });
+
+/**
+ * For a server action that changed the signed-in account: give this browser a
+ * token that matches it, so the middleware (which reads only the token) agrees.
+ */
+export async function refreshSession(): Promise<void> {
+  await unstable_update({});
+}

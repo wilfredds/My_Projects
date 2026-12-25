@@ -107,7 +107,8 @@ test('call and text links: dialable numbers only, message encoded', () => {
 });
 
 test('the server refuses a next visit before the job, or a km the car has passed', () => {
-  const base = { customerId: 'c', vehicleId: 'v', date: '2026-11-24' };
+  const services = [{ serviceName: 'Change Oil', price: '850' }];
+  const base = { customerId: 'c', vehicleId: 'v', date: '2026-11-24', services };
   assert.equal(jobSchema.safeParse({ ...base, nextVisitOn: '2027-02-24', odometerKm: '45,210', nextVisitKm: 50210 }).success, true);
   assert.equal(jobSchema.safeParse({ ...base, nextVisitOn: '2026-11-24' }).success, false);
   assert.equal(jobSchema.safeParse({ ...base, nextVisitOn: '2026-02-30' }).success, false);

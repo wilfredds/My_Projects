@@ -141,24 +141,18 @@ export default async function ReportsPage({
       />
 
       <Ledger>
-        <div data-testid="report-income">
-          <LedgerRow label={t('totalIncome')} value={formatPeso(totalIncome, tag)} emphasis />
-        </div>
-        <div data-testid="report-expenses">
-          <LedgerRow
+        <LedgerRow testId="report-income" label={t('totalIncome')} value={formatPeso(totalIncome, tag)} emphasis />
+        <LedgerRow testId="report-expenses"
             label={t('totalExpenses')}
             hint={te('count', { count: spent.count })}
             value={spent.total > 0 ? `−${formatPeso(spent.total, tag)}` : formatPeso(0, tag)}
             href="/expenses"
           />
-        </div>
-        <div data-testid="report-net">
-          <LedgerRow
+        <LedgerRow testId="report-net"
             label={t('netIncome')}
             value={netIncome < 0 ? `−${formatPeso(-netIncome, tag)}` : formatPeso(netIncome, tag)}
             tone={netIncome < 0 ? 'owed' : 'default'}
           />
-        </div>
         <LedgerRow label={t('totalBilled')} value={formatPeso(totalBilled, tag)} />
         <LedgerRow
           label={t('outstanding')}

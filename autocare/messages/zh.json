@@ -37,7 +37,9 @@
     "unknownError": "出错了，请再试一次。",
     "previous": "上一页",
     "pageOf": "第 {current} 页，共 {total} 页",
-    "pages": "页码"
+    "pages": "页码",
+    "refresh": "刷新",
+    "listCut": "共 {total} 个，现在显示前 {shown} 个。要看其他的，请搜索。"
   },
   "nav": {
     "dashboard": "首页",
@@ -128,7 +130,8 @@
     "method_OTHER": "其他",
     "duplicate": "复制成新工单",
     "duplicateHint": "用同样的客户、车辆和服务开一张新工单。",
-    "odometer": "里程"
+    "odometer": "里程",
+    "overpaid": "记录的付款比合计多 {amount}。如果是找零，请按“修改”更正付款金额。"
   },
   "jobs": {
     "title": "工单",
@@ -149,7 +152,10 @@
     "deleted": "工单已删除。",
     "saved": "工单已保存。",
     "updated": "工单已更新。",
-    "editTitle": "修改工单 {number}"
+    "editTitle": "修改工单 {number}",
+    "emptyYet": "还没有工单记录。请按上面的按钮记录第一张。",
+    "editsResumed": "您还没保存的修改仍在这里。",
+    "editsDiscard": "放弃修改"
   },
   "wizard": {
     "title": "记录新工单",
@@ -162,7 +168,7 @@
     "stepPayment": "收款",
     "stepReview": "核对并保存",
     "customerQuestion": "客户是谁？",
-    "customerSearch": "输入姓名或电话",
+    "customerSearch": "输入姓名、车牌号或电话",
     "customerNew": "新客户",
     "customerSelected": "已选客户",
     "customerChange": "换一位客户",
@@ -203,7 +209,6 @@
     "grandTotal": "合计",
     "missingCustomer": "请先选择客户。",
     "missingVehicle": "请先选择车辆。",
-    "leaveWarning": "这张工单还没保存，仍要离开吗？",
     "odometerLabel": "里程表读数",
     "odometerHint": "在方向盘后面的仪表上。可以留空。",
     "odometerLast": "上次记录：{km} km",
@@ -218,13 +223,30 @@
     "reminderMonths": "{count} 个月",
     "reminderYear": "1 年",
     "reminderNone": "不提醒",
-    "reminderKeep": "保持不变"
+    "reminderKeep": "保持不变",
+    "customerKnown": "已经有这个名字了。是同一个人吗？",
+    "customerUseKnown": "是，就是这位",
+    "customerMore": "共 {total} 位，现在显示前 {shown} 位。要看其他的，请输入姓名或车牌号。",
+    "plateKnown": "这个车牌号已经登记过",
+    "plateUseKnown": "使用这辆车",
+    "plateUseOwner": "客户是 {owner}",
+    "change": "找零：{amount}",
+    "changeHint": "只会记录这张工单的 {total}。请按上面的“全部付清”。",
+    "dateChange": "更改日期",
+    "dateHint": "如果是昨天或更早做的。",
+    "resumedTitle": "没做完的工单已为您保留",
+    "resumedBody": "您填写的内容都还在。",
+    "startOver": "重新开始",
+    "startOverTitle": "放弃这张没做完的工单吗？",
+    "startOverBody": "您在这里填写的内容都会消失，目前还没有保存。",
+    "startOverConfirm": "是，重新开始",
+    "startOverCancel": "不，继续填写"
   },
   "customers": {
     "title": "客户",
     "subtitle": "把车开来这里的人。",
     "add": "新客户",
-    "searchPlaceholder": "按姓名或电话搜索",
+    "searchPlaceholder": "按姓名、车牌号或电话搜索",
     "fullName": "姓名",
     "phone": "电话号码",
     "address": "地址",
@@ -243,7 +265,11 @@
     "editTitle": "修改客户",
     "addTitle": "新客户",
     "totalSpent": "累计消费",
-    "jobCount": "工单数"
+    "jobCount": "工单数",
+    "nameExistsTitle": "已经有这个名字了",
+    "nameExists": "{name} 已经登记过。这是另一个人吗？",
+    "nameExistsConfirm": "是，是另一个人",
+    "nameExistsCancel": "不是，是同一个人"
   },
   "vehicles": {
     "title": "车辆",
@@ -262,11 +288,15 @@
     "deleted": "车辆已删除。",
     "deleteTitle": "要删除这辆车吗？",
     "deleteBody": "车牌 {plate} 将被永久删除，无法恢复。",
-    "deleteBlocked": "这辆车有 {count} 张工单，不能删除。",
     "editTitle": "修改车辆",
     "addTitle": "新车辆",
     "deleteButton": "删除这辆车",
-    "deleteBlockedShort": "这辆车已有工单记录，不能删除。"
+    "deleteBlockedShort": "这辆车已有工单记录，不能删除。",
+    "plateExistsTitle": "这个车牌号已经登记过",
+    "plateExists": "{plate} 已登记在 {owner} 名下。仍然保存吗？",
+    "plateExistsConfirm": "是，仍然保存",
+    "plateExistsCancel": "不，返回",
+    "plateExistsSame": "这位客户已经有这个车牌号了。"
   },
   "services": {
     "title": "服务项目",
@@ -365,7 +395,8 @@
     "ruleLower": "一个小写字母（a-z）",
     "ruleNumber": "一个数字（0-9）",
     "ruleSymbol": "一个符号（! ? @ # …）",
-    "passwordMismatch": "两次输入的密码不一样。"
+    "passwordMismatch": "两次输入的密码不一样。",
+    "usernameRule": "至少 3 个英文字母或数字。可以用点 (.)、短横线 (-) 和下划线 (_)，不能用其他符号。"
   },
   "settings": {
     "title": "设置",
@@ -516,7 +547,17 @@
     "amountPaidTooHigh": "付款金额大于合计，请再核对一下。",
     "discountTooHigh": "折扣大于应付金额。",
     "invalidDate": "日期无效。",
-    "nextVisitKmTooLow": "下次回来的里程必须大于当前里程。"
+    "nextVisitKmTooLow": "下次回来的里程必须大于当前里程。",
+    "noSignal": "没有信号或网络。您输入的内容还在，恢复后请再按一次。",
+    "newVersion": "AutoCare 已更新。请先刷新页面，再试一次。",
+    "sessionExpired": "您长时间没有操作，已自动退出。请重新登录后继续。",
+    "tooLong": "太长了，请缩短一点。",
+    "jobEmpty": "这张工单还是空的。请先添加服务、配件或费用。",
+    "jobChanged": "您修改时，这张工单有了变动，可能有人收了款。没有保存。请刷新查看最新内容，再重新修改。",
+    "futureDate": "那一天还没有到。",
+    "invalidEmail": "这个邮箱地址不正确。",
+    "invalidYear": "年份不正确。例如：2018。",
+    "balanceTooHigh": "超过了还欠的 {balance}。如果有找零，只记录 {balance} 即可。"
   },
   "footer": {
     "rules": "使用守则",

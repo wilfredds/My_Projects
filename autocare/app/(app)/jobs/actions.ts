@@ -4,18 +4,14 @@ import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { audit } from '@/lib/audit';
 import { can } from '@/lib/rbac';
-import {
-  requireUser,
-  requireCapability,
-  guarded,
-  type ActionResult,
-} from '@/lib/session';
+import { requireCapability, guarded, type ActionResult } from '@/lib/session';
 import { jobSchema, customerSchema, vehicleSchema, fieldErrors } from '@/lib/validation';
-import { computeJobTotals, computeLineTotal, toDecimalString } from '@/lib/calc';
-import { nextJobNumber, notDeleted, onlyDeleted } from '@/lib/jobs';
+import { notDeleted, onlyDeleted } from '@/lib/jobs';
 import { decimalToNumber } from '@/lib/utils';
-import { ymdToDate } from '@/lib/reminders';
-import { recordPaymentForNewJob, syncPaymentsAfterEdit, receivePayment } from '@/lib/payments';
+import { receivePayment } from '@/lib/payments';
+import { createJob, updateJob, type SaveJobResult } from '@/lib/save-job';
+import { cleanRequestId } from '@/lib/request-id';
+import { findPlate } from '@/lib/search-queries';
 import { money } from '@/lib/validation';
 
 /**
@@ -24,8 +20,8 @@ import { money } from '@/lib/validation';
  * Non-negotiable rule in here: subtotal, total, balance and status are NEVER
  * read from the request. They are recomputed from the line items with
  * `computeJobTotals` — the same function that drives the live figure in the
- * browser — right before the write. A client that posts its own total is simply
- * ignored.
+ * browser — right before the write (lib/save-job.ts). A client that posts its
+ * own total is simply ignored.
  */
 
 export interface SaveJobInput {
@@ -47,7 +43,19 @@ export interface SaveJobInput {
   /** "YYYY-MM-DD" the car is due back, or null for no reminder. */
   nextVisitOn?: string | null;
   nextVisitKm?: number | null;
+  /** New job: the phone's id for this save (lib/request-id.ts). */
+  requestId?: string;
+  /** Edit: the job's `updatedAt` when the screen was opened, as an ISO string. */
+  expectedUpdatedAt?: string;
 }
+
+/** Why a job was not saved, as something the person can act on. */
+const SAVE_REFUSED = {
+  notFound: 'errors.notFound',
+  vehicle: 'wizard.missingVehicle',
+  futureDate: 'errors.futureDate',
+  changed: 'errors.jobChanged',
+} as const;
 
 export async function saveJobAction(
   input: SaveJobInput,
@@ -63,153 +71,38 @@ export async function saveJobAction(
         fieldErrors: fieldErrors(parsed.error),
       };
     }
-    const data = parsed.data;
-
-    // The vehicle must actually belong to the customer — never trust the pair.
-    const vehicle = await prisma.vehicle.findUnique({
-      where: { id: data.vehicleId },
-      select: { id: true, customerId: true },
-    });
-    if (!vehicle || vehicle.customerId !== data.customerId) {
-      return { ok: false, messageKey: 'wizard.missingVehicle' };
-    }
-
-    // ---- authoritative recomputation -------------------------------------
-    const totals = computeJobTotals({
-      laborCharge: data.laborCharge,
-      expenses: data.expenses,
-      discount: data.discount,
-      amountPaid: data.amountPaid,
-      parts: data.parts,
-      services: data.services,
-    });
-
-    const moneyFields = {
-      laborCharge: toDecimalString(totals.laborCharge),
-      expenses: toDecimalString(totals.expenses),
-      discount: toDecimalString(totals.discount),
-      subtotal: toDecimalString(totals.subtotal),
-      total: toDecimalString(totals.total),
-      amountPaid: toDecimalString(totals.amountPaid),
-      balance: toDecimalString(totals.balance),
-      status: totals.status,
-    };
-
-    const partRows = data.parts.map((p) => ({
-      partName: p.partName,
-      quantity: p.quantity,
-      unitPrice: toDecimalString(p.unitPrice),
-      lineTotal: toDecimalString(computeLineTotal(p.quantity, p.unitPrice)),
-    }));
-
-    const serviceRows = data.services.map((s) => ({
-      serviceId: s.serviceId || null,
-      serviceName: s.serviceName,
-      price: toDecimalString(s.price),
-    }));
 
     const isUpdate = Boolean(input.id);
-
-    const reminderFields = {
-      odometerKm: data.odometerKm,
-      nextVisitOn: data.nextVisitOn ? ymdToDate(data.nextVisitOn) : null,
-      nextVisitKm: data.nextVisitKm,
-    };
-
-    const job = await prisma.$transaction(async (tx) => {
-      if (isUpdate) {
-        const before = await tx.job.findFirst({
-          where: { id: input.id, ...notDeleted },
-          select: { nextVisitOn: true, amountPaid: true, date: true, paymentMethod: true },
-        });
-        if (!before) return null;
-
-        // Replace the line items wholesale — simplest correct behaviour, and
-        // the job is small enough that it costs nothing.
-        await tx.jobPart.deleteMany({ where: { jobId: input.id } });
-        await tx.jobService.deleteMany({ where: { jobId: input.id } });
-
-        // A new due date is a new reminder: put it back on the Babalikan list
-        // even if the old one had been marked done.
-        const dueChanged =
-          (before.nextVisitOn?.getTime() ?? null) !==
-          (reminderFields.nextVisitOn?.getTime() ?? null);
-
-        const updated = await tx.job.update({
-          where: { id: input.id },
-          data: {
-            customerId: data.customerId,
-            vehicleId: data.vehicleId,
-            mechanicId: data.mechanicId,
-            date: data.date,
-            paymentMethod: data.paymentMethod ?? null,
-            notes: data.notes ?? null,
-            ...reminderFields,
-            ...(dueChanged ? { reminderDoneAt: null } : {}),
-            ...moneyFields,
-            parts: { create: partRows },
-            services: { create: serviceRows },
-          },
-          select: { id: true, jobNumber: true },
-        });
-
-        // Keep the payment ledger adding up to the new amount paid.
-        await syncPaymentsAfterEdit(tx, {
-          jobId: updated.id,
-          before: {
-            amountPaid: decimalToNumber(before.amountPaid),
-            date: before.date,
-            method: before.paymentMethod,
-          },
-          after: {
-            amountPaid: totals.amountPaid,
-            date: data.date,
-            method: data.paymentMethod ?? null,
-          },
-          userId: user.id,
-        });
-        return updated;
-      }
-
-      const jobNumber = await nextJobNumber(tx, data.date);
-      const created = await tx.job.create({
-        data: {
-          jobNumber,
-          customerId: data.customerId,
-          vehicleId: data.vehicleId,
-          mechanicId: data.mechanicId,
-          date: data.date,
-          paymentMethod: data.paymentMethod ?? null,
-          notes: data.notes ?? null,
-          createdById: user.id,
-          ...reminderFields,
-          ...moneyFields,
-          parts: { create: partRows },
-          services: { create: serviceRows },
-        },
-        select: { id: true, jobNumber: true },
-      });
-
-      // Whatever was paid on the spot, received on the job's own date.
-      await recordPaymentForNewJob(tx, {
-        jobId: created.id,
-        amountPaid: totals.amountPaid,
-        method: data.paymentMethod ?? null,
-        jobDate: data.date,
+    let result: SaveJobResult;
+    if (isUpdate) {
+      const expected = new Date(input.expectedUpdatedAt ?? '');
+      // No way to tell whether the screen is out of date: treat it as if it is.
+      if (Number.isNaN(expected.getTime())) return { ok: false, messageKey: SAVE_REFUSED.changed };
+      result = await updateJob(prisma, {
+        id: String(input.id),
+        data: parsed.data,
         userId: user.id,
+        expectedUpdatedAt: expected,
       });
-      return created;
-    });
+    } else {
+      result = await createJob(prisma, {
+        data: parsed.data,
+        userId: user.id,
+        requestId: cleanRequestId(input.requestId),
+      });
+    }
+    if (!result.ok) return { ok: false, messageKey: SAVE_REFUSED[result.reason] };
 
-    if (!job) return { ok: false, messageKey: 'errors.notFound' };
-
-    await audit({
-      userId: user.id,
-      action: isUpdate ? 'UPDATE_JOB' : 'CREATE_JOB',
-      entity: 'Job',
-      entityId: job.id,
-      metadata: { jobNumber: job.jobNumber, total: totals.total, status: totals.status },
-    });
+    const { job, totals } = result;
+    if (!result.repeated) {
+      await audit({
+        userId: user.id,
+        action: isUpdate ? 'UPDATE_JOB' : 'CREATE_JOB',
+        entity: 'Job',
+        entityId: job.id,
+        metadata: { jobNumber: job.jobNumber, total: totals.total, status: totals.status },
+      });
+    }
 
     revalidatePath('/jobs');
     revalidatePath('/dashboard');
@@ -234,6 +127,8 @@ export async function receivePaymentAction(input: {
   jobId: string;
   amount: string;
   method: 'CASH' | 'GCASH' | 'OTHER' | null;
+  /** The phone's id for this payment (lib/request-id.ts). */
+  requestId?: string;
 }): Promise<ActionResult<{ balance: number; status: 'PAID' | 'UNPAID' | 'PARTIAL' }>> {
   return guarded(async () => {
     const user = await requireCapability(can.manageJobs);
@@ -252,6 +147,7 @@ export async function receivePaymentAction(input: {
       amount: amount.data,
       method,
       userId: user.id,
+      requestId: cleanRequestId(input.requestId),
     });
     if (!result.ok) {
       const messageKey =
@@ -263,19 +159,21 @@ export async function receivePaymentAction(input: {
       return { ok: false, messageKey };
     }
 
-    await audit({
-      userId: user.id,
-      action: 'RECEIVE_PAYMENT',
-      entity: 'Job',
-      entityId: input.jobId,
-      metadata: {
-        jobNumber: result.jobNumber,
-        amount: amount.data,
-        method,
-        balanceBefore: result.before.balance,
-        balanceAfter: result.after.balance,
-      },
-    });
+    if (!result.repeated) {
+      await audit({
+        userId: user.id,
+        action: 'RECEIVE_PAYMENT',
+        entity: 'Job',
+        entityId: input.jobId,
+        metadata: {
+          jobNumber: result.jobNumber,
+          amount: amount.data,
+          method,
+          balanceBefore: result.before.balance,
+          balanceAfter: result.after.balance,
+        },
+      });
+    }
 
     revalidatePath('/jobs');
     revalidatePath('/dashboard');
@@ -467,6 +365,14 @@ export async function createVehicleInline(input: {
     });
     if (!customer) return { ok: false, messageKey: 'errors.notFound' };
 
+    // The wizard has already shown whose plate it is, and offered that car.
+    // Recording it for another customer is allowed (cars are sold); twice for
+    // the same one never makes sense.
+    const same = await findPlate(prisma, parsed.data.plateNumber);
+    if (same.some((v) => v.customerId === parsed.data.customerId)) {
+      return { ok: false, messageKey: 'vehicles.plateExistsSame' };
+    }
+
     const vehicle = await prisma.vehicle.create({
       data: parsed.data,
       select: { id: true, plateNumber: true, make: true, model: true, year: true, color: true },
@@ -483,9 +389,4 @@ export async function createVehicleInline(input: {
     revalidatePath('/vehicles');
     return { ok: true, data: vehicle, messageKey: 'vehicles.created' };
   });
-}
-
-/** Used by the Jobs list to confirm the signed-in user before rendering. */
-export async function touchSession(): Promise<void> {
-  await requireUser();
 }

@@ -90,17 +90,13 @@ export default async function ExpensesPage({
         <div className="space-y-6">
           {seesAll ? (
             <Ledger>
-              <div data-testid="expenses-day-total">
-                <LedgerRow
+              <LedgerRow testId="expenses-day-total"
                   label={t('dayTotal')}
                   hint={t('count', { count: summary.count })}
                   value={peso(summary.total)}
                   emphasis
                 />
-              </div>
-              <div data-testid="expenses-from-drawer">
-                <LedgerRow label={t('fromDrawer')} value={peso(summary.cash)} />
-              </div>
+              <LedgerRow testId="expenses-from-drawer" label={t('fromDrawer')} value={peso(summary.cash)} />
               {monthSpent !== null ? (
                 <LedgerRow label={t('monthTotal')} value={peso(monthSpent)} />
               ) : null}

@@ -37,7 +37,9 @@
     "unknownError": "問題が発生しました。もう一度お試しください。",
     "previous": "前へ",
     "pageOf": "{total}ページ中 {current}ページ",
-    "pages": "ページ"
+    "pages": "ページ",
+    "refresh": "再読み込み",
+    "listCut": "{total} 件中、最初の {shown} 件を表示しています。残りは検索してください。"
   },
   "nav": {
     "dashboard": "ホーム",
@@ -128,7 +130,8 @@
     "method_OTHER": "その他",
     "duplicate": "新しい作業にコピー",
     "duplicateHint": "同じお客様・車両・サービスで新しい作業を始めます。",
-    "odometer": "走行距離"
+    "odometer": "走行距離",
+    "overpaid": "記録された支払額が合計より {amount} 多くなっています。おつりの分であれば、「編集」を押して支払額を直してください。"
   },
   "jobs": {
     "title": "作業",
@@ -149,7 +152,10 @@
     "deleted": "作業を削除しました。",
     "saved": "作業を保存しました。",
     "updated": "作業を更新しました。",
-    "editTitle": "作業 {number} を編集"
+    "editTitle": "作業 {number} を編集",
+    "emptyYet": "まだ作業の記録がありません。上のボタンを押して、最初の作業を記録してください。",
+    "editsResumed": "保存していない変更が残っています。",
+    "editsDiscard": "変更を破棄する"
   },
   "wizard": {
     "title": "新しい作業を記録",
@@ -162,7 +168,7 @@
     "stepPayment": "支払い",
     "stepReview": "確認して保存",
     "customerQuestion": "お客様はどなたですか？",
-    "customerSearch": "名前か電話番号を入力",
+    "customerSearch": "名前、ナンバー、電話番号を入力",
     "customerNew": "新しいお客様",
     "customerSelected": "選んだお客様",
     "customerChange": "お客様を変更",
@@ -203,7 +209,6 @@
     "grandTotal": "合計",
     "missingCustomer": "先にお客様を選んでください。",
     "missingVehicle": "先に車両を選んでください。",
-    "leaveWarning": "この作業はまだ保存されていません。移動しますか？",
     "odometerLabel": "走行距離（オドメーター）",
     "odometerHint": "ハンドル奥のメーターに表示されています。空欄でもかまいません。",
     "odometerLast": "前回の記録: {km} km",
@@ -218,13 +223,30 @@
     "reminderMonths": "{count} か月",
     "reminderYear": "1 年",
     "reminderNone": "お知らせなし",
-    "reminderKeep": "変更しない"
+    "reminderKeep": "変更しない",
+    "customerKnown": "同じ名前がすでにあります。この方ですか？",
+    "customerUseKnown": "はい、この人です",
+    "customerMore": "{total} 人中、最初の {shown} 人を表示しています。残りは名前かナンバーを入力してください。",
+    "plateKnown": "このナンバーはすでに登録されています",
+    "plateUseKnown": "この車を使う",
+    "plateUseOwner": "お客様は {owner} さん",
+    "change": "おつり：{amount}",
+    "changeHint": "記録されるのは、この作業の {total} だけです。上の「全額支払い」を押してください。",
+    "dateChange": "日付を変える",
+    "dateHint": "昨日以前に行った作業の場合。",
+    "resumedTitle": "途中の作業を残しておきました",
+    "resumedBody": "入力した内容はすべて残っています。",
+    "startOver": "最初からやり直す",
+    "startOverTitle": "途中の作業を破棄しますか？",
+    "startOverBody": "ここに入力した内容はすべて消えます。まだ保存されていません。",
+    "startOverConfirm": "はい、最初から",
+    "startOverCancel": "いいえ、続けます"
   },
   "customers": {
     "title": "お客様",
     "subtitle": "車両をお持ちくださる方々です。",
     "add": "新しいお客様",
-    "searchPlaceholder": "名前か電話番号で検索",
+    "searchPlaceholder": "名前、ナンバー、電話番号で検索",
     "fullName": "氏名",
     "phone": "電話番号",
     "address": "住所",
@@ -243,7 +265,11 @@
     "editTitle": "お客様を編集",
     "addTitle": "新しいお客様",
     "totalSpent": "累計ご利用額",
-    "jobCount": "作業件数"
+    "jobCount": "作業件数",
+    "nameExistsTitle": "同じ名前がすでにあります",
+    "nameExists": "{name} さんはすでに登録されています。別の方ですか？",
+    "nameExistsConfirm": "はい、別の人です",
+    "nameExistsCancel": "いいえ、同じ人です"
   },
   "vehicles": {
     "title": "車両",
@@ -262,11 +288,15 @@
     "deleted": "車両を削除しました。",
     "deleteTitle": "この車両を削除しますか？",
     "deleteBody": "ナンバー {plate} は完全に削除されます。元に戻せません。",
-    "deleteBlocked": "この車両には{count}件の作業があるため削除できません。",
     "editTitle": "車両を編集",
     "addTitle": "新しい車両",
     "deleteButton": "この車両を削除",
-    "deleteBlockedShort": "この車両には作業記録があるため削除できません。"
+    "deleteBlockedShort": "この車両には作業記録があるため削除できません。",
+    "plateExistsTitle": "このナンバーはすでに登録されています",
+    "plateExists": "{plate} は {owner} さんの車として登録されています。このまま保存しますか？",
+    "plateExistsConfirm": "はい、保存します",
+    "plateExistsCancel": "いいえ、戻ります",
+    "plateExistsSame": "このお客様には、すでにこのナンバーが登録されています。"
   },
   "services": {
     "title": "サービス",
@@ -365,7 +395,8 @@
     "ruleLower": "小文字を1つ（a-z）",
     "ruleNumber": "数字を1つ（0-9）",
     "ruleSymbol": "記号を1つ（! ? @ # …）",
-    "passwordMismatch": "2つのパスワードが一致しません。"
+    "passwordMismatch": "2つのパスワードが一致しません。",
+    "usernameRule": "半角の英字か数字で 3 文字以上。ピリオド (.)、ハイフン (-)、アンダースコア (_) は使えます。それ以外の記号は使えません。"
   },
   "settings": {
     "title": "設定",
@@ -516,7 +547,17 @@
     "amountPaidTooHigh": "支払額が合計を超えています。ご確認ください。",
     "discountTooHigh": "割引が請求額を超えています。",
     "invalidDate": "日付が正しくありません。",
-    "nextVisitKmTooLow": "次回の km は現在の走行距離より大きくしてください。"
+    "nextVisitKmTooLow": "次回の km は現在の走行距離より大きくしてください。",
+    "noSignal": "電波またはインターネットがありません。入力した内容は残っています。つながったらもう一度押してください。",
+    "newVersion": "AutoCare が新しくなりました。先にページを再読み込みしてから、もう一度お試しください。",
+    "sessionExpired": "しばらく操作がなかったため、ログアウトしました。続けるにはもう一度ログインしてください。",
+    "tooLong": "長すぎます。少し短くしてください。",
+    "jobEmpty": "この作業はまだ空です。先にサービス、部品、または料金を入れてください。",
+    "jobChanged": "編集中にこの作業が変更されました。誰かが入金を記録した可能性があります。保存されていません。再読み込みして最新の内容を確認し、もう一度変更してください。",
+    "futureDate": "その日付はまだ来ていません。",
+    "invalidEmail": "メールアドレスが正しくありません。",
+    "invalidYear": "年が正しくありません。例：2018",
+    "balanceTooHigh": "未払いの {balance} を超えています。おつりがある場合は、{balance} だけを記録してください。"
   },
   "footer": {
     "rules": "利用ルール",

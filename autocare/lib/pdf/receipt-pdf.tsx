@@ -12,26 +12,38 @@ import type { ShopInfo } from '@/lib/settings';
  * bundled or fetched at runtime (the Content-Security-Policy forbids remote
  * fonts anyway). Peso amounts are written as "PHP 1,234.00" rather than "₱"
  * because the built-in fonts have no peso glyph — see `peso()` below.
+ *
+ * An ordinary job — a handful of services and parts — has to fit on one sheet.
+ * It used to run over by a single line, so nearly every receipt printed a
+ * second page holding only "this is not an official receipt". The spacing here
+ * is measured for that (tests/receipt-pdf.test.ts), and what belongs together
+ * is never split: the totals, and the closing lines.
  */
 
 const styles = StyleSheet.create({
-  page: { padding: 40, fontSize: 10, fontFamily: 'Helvetica', color: '#000' },
+  page: {
+    paddingVertical: 32,
+    paddingHorizontal: 40,
+    fontSize: 10,
+    fontFamily: 'Helvetica',
+    color: '#000',
+  },
 
   header: {
     borderBottomWidth: 2,
     borderBottomColor: '#000',
-    paddingBottom: 10,
-    marginBottom: 16,
+    paddingBottom: 8,
+    marginBottom: 10,
     alignItems: 'center',
   },
-  logo: { width: 56, height: 56, objectFit: 'contain', marginBottom: 6 },
+  logo: { width: 48, height: 48, objectFit: 'contain', marginBottom: 4 },
   shopName: { fontSize: 16, fontFamily: 'Helvetica-Bold', textAlign: 'center', letterSpacing: 0.5 },
-  shopLine: { fontSize: 9, textAlign: 'center', marginTop: 3 },
+  shopLine: { fontSize: 9, textAlign: 'center', marginTop: 2 },
 
-  metaRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 14 },
+  metaRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 },
   metaBlock: { maxWidth: '48%' },
   metaLabel: { fontFamily: 'Helvetica-Bold', fontSize: 9 },
-  metaValue: { fontSize: 10, marginBottom: 3 },
+  metaValue: { fontSize: 10, marginBottom: 2 },
 
   sectionTitle: {
     fontSize: 11,
@@ -39,42 +51,48 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#000',
     paddingBottom: 3,
-    marginTop: 12,
-    marginBottom: 6,
+    marginTop: 8,
+    marginBottom: 2,
   },
 
-  row: { flexDirection: 'row', paddingVertical: 4, borderBottomWidth: 0.5, borderBottomColor: '#999' },
-  headRow: { flexDirection: 'row', paddingBottom: 3, borderBottomWidth: 1, borderBottomColor: '#000' },
+  row: { flexDirection: 'row', paddingVertical: 3, borderBottomWidth: 0.5, borderBottomColor: '#999' },
+  headRow: {
+    flexDirection: 'row',
+    paddingTop: 2,
+    paddingBottom: 3,
+    borderBottomWidth: 1,
+    borderBottomColor: '#000',
+  },
   cellName: { flex: 4 },
   cellQty: { flex: 1, textAlign: 'right' },
   cellPrice: { flex: 2, textAlign: 'right' },
   cellAmount: { flex: 2, textAlign: 'right' },
   bold: { fontFamily: 'Helvetica-Bold' },
 
-  totalsBlock: { marginTop: 14 },
-  totalLine: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 2.5 },
-  subtotalLine: { borderTopWidth: 1, borderTopColor: '#000', paddingTop: 5, marginTop: 3 },
+  totalsBlock: { marginTop: 8 },
+  totalLine: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 1.5 },
+  subtotalLine: { borderTopWidth: 1, borderTopColor: '#000', paddingTop: 4, marginTop: 2 },
   grandRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     borderTopWidth: 2,
     borderBottomWidth: 2,
     borderColor: '#000',
-    paddingVertical: 8,
-    marginVertical: 8,
+    paddingVertical: 6,
+    marginVertical: 5,
   },
   grandLabel: { fontSize: 14, fontFamily: 'Helvetica-Bold' },
   grandValue: { fontSize: 16, fontFamily: 'Helvetica-Bold' },
 
-  notes: { marginTop: 14, borderTopWidth: 0.5, borderTopColor: '#666', paddingTop: 6 },
+  notes: { marginTop: 10, borderTopWidth: 0.5, borderTopColor: '#666', paddingTop: 5 },
 
   nextVisit: {
-    marginTop: 14,
+    marginTop: 10,
     borderWidth: 1.5,
     borderStyle: 'dashed',
     borderColor: '#000',
     borderRadius: 6,
-    paddingVertical: 8,
+    paddingVertical: 6,
     paddingHorizontal: 10,
     alignItems: 'center',
   },
@@ -82,15 +100,15 @@ const styles = StyleSheet.create({
   nextVisitDate: { fontSize: 13, fontFamily: 'Helvetica-Bold', marginTop: 3 },
 
   footer: {
-    marginTop: 24,
+    marginTop: 12,
     borderTopWidth: 1,
     borderTopColor: '#000',
-    paddingTop: 10,
+    paddingTop: 8,
     textAlign: 'center',
   },
   thanks: { fontSize: 11, fontFamily: 'Helvetica-Bold' },
-  footerLine: { fontSize: 9, marginTop: 3 },
-  notOfficial: { fontSize: 8, marginTop: 8, fontFamily: 'Helvetica-Oblique', color: '#444' },
+  footerLine: { fontSize: 9, marginTop: 2 },
+  notOfficial: { fontSize: 8, marginTop: 5, fontFamily: 'Helvetica-Oblique', color: '#444' },
 });
 
 /** Message keys the PDF needs, resolved by the caller so the PDF is translated. */
@@ -201,7 +219,7 @@ export function ReceiptPdf({
           <View>
             <Text style={styles.sectionTitle}>{labels.servicesDone}</Text>
             {job.services.map((service) => (
-              <View key={service.id} style={styles.row}>
+              <View key={service.id} style={styles.row} wrap={false}>
                 <Text style={styles.cellName}>{service.serviceName}</Text>
                 <Text style={styles.cellAmount}>{money(service.price)}</Text>
               </View>
@@ -219,7 +237,7 @@ export function ReceiptPdf({
               <Text style={[styles.cellAmount, styles.bold]}>{labels.amount}</Text>
             </View>
             {job.parts.map((part) => (
-              <View key={part.id} style={styles.row}>
+              <View key={part.id} style={styles.row} wrap={false}>
                 <Text style={styles.cellName}>{part.partName}</Text>
                 <Text style={styles.cellQty}>{part.quantity}</Text>
                 <Text style={styles.cellPrice}>{money(part.unitPrice)}</Text>
@@ -229,7 +247,7 @@ export function ReceiptPdf({
           </View>
         ) : null}
 
-        <View style={styles.totalsBlock}>
+        <View style={styles.totalsBlock} wrap={false}>
           <View style={styles.totalLine}>
             <Text>{labels.labor}</Text>
             <Text>{money(job.laborCharge)}</Text>
@@ -277,7 +295,7 @@ export function ReceiptPdf({
         </View>
 
         {job.nextVisitOn || job.nextVisitKm ? (
-          <View style={styles.nextVisit}>
+          <View style={styles.nextVisit} wrap={false}>
             <Text style={styles.nextVisitTitle}>{labels.nextVisit.toUpperCase()}</Text>
             {job.nextVisitOn ? (
               <Text style={styles.nextVisitDate}>
@@ -299,7 +317,7 @@ export function ReceiptPdf({
           </View>
         ) : null}
 
-        <View style={styles.footer}>
+        <View style={styles.footer} wrap={false}>
           <Text style={styles.thanks}>{shop.footer || labels.thankYou}</Text>
           {job.mechanic || job.createdBy ? (
             <Text style={styles.footerLine}>

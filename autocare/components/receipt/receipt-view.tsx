@@ -12,8 +12,19 @@ import { ShopLogo } from '@/components/app-shell/shop-logo';
  * The same layout is used for the browser-print fallback: `globals.css` hides
  * every bit of app chrome under `@media print` so Ctrl+P produces the same
  * document as the generated PDF.
+ *
+ * `alone` is the print page, where the shop's name is the page's own heading.
+ * Under a job's page it is one part of a page that already has one.
  */
-export async function ReceiptView({ job, shop }: { job: SerializedJob; shop: ShopInfo }) {
+export async function ReceiptView({
+  job,
+  shop,
+  alone = false,
+}: {
+  job: SerializedJob;
+  shop: ShopInfo;
+  alone?: boolean;
+}) {
   const [t, tj, locale] = await Promise.all([
     getTranslations('receipt'),
     getTranslations('job'),
@@ -22,12 +33,15 @@ export async function ReceiptView({ job, shop }: { job: SerializedJob; shop: Sho
   const tag = intlTagFor(locale);
   const peso = (v: number) => formatPeso(v, tag);
   const km = (v: number) => new Intl.NumberFormat(tag).format(v);
+  const ShopName = alone ? 'h1' : 'p';
 
   return (
     <article className="receipt-sheet mx-auto max-w-3xl rounded-2xl border border-border bg-card shadow-surface p-5 text-lg text-foreground sm:p-8">
       <header className="flex flex-col items-center border-b-4 border-foreground pb-4 text-center">
         {shop.logo ? <ShopLogo name={shop.name} logo={shop.logo} className="mb-2 size-16" /> : null}
-        <h1 className="text-2xl font-bold uppercase tracking-wide">{shop.name}</h1>
+        <ShopName className="font-display text-2xl font-bold uppercase tracking-wide">
+          {shop.name}
+        </ShopName>
         <p className="mt-1 text-base leading-snug">{shop.address}</p>
         <p className="text-base">{shop.phone}</p>
         {shop.email ? <p className="text-base">{shop.email}</p> : null}
@@ -52,7 +66,12 @@ export async function ReceiptView({ job, shop }: { job: SerializedJob; shop: Sho
         <dl className="space-y-1 sm:text-right">
           <div className="flex flex-wrap gap-x-2 sm:justify-end">
             <dt className="font-bold">{t('customer')}</dt>
-            <dd className="[overflow-wrap:anywhere]">{job.customer.fullName}</dd>
+            <dd className="[overflow-wrap:anywhere]">
+              {job.customer.fullName}
+              {job.customer.phone ? (
+                <span className="block text-base">{job.customer.phone}</span>
+              ) : null}
+            </dd>
           </div>
           <div className="flex flex-wrap gap-x-2 sm:justify-end">
             <dt className="font-bold">{t('vehicle')}</dt>
@@ -64,7 +83,6 @@ export async function ReceiptView({ job, shop }: { job: SerializedJob; shop: Sho
               <dd className="num">{km(job.odometerKm)} km</dd>
             </div>
           ) : null}
-          {job.customer.phone ? <dd className="text-base">{job.customer.phone}</dd> : null}
         </dl>
       </div>
 

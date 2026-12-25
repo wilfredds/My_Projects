@@ -16,6 +16,8 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { PasswordFields, passwordReady } from '@/components/forms/password-fields';
+import { callAction } from '@/lib/call-action';
+import { useFailure } from '@/lib/use-failure';
 import { createUserAction, setUserActiveAction, resetPasswordAction, unlockUserAction } from './actions';
 
 /** Create a STAFF account. */
@@ -23,8 +25,10 @@ export function CreateUserDialog() {
   const t = useTranslations('users');
   const tcom = useTranslations('common');
   const router = useRouter();
+  const failure = useFailure();
 
   const [open, setOpen] = React.useState(false);
+  const [usernameError, setUsernameError] = React.useState<string | null>(null);
   const [name, setName] = React.useState('');
   const [username, setUsername] = React.useState('');
   const [password, setPassword] = React.useState('');
@@ -37,18 +41,17 @@ export function CreateUserDialog() {
     event.preventDefault();
     if (!ready) return;
     startTransition(async () => {
-      const result = await createUserAction({
-        name: name.trim(),
-        username: username.trim(),
-        password,
-        role: 'STAFF',
-      });
+      const result = await callAction(() =>
+        createUserAction({ name: name.trim(), username: username.trim(), password, role: 'STAFF' }),
+      );
       if (!result.ok) {
-        toast.error(
-          result.messageKey === 'users.usernameTaken' ? t('usernameTaken') : tcom('unknownError'),
-        );
+        const aboutUsername =
+          result.messageKey === 'users.usernameTaken' || result.fieldErrors?.username;
+        if (aboutUsername) setUsernameError(failure.text(result));
+        else failure.show(result);
         return;
       }
+      toast.dismiss('failure');
       toast.success(t('created'));
       setOpen(false);
       setName('');
@@ -82,11 +85,15 @@ export function CreateUserDialog() {
               />
             </Field>
 
-            <Field label={t('username')} htmlFor="nu-username">
+            <Field label={t('username')} htmlFor="nu-username" error={usernameError}>
               <Input
                 id="nu-username"
                 value={username}
-                onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/\s/g, ''))}
+                maxLength={40}
+                onChange={(e) => {
+                  setUsername(e.target.value.toLowerCase().replace(/\s/g, ''));
+                  setUsernameError(null);
+                }}
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}
@@ -134,6 +141,7 @@ export function UserRowActions({
   const t = useTranslations('users');
   const tcom = useTranslations('common');
   const router = useRouter();
+  const failure = useFailure();
 
   const [resetOpen, setResetOpen] = React.useState(false);
   const [password, setPassword] = React.useState('');
@@ -142,13 +150,9 @@ export function UserRowActions({
 
   function toggleActive() {
     startTransition(async () => {
-      const result = await setUserActiveAction(user.id, !user.isActive);
+      const result = await callAction(() => setUserActiveAction(user.id, !user.isActive));
       if (!result.ok) {
-        toast.error(
-          result.messageKey === 'users.cannotDeactivateSelf'
-            ? t('cannotDeactivateSelf')
-            : tcom('unknownError'),
-        );
+        failure.show(result);
         return;
       }
       toast.success(user.isActive ? t('deactivated') : t('activated'));
@@ -158,9 +162,9 @@ export function UserRowActions({
 
   function unlock() {
     startTransition(async () => {
-      const result = await unlockUserAction(user.id);
+      const result = await callAction(() => unlockUserAction(user.id));
       if (!result.ok) {
-        toast.error(tcom('unknownError'));
+        failure.show(result);
         return;
       }
       toast.success(t('unlocked'));
@@ -172,9 +176,9 @@ export function UserRowActions({
     event.preventDefault();
     if (!passwordReady(password, confirm)) return;
     startTransition(async () => {
-      const result = await resetPasswordAction({ userId: user.id, password });
+      const result = await callAction(() => resetPasswordAction({ userId: user.id, password }));
       if (!result.ok) {
-        toast.error(tcom('unknownError'));
+        failure.show(result);
         return;
       }
       toast.success(t('passwordReset'));

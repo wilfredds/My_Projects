@@ -6,6 +6,8 @@ import { audit } from '@/lib/audit';
 import { can } from '@/lib/rbac';
 import { requireCapability, guarded, type ActionResult } from '@/lib/session';
 import { vehicleSchema, fieldErrors } from '@/lib/validation';
+import { plateKey } from '@/lib/search';
+import { findPlate } from '@/lib/search-queries';
 
 export async function saveVehicleAction(input: {
   id?: string;
@@ -15,6 +17,8 @@ export async function saveVehicleAction(input: {
   model?: string;
   year?: string;
   color?: string;
+  /** The person has seen whose plate it already is, and means it. */
+  samePlateIsFine?: boolean;
 }): Promise<ActionResult<{ id: string }>> {
   return guarded(async () => {
     const user = await requireCapability(can.manageCustomers);
@@ -35,6 +39,26 @@ export async function saveVehicleAction(input: {
     if (!customer) return { ok: false, messageKey: 'errors.notFound' };
 
     const isUpdate = Boolean(input.id);
+
+    // One car recorded twice has its history, its odometer and its reminders in
+    // two places. The same customer never needs the same plate twice; another
+    // customer might, because cars are sold, so that is asked.
+    const before = isUpdate
+      ? await prisma.vehicle.findUnique({ where: { id: input.id }, select: { plateNumber: true } })
+      : null;
+    if (!before || plateKey(before.plateNumber) !== plateKey(parsed.data.plateNumber)) {
+      const same = await findPlate(prisma, parsed.data.plateNumber, input.id);
+      if (same.some((v) => v.customerId === parsed.data.customerId)) {
+        return { ok: false, messageKey: 'vehicles.plateExistsSame' };
+      }
+      if (same[0] && !input.samePlateIsFine) {
+        return {
+          ok: false,
+          messageKey: 'vehicles.plateExists',
+          values: { plate: same[0].plateNumber, owner: same[0].owner },
+        };
+      }
+    }
 
     const vehicle = isUpdate
       ? await prisma.vehicle.update({
@@ -82,7 +106,7 @@ export async function deleteVehicleAction(vehicleId: string): Promise<ActionResu
 
     // A vehicle with history stays: deleting it would break its receipts.
     if (vehicle._count.jobs > 0) {
-      return { ok: false, messageKey: 'vehicles.deleteBlocked' };
+      return { ok: false, messageKey: 'vehicles.deleteBlockedShort' };
     }
 
     await prisma.vehicle.delete({ where: { id: vehicleId } });

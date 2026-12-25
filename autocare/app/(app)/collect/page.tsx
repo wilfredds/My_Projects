@@ -138,15 +138,18 @@ function CustomerCard({
         {c.jobs.map((job) => (
           <li key={job.jobId} className="space-y-3 px-4 py-3">
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-              <div className="min-w-0 space-y-1">
+              <Link
+                href={`/jobs/${job.jobId}`}
+                className="group min-w-0 space-y-1 rounded-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring"
+              >
                 <Plate>{job.plate}</Plate>
-                <p className="text-base text-muted-foreground">
-                  <Link href={`/jobs/${job.jobId}`} className="underline underline-offset-4 hover:text-foreground">
+                <span className="block text-base text-muted-foreground">
+                  <span className="underline underline-offset-4 group-hover:text-foreground">
                     {job.jobNumber}
-                  </Link>{' '}
+                  </span>{' '}
                   · {formatDate(`${job.date}T00:00:00`, tag)}
-                </p>
-              </div>
+                </span>
+              </Link>
               <div className="ml-auto text-right">
                 <p className="text-base text-muted-foreground">{t('stillOwed')}</p>
                 <p className="num text-xl font-bold">{peso(job.balance)}</p>

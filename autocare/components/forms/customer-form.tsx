@@ -15,6 +15,9 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { callAction } from '@/lib/call-action';
+import { useFailure } from '@/lib/use-failure';
 import { saveCustomerAction } from '@/app/(app)/customers/actions';
 
 export interface CustomerFormValues {
@@ -37,11 +40,15 @@ export function CustomerFormDialog({
 }) {
   const t = useTranslations('customers');
   const tcom = useTranslations('common');
+  const terr = useTranslations('errors');
   const router = useRouter();
+  const failure = useFailure();
 
   const [open, setOpen] = React.useState(false);
   const [values, setValues] = React.useState<CustomerFormValues>(initial ?? EMPTY);
   const [error, setError] = React.useState<string | null>(null);
+  /** The question to ask when someone of this name is already there. */
+  const [sameName, setSameName] = React.useState<string | null>(null);
   const [pending, startTransition] = React.useTransition();
 
   const isEdit = Boolean(initial?.id);
@@ -49,21 +56,31 @@ export function CustomerFormDialog({
   function submit(event: React.FormEvent) {
     event.preventDefault();
     if (!values.fullName.trim()) {
-      setError(t('fullName'));
+      setError(terr('nameRequired'));
       return;
     }
+    save(false);
+  }
+
+  function save(sameNameIsFine: boolean) {
     startTransition(async () => {
-      const result = await saveCustomerAction({
-        id: initial?.id,
-        fullName: values.fullName,
-        phone: values.phone,
-        address: values.address,
-        notes: values.notes,
-      });
+      const result = await callAction(() =>
+        saveCustomerAction({
+          id: initial?.id,
+          fullName: values.fullName,
+          phone: values.phone,
+          address: values.address,
+          notes: values.notes,
+          sameNameIsFine,
+        }),
+      );
+      setSameName(null);
       if (!result.ok) {
-        toast.error(tcom('unknownError'));
+        if (result.messageKey === 'customers.nameExists') setSameName(failure.text(result));
+        else failure.show(result);
         return;
       }
+      toast.dismiss('failure');
       toast.success(isEdit ? t('updated') : t('created'));
       setOpen(false);
       if (!isEdit) setValues(EMPTY);
@@ -96,6 +113,7 @@ export function CustomerFormDialog({
             <Field label={t('fullName')} htmlFor="cf-name" error={error}>
               <Input
                 id="cf-name"
+                maxLength={120}
                 value={values.fullName}
                 onChange={(e) => {
                   setValues((v) => ({ ...v, fullName: e.target.value }));
@@ -108,6 +126,7 @@ export function CustomerFormDialog({
             <Field label={t('phone')} hint={tcom('optional')} htmlFor="cf-phone">
               <Input
                 id="cf-phone"
+                maxLength={40}
                 inputMode="tel"
                 value={values.phone}
                 onChange={(e) => setValues((v) => ({ ...v, phone: e.target.value }))}
@@ -117,6 +136,7 @@ export function CustomerFormDialog({
             <Field label={t('address')} hint={tcom('optional')} htmlFor="cf-address">
               <Input
                 id="cf-address"
+                maxLength={300}
                 value={values.address}
                 onChange={(e) => setValues((v) => ({ ...v, address: e.target.value }))}
               />
@@ -125,6 +145,7 @@ export function CustomerFormDialog({
             <Field label={t('notes')} hint={tcom('optional')} htmlFor="cf-notes">
               <Textarea
                 id="cf-notes"
+                maxLength={1000}
                 value={values.notes}
                 onChange={(e) => setValues((v) => ({ ...v, notes: e.target.value }))}
               />
@@ -148,6 +169,18 @@ export function CustomerFormDialog({
           </form>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={sameName !== null}
+        onOpenChange={(next) => !next && setSameName(null)}
+        title={t('nameExistsTitle')}
+        description={sameName ?? ''}
+        confirmLabel={t('nameExistsConfirm')}
+        cancelLabel={t('nameExistsCancel')}
+        onConfirm={() => save(true)}
+        pending={pending}
+        tone="default"
+      />
     </>
   );
 }

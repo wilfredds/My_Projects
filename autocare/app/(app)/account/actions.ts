@@ -1,5 +1,7 @@
 'use server';
 
+import { AuthError } from 'next-auth';
+import { signIn } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { audit } from '@/lib/audit';
 import { requireUser, guarded, type ActionResult } from '@/lib/session';
@@ -20,8 +22,8 @@ import { hashPassword, verifyPassword } from '@/lib/password';
 export async function changeOwnPasswordAction(input: {
   currentPassword: string;
   newPassword: string;
-}): Promise<ActionResult<{ tokenVersion: number }>> {
-  const result = await guarded(async () => {
+}): Promise<ActionResult> {
+  return guarded(async () => {
     const me = await requireUser();
 
     const parsed = changeOwnPasswordSchema.safeParse(input);
@@ -49,7 +51,7 @@ export async function changeOwnPasswordAction(input: {
       return { ok: false, messageKey: 'account.sameAsOld' };
     }
 
-    const updated = await prisma.user.update({
+    await prisma.user.update({
       where: { id: me.id },
       data: {
         passwordHash: await hashPassword(parsed.data.newPassword),
@@ -59,7 +61,6 @@ export async function changeOwnPasswordAction(input: {
         // Invalidates every session issued for this account, on every device.
         tokenVersion: { increment: 1 },
       },
-      select: { tokenVersion: true },
     });
 
     await audit({
@@ -70,12 +71,20 @@ export async function changeOwnPasswordAction(input: {
       metadata: { username: me.username },
     });
 
-    return {
-      ok: true,
-      data: { tokenVersion: updated.tokenVersion },
-      messageKey: 'account.passwordChanged',
-    };
-  });
+    // Every session is signed out now, this one included. Sign this browser in
+    // again with the password it just gave, so the person can carry on. The
+    // cookie comes from the server; the browser is not asked to update its own.
+    try {
+      await signIn('credentials', {
+        username: me.username,
+        password: parsed.data.newPassword,
+        redirect: false,
+      });
+    } catch (error) {
+      // The password is changed either way. They will be asked to log in.
+      if (!(error instanceof AuthError)) throw error;
+    }
 
-  return result;
+    return { ok: true, messageKey: 'account.passwordChanged' };
+  });
 }

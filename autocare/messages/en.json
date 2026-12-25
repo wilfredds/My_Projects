@@ -37,7 +37,9 @@
     "unknownError": "Something went wrong. Please try again.",
     "previous": "Previous",
     "pageOf": "Page {current} of {total}",
-    "pages": "Pages"
+    "pages": "Pages",
+    "refresh": "Refresh",
+    "listCut": "Showing the first {shown} of {total}. Search to see the others."
   },
   "nav": {
     "dashboard": "Home",
@@ -128,7 +130,8 @@
     "method_OTHER": "Other",
     "duplicate": "Copy to a new job",
     "duplicateHint": "Start a new job using the same customer, vehicle and services.",
-    "odometer": "Odometer"
+    "odometer": "Odometer",
+    "overpaid": "The payment recorded is {amount} more than the total. If that was change, press Edit and correct the amount paid."
   },
   "jobs": {
     "title": "Jobs",
@@ -149,7 +152,10 @@
     "deleted": "The job was deleted.",
     "saved": "The job was saved.",
     "updated": "The job was updated.",
-    "editTitle": "Edit job {number}"
+    "editTitle": "Edit job {number}",
+    "emptyYet": "No jobs recorded yet. Press the button above to record the first one.",
+    "editsResumed": "The changes you had not saved are still here.",
+    "editsDiscard": "Discard the changes"
   },
   "wizard": {
     "title": "Record New Job",
@@ -162,7 +168,7 @@
     "stepPayment": "Payment",
     "stepReview": "Check & Save",
     "customerQuestion": "Who is the customer?",
-    "customerSearch": "Type a name or phone number",
+    "customerSearch": "Type a name, plate or phone number",
     "customerNew": "New Customer",
     "customerSelected": "Customer chosen",
     "customerChange": "Change customer",
@@ -203,7 +209,6 @@
     "grandTotal": "TOTAL",
     "missingCustomer": "Please choose a customer first.",
     "missingVehicle": "Please choose a vehicle first.",
-    "leaveWarning": "You have not saved this job yet. Leave anyway?",
     "odometerLabel": "Odometer reading",
     "odometerHint": "On the dashboard behind the wheel. Can be left blank.",
     "odometerLast": "Last recorded: {km} km",
@@ -218,13 +223,30 @@
     "reminderMonths": "{count, plural, one {# month} other {# months}}",
     "reminderYear": "1 year",
     "reminderNone": "No reminder",
-    "reminderKeep": "Keep as is"
+    "reminderKeep": "Keep as is",
+    "customerKnown": "This name is already in your list. Is it the same person?",
+    "customerUseKnown": "Yes, this one",
+    "customerMore": "Showing the first {shown} of {total}. Type a name or plate to see the others.",
+    "plateKnown": "This plate is already recorded",
+    "plateUseKnown": "Use this one",
+    "plateUseOwner": "The customer is {owner}",
+    "change": "Change: {amount}",
+    "changeHint": "Only the {total} for this job is recorded. Press “Paid in full” above.",
+    "dateChange": "Change the date",
+    "dateHint": "If the work was done yesterday or earlier.",
+    "resumedTitle": "We kept your unfinished job",
+    "resumedBody": "Everything you entered is still here.",
+    "startOver": "Start over",
+    "startOverTitle": "Discard this unfinished job?",
+    "startOverBody": "Everything you entered here will be gone. It has not been saved yet.",
+    "startOverConfirm": "Yes, start over",
+    "startOverCancel": "No, keep going"
   },
   "customers": {
     "title": "Customers",
     "subtitle": "The people who bring their vehicles here.",
     "add": "New Customer",
-    "searchPlaceholder": "Search by name or phone number",
+    "searchPlaceholder": "Search by name, plate or phone number",
     "fullName": "Full name",
     "phone": "Phone number",
     "address": "Address",
@@ -243,7 +265,11 @@
     "editTitle": "Edit customer",
     "addTitle": "New customer",
     "totalSpent": "Total spent",
-    "jobCount": "Number of jobs"
+    "jobCount": "Number of jobs",
+    "nameExistsTitle": "This name is already in your list",
+    "nameExists": "{name} is already recorded. Is this a different person?",
+    "nameExistsConfirm": "Yes, a different person",
+    "nameExistsCancel": "No, it is the same one"
   },
   "vehicles": {
     "title": "Vehicles",
@@ -262,11 +288,15 @@
     "deleted": "The vehicle was deleted.",
     "deleteTitle": "Delete this vehicle?",
     "deleteBody": "Plate {plate} will be removed for good. This cannot be undone.",
-    "deleteBlocked": "This vehicle has {count} job(s) on record and cannot be deleted.",
     "editTitle": "Edit vehicle",
     "addTitle": "New vehicle",
     "deleteButton": "Delete this vehicle",
-    "deleteBlockedShort": "This vehicle has jobs on record, so it cannot be deleted."
+    "deleteBlockedShort": "This vehicle has jobs on record, so it cannot be deleted.",
+    "plateExistsTitle": "This plate is already recorded",
+    "plateExists": "{plate} is already recorded under {owner}. Save it anyway?",
+    "plateExistsConfirm": "Yes, save it anyway",
+    "plateExistsCancel": "No, go back",
+    "plateExistsSame": "This customer already has this plate."
   },
   "services": {
     "title": "Services",
@@ -365,7 +395,8 @@
     "ruleLower": "One small letter (a-z)",
     "ruleNumber": "One number (0-9)",
     "ruleSymbol": "One symbol (! ? @ # …)",
-    "passwordMismatch": "The two passwords are not the same."
+    "passwordMismatch": "The two passwords are not the same.",
+    "usernameRule": "At least 3 letters or numbers. Dots (.), dashes (-) and underscores (_) are fine; no ñ or other symbols."
   },
   "settings": {
     "title": "Settings",
@@ -516,7 +547,17 @@
     "amountPaidTooHigh": "The amount paid is more than the total. Please check it.",
     "discountTooHigh": "The discount is bigger than the amount due.",
     "invalidDate": "That date is not valid.",
-    "nextVisitKmTooLow": "The next-visit km must be higher than the current odometer reading."
+    "nextVisitKmTooLow": "The next-visit km must be higher than the current odometer reading.",
+    "noSignal": "No signal or internet. What you typed is still here — press again once you are back online.",
+    "newVersion": "AutoCare has been updated. Refresh the page first, then try again.",
+    "sessionExpired": "You were logged out after a long time without activity. Log in again to continue.",
+    "tooLong": "That is too long. Please shorten it a little.",
+    "jobEmpty": "There is nothing in this job yet. Add a service, a part or a charge first.",
+    "jobChanged": "This job changed while you were editing it — someone may have taken a payment. Nothing was saved. Refresh to see it as it is now, then make your change again.",
+    "futureDate": "That date has not come yet.",
+    "invalidEmail": "This email address is not right.",
+    "invalidYear": "That year is not right. For example: 2018.",
+    "balanceTooHigh": "That is more than the {balance} still owed. If there was change, record only {balance}."
   },
   "footer": {
     "rules": "Rules of Use",

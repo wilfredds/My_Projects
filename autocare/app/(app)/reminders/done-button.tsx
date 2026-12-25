@@ -6,6 +6,8 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { CheckCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { callAction } from '@/lib/call-action';
+import { useFailure } from '@/lib/use-failure';
 import { closeReminderAction, reopenReminderAction } from './actions';
 
 /**
@@ -25,13 +27,14 @@ export function ReminderDoneButton({
   const t = useTranslations('reminders');
   const tcom = useTranslations('common');
   const router = useRouter();
+  const failure = useFailure();
   const [pending, start] = React.useTransition();
 
   function close() {
     start(async () => {
-      const result = await closeReminderAction(jobId);
+      const result = await callAction(() => closeReminderAction(jobId));
       if (!result.ok) {
-        toast.error(tcom('unknownError'));
+        failure.show(result);
         return;
       }
       router.refresh();
@@ -40,12 +43,12 @@ export function ReminderDoneButton({
         action: {
           label: t('undo'),
           onClick: async () => {
-            const undone = await reopenReminderAction(jobId);
+            const undone = await callAction(() => reopenReminderAction(jobId));
             if (undone.ok) {
               toast.success(t('reopened'));
               router.refresh();
             } else {
-              toast.error(tcom('unknownError'));
+              failure.show(undone);
             }
           },
         },

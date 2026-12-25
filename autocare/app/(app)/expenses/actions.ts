@@ -8,6 +8,7 @@ import { requireCapability, guarded, type ActionResult } from '@/lib/session';
 import { expenseSchema, fieldErrors } from '@/lib/validation';
 import { shopToday } from '@/lib/reminders';
 import { addExpense, removeExpense, resolveExpenseDay, restoreExpense } from '@/lib/expenses';
+import { cleanRequestId } from '@/lib/request-id';
 
 /**
  * Gastos — recording money that left the shop.
@@ -30,6 +31,7 @@ export async function addExpenseAction(input: {
   method: string;
   note: string;
   spentOn?: string | null;
+  requestId?: string;
 }): Promise<ActionResult<{ id: string }>> {
   return guarded(async () => {
     const user = await requireCapability(can.recordExpenses);
@@ -63,21 +65,24 @@ export async function addExpenseAction(input: {
       method: parsed.data.method,
       note: parsed.data.note,
       userId: user.id,
+      requestId: cleanRequestId(input.requestId),
     });
 
-    await audit({
-      userId: user.id,
-      action: 'CREATE_EXPENSE',
-      entity: 'ShopExpense',
-      entityId: expense.id,
-      metadata: {
-        amount: expense.amount,
-        category: expense.category,
-        method: expense.method,
-        spentOn: expense.spentOn,
-        note: expense.note,
-      },
-    });
+    if (!expense.repeated) {
+      await audit({
+        userId: user.id,
+        action: 'CREATE_EXPENSE',
+        entity: 'ShopExpense',
+        entityId: expense.id,
+        metadata: {
+          amount: expense.amount,
+          category: expense.category,
+          method: expense.method,
+          spentOn: expense.spentOn,
+          note: expense.note,
+        },
+      });
+    }
 
     refresh();
     return { ok: true, data: { id: expense.id }, messageKey: 'expenses.saved' };

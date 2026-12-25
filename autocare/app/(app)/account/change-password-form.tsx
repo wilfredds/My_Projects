@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { useSession } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Save } from 'lucide-react';
@@ -10,21 +9,23 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { PasswordFields, passwordReady } from '@/components/forms/password-fields';
+import { callAction } from '@/lib/call-action';
+import { leaveFor } from '@/lib/leave-page';
+import { useFailure } from '@/lib/use-failure';
 import { changeOwnPasswordAction } from './actions';
 
 /**
  * Change your own password.
  *
- * On success the server has bumped `tokenVersion`, which signs out every other
- * device. This browser is kept signed in by pushing the new value into the JWT
- * with `update()` before navigating — otherwise the next request would find a
- * token a generation behind and log this browser out too.
+ * On success the server has signed out every device and given this browser a
+ * new session, so the person carries on here and nowhere else. Someone who had
+ * to change it (their first day) is taken to Home.
  */
 export function ChangePasswordForm({ forced }: { forced: boolean }) {
   const t = useTranslations('account');
   const tcom = useTranslations('common');
   const router = useRouter();
-  const { update } = useSession();
+  const failure = useFailure();
 
   const [current, setCurrent] = React.useState('');
   const [next, setNext] = React.useState('');
@@ -40,35 +41,24 @@ export function ChangePasswordForm({ forced }: { forced: boolean }) {
     setError(null);
 
     startTransition(async () => {
-      const result = await changeOwnPasswordAction({
-        currentPassword: current,
-        newPassword: next,
-      });
+      const result = await callAction(() =>
+        changeOwnPasswordAction({ currentPassword: current, newPassword: next }),
+      );
 
       if (!result.ok) {
-        const key = result.messageKey;
-        setError(
-          key === 'account.wrongCurrentPassword'
-            ? t('wrongCurrentPassword')
-            : key === 'account.sameAsOld'
-              ? t('sameAsOld')
-              : tcom('unknownError'),
-        );
+        // These two are about the field right here; anything else is a toast.
+        if (result.messageKey.startsWith('account.')) setError(failure.text(result));
+        else failure.show(result);
         return;
       }
 
-      // Catch this browser's token up to the version the server just wrote,
-      // before navigating anywhere. Every other device stays signed out.
-      await update({
-        tokenVersion: result.data?.tokenVersion,
-        mustChangePassword: false,
-      });
+      // Home says that it worked: a message here would vanish with the page.
+      if (forced) return leaveFor('/dashboard?notice=password-changed');
 
       toast.success(t('passwordChanged'));
       setCurrent('');
       setNext('');
       setConfirm('');
-      router.replace(forced ? '/dashboard' : '/account');
       router.refresh();
     });
   }

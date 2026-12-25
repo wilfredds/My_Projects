@@ -13,6 +13,8 @@ import { ShopLogo } from '@/components/app-shell/shop-logo';
 import { locales } from '@/i18n/locales';
 import { ACCENTS, ACCENT_SWATCH, type Accent } from '@/lib/branding';
 import { cn } from '@/lib/utils';
+import { callAction } from '@/lib/call-action';
+import { useFailure } from '@/lib/use-failure';
 import {
   saveShopSettingsAction,
   saveMyLocaleAction,
@@ -77,13 +79,16 @@ export function SettingsForm({
   const tcom = useTranslations('common');
   const tRoot = useTranslations();
   const router = useRouter();
+  const failure = useFailure();
 
+  const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [values, setValues] = React.useState<ShopValues>(shop);
   const [accent, setAccent] = React.useState<Accent>(savedAccent);
   const [logo, setLogo] = React.useState<string | null>(savedLogo);
   const [locale, setLocale] = React.useState(myLocale);
   const [pending, startTransition] = React.useTransition();
   const fileRef = React.useRef<HTMLInputElement>(null);
+  const errorOf = (field: keyof ShopValues) => (errors[field] ? tRoot(errors[field] as never) : null);
 
   const set = (key: keyof ShopValues) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setValues((v) => ({ ...v, [key]: e.target.value }));
@@ -91,11 +96,13 @@ export function SettingsForm({
   function saveShop(event: React.FormEvent) {
     event.preventDefault();
     startTransition(async () => {
-      const result = await saveShopSettingsAction(values);
+      const result = await callAction(() => saveShopSettingsAction(values));
+      setErrors(result.ok ? {} : (result.fieldErrors ?? {}));
       if (!result.ok) {
-        toast.error(tcom('unknownError'));
+        failure.show(result);
         return;
       }
+      toast.dismiss('failure');
       toast.success(t('saved'));
       router.refresh();
     });
@@ -108,11 +115,11 @@ export function SettingsForm({
     // Show the new colour immediately; the server confirms a moment later.
     document.documentElement.dataset.accent = next;
     startTransition(async () => {
-      const result = await saveAccentAction(next);
+      const result = await callAction(() => saveAccentAction(next));
       if (!result.ok) {
         setAccent(previous);
         document.documentElement.dataset.accent = previous;
-        toast.error(tcom('unknownError'));
+        failure.show(result);
         return;
       }
       toast.success(t('accentSaved'));
@@ -132,9 +139,9 @@ export function SettingsForm({
       return;
     }
     startTransition(async () => {
-      const result = await saveShopLogoAction(dataUrl);
+      const result = await callAction(() => saveShopLogoAction(dataUrl));
       if (!result.ok) {
-        toast.error(tRoot(result.messageKey as never));
+        failure.show(result);
         return;
       }
       setLogo(dataUrl);
@@ -145,9 +152,9 @@ export function SettingsForm({
 
   function removeLogo() {
     startTransition(async () => {
-      const result = await saveShopLogoAction(null);
+      const result = await callAction(() => saveShopLogoAction(null));
       if (!result.ok) {
-        toast.error(tcom('unknownError'));
+        failure.show(result);
         return;
       }
       setLogo(null);
@@ -157,11 +164,13 @@ export function SettingsForm({
   }
 
   function saveLocale(next: string) {
+    const previous = locale;
     setLocale(next);
     startTransition(async () => {
-      const result = await saveMyLocaleAction(next);
+      const result = await callAction(() => saveMyLocaleAction(next));
       if (!result.ok) {
-        toast.error(tcom('unknownError'));
+        setLocale(previous);
+        failure.show(result);
         return;
       }
       toast.success(t('saved'));
@@ -251,25 +260,36 @@ export function SettingsForm({
           {t('shopSection')}
         </h2>
 
-        <form onSubmit={saveShop} className="space-y-5">
-          <Field label={t('shopName')} htmlFor="st-name">
+        {/* noValidate: our own messages, in the owner's language. */}
+        <form onSubmit={saveShop} className="space-y-5" noValidate>
+          <Field label={t('shopName')} htmlFor="st-name" error={errorOf('name')}>
             <Input id="st-name" value={values.name} onChange={set('name')} />
           </Field>
 
-          <Field label={t('shopAddress')} htmlFor="st-address">
+          <Field label={t('shopAddress')} htmlFor="st-address" error={errorOf('address')}>
             <Textarea id="st-address" className="min-h-[6rem]" value={values.address} onChange={set('address')} />
           </Field>
 
           <div className="grid gap-5 sm:grid-cols-2">
-            <Field label={t('shopPhone')} htmlFor="st-phone">
+            <Field label={t('shopPhone')} htmlFor="st-phone" error={errorOf('phone')}>
               <Input id="st-phone" inputMode="tel" value={values.phone} onChange={set('phone')} />
             </Field>
-            <Field label={t('shopEmail')} hint={tcom('optional')} htmlFor="st-email">
+            <Field
+              label={t('shopEmail')}
+              hint={tcom('optional')}
+              htmlFor="st-email"
+              error={errorOf('email')}
+            >
               <Input id="st-email" type="email" value={values.email} onChange={set('email')} />
             </Field>
           </div>
 
-          <Field label={t('shopTin')} hint={tcom('optional')} htmlFor="st-tin">
+          <Field
+            label={t('shopTin')}
+            hint={tcom('optional')}
+            htmlFor="st-tin"
+            error={errorOf('tin')}
+          >
             <Input
               id="st-tin"
               inputMode="numeric"
@@ -279,7 +299,12 @@ export function SettingsForm({
             />
           </Field>
 
-          <Field label={t('receiptFooter')} hint={tcom('optional')} htmlFor="st-footer">
+          <Field
+            label={t('receiptFooter')}
+            hint={tcom('optional')}
+            htmlFor="st-footer"
+            error={errorOf('footer')}
+          >
             <Input id="st-footer" value={values.footer} onChange={set('footer')} />
           </Field>
 

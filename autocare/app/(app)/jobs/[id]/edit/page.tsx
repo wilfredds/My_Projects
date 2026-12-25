@@ -4,15 +4,14 @@ import { prisma } from '@/lib/prisma';
 import { requirePageUser } from '@/lib/session';
 import { notDeleted } from '@/lib/jobs';
 import { decimalToNumber } from '@/lib/utils';
-import { toDateInputValue } from '@/lib/utils';
 import { lastOdometerByVehicle } from '@/lib/odometer';
-import { dateToYmd } from '@/lib/reminders';
+import { dateToYmd, shopToday } from '@/lib/reminders';
 import { EditJobForm } from './edit-job-form';
 
 export const dynamic = 'force-dynamic';
 
 export default async function EditJobPage({ params }: { params: Promise<{ id: string }> }) {
-  await requirePageUser();
+  const user = await requirePageUser();
   const { id } = await params;
 
   const [job, t] = await Promise.all([
@@ -61,6 +60,9 @@ export default async function EditJobPage({ params }: { params: Promise<{ id: st
 
       <EditJobForm
         jobId={job.id}
+        version={job.updatedAt.toISOString()}
+        today={shopToday()}
+        userId={user.id}
         customerName={job.customer.fullName}
         customerId={job.customerId}
         vehicles={vehicles.map((v) => ({ ...v, lastOdometerKm: lastKm.get(v.id) ?? null }))}
@@ -75,7 +77,7 @@ export default async function EditJobPage({ params }: { params: Promise<{ id: st
         initial={{
           vehicleId: job.vehicleId,
           mechanicId: job.mechanicId,
-          date: toDateInputValue(job.date),
+          date: dateToYmd(job.date),
           laborCharge: decimalToNumber(job.laborCharge).toFixed(2),
           expenses: decimalToNumber(job.expenses).toFixed(2),
           discount: decimalToNumber(job.discount).toFixed(2),

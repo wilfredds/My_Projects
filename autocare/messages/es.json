@@ -37,7 +37,9 @@
     "unknownError": "Algo salió mal. Inténtelo de nuevo.",
     "previous": "Anterior",
     "pageOf": "Página {current} de {total}",
-    "pages": "Páginas"
+    "pages": "Páginas",
+    "refresh": "Actualizar",
+    "listCut": "Se muestran los primeros {shown} de {total}. Busque para ver los demás."
   },
   "nav": {
     "dashboard": "Inicio",
@@ -128,7 +130,8 @@
     "method_OTHER": "Otro",
     "duplicate": "Copiar a un trabajo nuevo",
     "duplicateHint": "Empezar un trabajo nuevo con el mismo cliente, vehículo y servicios.",
-    "odometer": "Odómetro"
+    "odometer": "Odómetro",
+    "overpaid": "El pago registrado supera el total en {amount}. Si fue el cambio, pulse Editar y corrija el importe pagado."
   },
   "jobs": {
     "title": "Trabajos",
@@ -149,7 +152,10 @@
     "deleted": "El trabajo fue eliminado.",
     "saved": "El trabajo fue guardado.",
     "updated": "El trabajo fue actualizado.",
-    "editTitle": "Editar trabajo {number}"
+    "editTitle": "Editar trabajo {number}",
+    "emptyYet": "Todavía no hay trabajos registrados. Pulse el botón de arriba para registrar el primero.",
+    "editsResumed": "Los cambios que no había guardado siguen aquí.",
+    "editsDiscard": "Descartar los cambios"
   },
   "wizard": {
     "title": "Registrar trabajo",
@@ -162,7 +168,7 @@
     "stepPayment": "Pago",
     "stepReview": "Revisar y guardar",
     "customerQuestion": "¿Quién es el cliente?",
-    "customerSearch": "Escriba un nombre o teléfono",
+    "customerSearch": "Escriba un nombre, matrícula o teléfono",
     "customerNew": "Cliente nuevo",
     "customerSelected": "Cliente elegido",
     "customerChange": "Cambiar cliente",
@@ -203,7 +209,6 @@
     "grandTotal": "TOTAL",
     "missingCustomer": "Elija primero un cliente.",
     "missingVehicle": "Elija primero un vehículo.",
-    "leaveWarning": "Este trabajo aún no está guardado. ¿Salir igualmente?",
     "odometerLabel": "Lectura del odómetro",
     "odometerHint": "En el tablero, detrás del volante. Puede dejarse en blanco.",
     "odometerLast": "Última lectura: {km} km",
@@ -218,13 +223,30 @@
     "reminderMonths": "{count, plural, one {# mes} other {# meses}}",
     "reminderYear": "1 año",
     "reminderNone": "Sin recordatorio",
-    "reminderKeep": "Dejar igual"
+    "reminderKeep": "Dejar igual",
+    "customerKnown": "Este nombre ya está en su lista. ¿Es la misma persona?",
+    "customerUseKnown": "Sí, es esta",
+    "customerMore": "Se muestran los primeros {shown} de {total}. Escriba un nombre o una matrícula para ver los demás.",
+    "plateKnown": "Esta matrícula ya está registrada",
+    "plateUseKnown": "Usar este",
+    "plateUseOwner": "El cliente es {owner}",
+    "change": "Cambio: {amount}",
+    "changeHint": "Solo se registran los {total} de este trabajo. Pulse «Pagado completo» arriba.",
+    "dateChange": "Cambiar la fecha",
+    "dateHint": "Si el trabajo se hizo ayer o antes.",
+    "resumedTitle": "Guardamos su trabajo sin terminar",
+    "resumedBody": "Todo lo que puso sigue aquí.",
+    "startOver": "Empezar de nuevo",
+    "startOverTitle": "¿Descartar este trabajo sin terminar?",
+    "startOverBody": "Se perderá todo lo que puso aquí. Todavía no se ha guardado.",
+    "startOverConfirm": "Sí, empezar de nuevo",
+    "startOverCancel": "No, continuar"
   },
   "customers": {
     "title": "Clientes",
     "subtitle": "Las personas que traen sus vehículos aquí.",
     "add": "Cliente nuevo",
-    "searchPlaceholder": "Buscar por nombre o teléfono",
+    "searchPlaceholder": "Buscar por nombre, matrícula o teléfono",
     "fullName": "Nombre completo",
     "phone": "Teléfono",
     "address": "Dirección",
@@ -243,7 +265,11 @@
     "editTitle": "Editar cliente",
     "addTitle": "Cliente nuevo",
     "totalSpent": "Total gastado",
-    "jobCount": "Número de trabajos"
+    "jobCount": "Número de trabajos",
+    "nameExistsTitle": "Este nombre ya está en su lista",
+    "nameExists": "{name} ya está registrado. ¿Es otra persona?",
+    "nameExistsConfirm": "Sí, es otra persona",
+    "nameExistsCancel": "No, es la misma"
   },
   "vehicles": {
     "title": "Vehículos",
@@ -262,11 +288,15 @@
     "deleted": "El vehículo fue eliminado.",
     "deleteTitle": "¿Eliminar este vehículo?",
     "deleteBody": "La matrícula {plate} se borrará para siempre. No se puede deshacer.",
-    "deleteBlocked": "Este vehículo tiene {count} trabajo(s) registrados y no se puede eliminar.",
     "editTitle": "Editar vehículo",
     "addTitle": "Vehículo nuevo",
     "deleteButton": "Eliminar este vehículo",
-    "deleteBlockedShort": "Este vehículo tiene trabajos registrados, así que no se puede eliminar."
+    "deleteBlockedShort": "Este vehículo tiene trabajos registrados, así que no se puede eliminar.",
+    "plateExistsTitle": "Esta matrícula ya está registrada",
+    "plateExists": "{plate} ya está registrada a nombre de {owner}. ¿Guardarla de todos modos?",
+    "plateExistsConfirm": "Sí, guardarla",
+    "plateExistsCancel": "No, volver",
+    "plateExistsSame": "Este cliente ya tiene esta matrícula."
   },
   "services": {
     "title": "Servicios",
@@ -365,7 +395,8 @@
     "ruleLower": "Una letra minúscula (a-z)",
     "ruleNumber": "Un número (0-9)",
     "ruleSymbol": "Un símbolo (! ? @ # …)",
-    "passwordMismatch": "Las dos contraseñas no coinciden."
+    "passwordMismatch": "Las dos contraseñas no coinciden.",
+    "usernameRule": "Al menos 3 letras o números. Se permiten punto (.), guion (-) y guion bajo (_); no la ñ ni otros símbolos."
   },
   "settings": {
     "title": "Ajustes",
@@ -516,7 +547,17 @@
     "amountPaidTooHigh": "El pago es mayor que el total. Revíselo.",
     "discountTooHigh": "El descuento es mayor que el importe debido.",
     "invalidDate": "La fecha no es válida.",
-    "nextVisitKmTooLow": "Los km de la próxima visita deben ser mayores que la lectura actual del odómetro."
+    "nextVisitKmTooLow": "Los km de la próxima visita deben ser mayores que la lectura actual del odómetro.",
+    "noSignal": "No hay señal o internet. Lo que escribió sigue aquí: pulse otra vez cuando vuelva la conexión.",
+    "newVersion": "AutoCare se ha actualizado. Primero actualice la página y luego inténtelo de nuevo.",
+    "sessionExpired": "Se cerró su sesión tras mucho tiempo sin actividad. Inicie sesión otra vez para continuar.",
+    "tooLong": "Es demasiado largo. Acórtelo un poco.",
+    "jobEmpty": "Este trabajo todavía está vacío. Añada primero un servicio, un repuesto o un cargo.",
+    "jobChanged": "Este trabajo cambió mientras lo editaba; quizá alguien recibió un pago. No se guardó nada. Actualice para verlo como está ahora y repita el cambio.",
+    "futureDate": "Esa fecha todavía no ha llegado.",
+    "invalidEmail": "Este correo electrónico no es correcto.",
+    "invalidYear": "Ese año no es correcto. Por ejemplo: 2018.",
+    "balanceTooHigh": "Es más de los {balance} que se deben. Si dio cambio, registre solo {balance}."
   },
   "footer": {
     "rules": "Normas de uso",

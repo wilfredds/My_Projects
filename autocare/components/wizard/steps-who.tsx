@@ -2,7 +2,15 @@
 
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Search, UserPlus, Check, Car, Pencil, ChevronRight } from 'lucide-react';
+import {
+  Search,
+  UserPlus,
+  Check,
+  Car,
+  CircleAlert,
+  Pencil,
+  ChevronRight,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input, KmInput } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
@@ -10,17 +18,22 @@ import { EmptyState } from '@/components/ui/misc';
 import { Plate } from '@/components/ui/plate';
 import { cn } from '@/lib/utils';
 import { describeVehicle } from '@/lib/jobs';
+import { customerMatches, nameKey, plateKey } from '@/lib/search';
 import { intlTagFor } from '@/i18n/locales';
 import { parseKm, type CustomerOption, type VehicleOption } from './wizard-types';
+
+/** How many customers are listed at once; more than this and typing is quicker. */
+const LISTED = 40;
 
 /* ------------------------------------------------------------------ step 1 */
 
 /**
  * Choose the customer.
  *
- * A returning customer is found by typing a few letters and tapping a row —
- * their name is never re-typed. "New Customer" is only for genuinely new
- * people, and asks for one required field (the name).
+ * A returning customer is found by typing a few letters of their name, their
+ * plate or their number, and tapping a row — the name is never re-typed. "New
+ * Customer" is only for genuinely new people, and asks for one required field
+ * (the name). If someone of that name is already there, they are offered.
  */
 export function CustomerStep({
   customers,
@@ -35,7 +48,8 @@ export function CustomerStep({
   onSelect: (customer: CustomerOption) => void;
   /** Deselect the current customer so the search list comes back. */
   onClear: () => void;
-  onCreate: (input: { fullName: string; phone: string; address: string }) => Promise<void>;
+  /** Resolves to false when it was not saved, so what was typed is kept. */
+  onCreate: (input: { fullName: string; phone: string; address: string }) => Promise<boolean>;
   creating: boolean;
 }) {
   const t = useTranslations('wizard');
@@ -51,15 +65,17 @@ export function CustomerStep({
 
   const selected = customers.find((c) => c.id === selectedId) ?? null;
 
-  const matches = React.useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const pool = q
-      ? customers.filter(
-          (c) => c.fullName.toLowerCase().includes(q) || (c.phone ?? '').toLowerCase().includes(q),
-        )
-      : customers;
-    return pool.slice(0, 40);
-  }, [customers, query]);
+  const matches = React.useMemo(
+    () => customers.filter((c) => customerMatches(c, query)),
+    [customers, query],
+  );
+  const listed = matches.slice(0, LISTED);
+
+  // Someone of this name is already in the list: most often the same person.
+  const known = React.useMemo(() => {
+    const typed = nameKey(fullName);
+    return typed ? customers.filter((c) => nameKey(c.fullName) === typed).slice(0, 3) : [];
+  }, [customers, fullName]);
 
   if (selected && !showNew) {
     return (
@@ -99,13 +115,36 @@ export function CustomerStep({
               setFullName(e.target.value);
               setNameError(null);
             }}
+            maxLength={120}
             autoFocus
           />
         </Field>
 
+        {known.length > 0 ? (
+          <AlreadyThere title={t('customerKnown')}>
+            {known.map((customer) => (
+              <KnownRow
+                key={customer.id}
+                action={t('customerUseKnown')}
+                onUse={() => {
+                  setShowNew(false);
+                  onSelect(customer);
+                }}
+              >
+                <span className="block text-lg font-bold [overflow-wrap:anywhere]">
+                  {customer.fullName}
+                </span>
+                {customer.phone ? <span className="block text-base">{customer.phone}</span> : null}
+                <PlateList vehicles={customer.vehicles} />
+              </KnownRow>
+            ))}
+          </AlreadyThere>
+        ) : null}
+
         <Field label={tc('phone')} hint={tcom('optional')} htmlFor="new-customer-phone">
           <Input
             id="new-customer-phone"
+            maxLength={40}
             inputMode="tel"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
@@ -115,6 +154,7 @@ export function CustomerStep({
         <Field label={tc('address')} hint={tcom('optional')} htmlFor="new-customer-address">
           <Input
             id="new-customer-address"
+            maxLength={300}
             value={address}
             onChange={(e) => setAddress(e.target.value)}
           />
@@ -130,7 +170,7 @@ export function CustomerStep({
                 setNameError(tcom('required'));
                 return;
               }
-              await onCreate({ fullName: fullName.trim(), phone, address });
+              if (!(await onCreate({ fullName: fullName.trim(), phone, address }))) return;
               setShowNew(false);
               setFullName('');
               setPhone('');
@@ -172,11 +212,11 @@ export function CustomerStep({
         <span>{t('customerNew')}</span>
       </Button>
 
-      {matches.length === 0 ? (
+      {listed.length === 0 ? (
         <EmptyState title={t('customerNoResults')} />
       ) : (
         <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card shadow-surface">
-          {matches.map((customer) => (
+          {listed.map((customer) => (
             <li key={customer.id}>
               <button
                 type="button"
@@ -193,20 +233,7 @@ export function CustomerStep({
                   {customer.phone ? (
                     <span className="block text-base text-muted-foreground">{customer.phone}</span>
                   ) : null}
-                  {customer.vehicles.length > 0 ? (
-                    <span className="mt-2 flex flex-wrap gap-2">
-                      {customer.vehicles.slice(0, 3).map((v) => (
-                        <Plate key={v.id} className="text-base">
-                          {v.plateNumber}
-                        </Plate>
-                      ))}
-                      {customer.vehicles.length > 3 ? (
-                        <span className="self-center text-base font-semibold text-muted-foreground">
-                          +{customer.vehicles.length - 3}
-                        </span>
-                      ) : null}
-                    </span>
-                  ) : null}
+                  <PlateList vehicles={customer.vehicles} />
                 </span>
                 {/* An arrow, not a tick: nothing is chosen until the row is tapped. */}
                 <ChevronRight className="size-7 shrink-0 text-muted-foreground" aria-hidden />
@@ -215,7 +242,70 @@ export function CustomerStep({
           ))}
         </ul>
       )}
+      {/* Never cut the list short without saying so: a customer who is not
+          shown looks like a customer who is not there. */}
+      {matches.length > LISTED ? (
+        <p className="text-lg text-muted-foreground" role="status">
+          {t('customerMore', { shown: LISTED, total: matches.length })}
+        </p>
+      ) : null}
     </div>
+  );
+}
+
+/** A customer's plates, the first three of them. */
+function PlateList({ vehicles }: { vehicles: VehicleOption[] }) {
+  if (vehicles.length === 0) return null;
+  return (
+    <span className="mt-2 flex flex-wrap gap-2">
+      {vehicles.slice(0, 3).map((v) => (
+        <Plate key={v.id} className="text-base">
+          {v.plateNumber}
+        </Plate>
+      ))}
+      {vehicles.length > 3 ? (
+        <span className="self-center text-base font-semibold text-muted-foreground">
+          +{vehicles.length - 3}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+/**
+ * "Already in your list" — shown while a new customer or car is being typed.
+ * It never stops anyone: two people can share a name, and a car can be sold.
+ * It only offers the one that is there, before the shop has it twice.
+ */
+function AlreadyThere({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div role="status" className="rounded-2xl border-2 border-warning/40 bg-warning-tint p-5">
+      <p className="flex items-start gap-3 text-lg font-bold text-warning">
+        <CircleAlert aria-hidden className="mt-0.5 size-6 shrink-0" />
+        <span>{title}</span>
+      </p>
+      <ul className="mt-4 space-y-4">{children}</ul>
+    </div>
+  );
+}
+
+function KnownRow({
+  action,
+  onUse,
+  children,
+}: {
+  action: string;
+  onUse: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-3">
+      <div className="min-w-0 flex-1 basis-48">{children}</div>
+      <Button variant="outline" onClick={onUse}>
+        <Check aria-hidden />
+        <span>{action}</span>
+      </Button>
+    </li>
   );
 }
 
@@ -224,28 +314,42 @@ export function CustomerStep({
 /**
  * Choose the vehicle. Only this customer's vehicles are offered, so a plate
  * number is never re-typed for a returning customer.
+ *
+ * Typing a plate the shop already has says whose it is, with one tap to use
+ * that car — and its owner, if the wrong customer had been picked.
  */
 export function VehicleStep({
+  customerId,
+  customers,
   vehicles,
   selectedId,
   onSelect,
+  onUseKnown,
   onCreate,
   creating,
   odometer,
   onOdometer,
+  odometerError,
 }: {
+  customerId: string | null;
+  /** Everyone, to recognise a plate that is already recorded. */
+  customers: CustomerOption[];
   vehicles: VehicleOption[];
   selectedId: string | null;
   onSelect: (vehicleId: string) => void;
+  /** Use a car already recorded, along with its owner. */
+  onUseKnown: (customer: CustomerOption, vehicle: VehicleOption) => void;
+  /** Resolves to false when it was not saved, so what was typed is kept. */
   onCreate: (input: {
     plateNumber: string;
     make: string;
     model: string;
     color: string;
-  }) => Promise<void>;
+  }) => Promise<boolean>;
   creating: boolean;
   odometer: string;
   onOdometer: (value: string) => void;
+  odometerError?: string | null;
 }) {
   const t = useTranslations('wizard');
   const tv = useTranslations('vehicles');
@@ -259,6 +363,15 @@ export function VehicleStep({
   const [model, setModel] = React.useState('');
   const [color, setColor] = React.useState('');
   const [plateError, setPlateError] = React.useState<string | null>(null);
+
+  const known = React.useMemo(() => {
+    const typed = plateKey(plateNumber);
+    if (!typed) return [];
+    return customers
+      .flatMap((customer) => customer.vehicles.map((vehicle) => ({ customer, vehicle })))
+      .filter(({ vehicle }) => plateKey(vehicle.plateNumber) === typed)
+      .slice(0, 3);
+  }, [customers, plateNumber]);
 
   if (showNew) {
     return (
@@ -274,21 +387,48 @@ export function VehicleStep({
               setPlateError(null);
             }}
             autoCapitalize="characters"
+            autoComplete="off"
+            maxLength={24}
             autoFocus
           />
         </Field>
 
+        {known.length > 0 ? (
+          <AlreadyThere title={t('plateKnown')}>
+            {known.map(({ customer, vehicle }) => (
+              <KnownRow
+                key={vehicle.id}
+                action={
+                  customer.id === customerId
+                    ? t('plateUseKnown')
+                    : t('plateUseOwner', { owner: customer.fullName })
+                }
+                onUse={() => {
+                  setShowNew(false);
+                  setPlateNumber('');
+                  onUseKnown(customer, vehicle);
+                }}
+              >
+                <Plate className="text-lg">{vehicle.plateNumber}</Plate>
+                <span className="mt-2 block text-lg font-bold [overflow-wrap:anywhere]">
+                  {customer.fullName}
+                </span>
+              </KnownRow>
+            ))}
+          </AlreadyThere>
+        ) : null}
+
         <div className="grid gap-6 sm:grid-cols-2">
           <Field label={tv('make')} hint={tcom('optional')} htmlFor="new-make">
-            <Input id="new-make" value={make} onChange={(e) => setMake(e.target.value)} />
+            <Input id="new-make" maxLength={60} value={make} onChange={(e) => setMake(e.target.value)} />
           </Field>
           <Field label={tv('model')} hint={tcom('optional')} htmlFor="new-model">
-            <Input id="new-model" value={model} onChange={(e) => setModel(e.target.value)} />
+            <Input id="new-model" maxLength={60} value={model} onChange={(e) => setModel(e.target.value)} />
           </Field>
         </div>
 
         <Field label={tv('color')} hint={tcom('optional')} htmlFor="new-color">
-          <Input id="new-color" value={color} onChange={(e) => setColor(e.target.value)} />
+          <Input id="new-color" maxLength={40} value={color} onChange={(e) => setColor(e.target.value)} />
         </Field>
 
         <div className="flex flex-col gap-3 sm:flex-row">
@@ -301,7 +441,7 @@ export function VehicleStep({
                 setPlateError(tcom('required'));
                 return;
               }
-              await onCreate({ plateNumber: plateNumber.trim(), make, model, color });
+              if (!(await onCreate({ plateNumber: plateNumber.trim(), make, model, color }))) return;
               setShowNew(false);
               setPlateNumber('');
               setMake('');
@@ -368,6 +508,7 @@ export function VehicleStep({
           onChange={onOdometer}
           lastKm={selected.lastOdometerKm ?? null}
           tag={tag}
+          error={odometerError}
         />
       ) : null}
 
@@ -389,11 +530,13 @@ export function OdometerField({
   onChange,
   lastKm,
   tag,
+  error,
 }: {
   value: string;
   onChange: (value: string) => void;
   lastKm: number | null;
   tag: string;
+  error?: string | null;
 }) {
   const t = useTranslations('wizard');
   const fmt = (n: number) => new Intl.NumberFormat(tag).format(n);
@@ -405,6 +548,7 @@ export function OdometerField({
       label={t('odometerLabel')}
       hint={lastKm !== null ? t('odometerLast', { km: fmt(lastKm) }) : t('odometerHint')}
       htmlFor="odometer"
+      error={error}
     >
       <div className="space-y-2">
         <KmInput
@@ -413,6 +557,7 @@ export function OdometerField({
           onChange={(e) => onChange(e.target.value)}
           placeholder={lastKm !== null ? fmt(lastKm) : '0'}
           aria-describedby={lower ? 'odometer-lower' : undefined}
+          aria-invalid={error ? true : undefined}
         />
         {lower ? (
           <p id="odometer-lower" className="text-base font-semibold text-warning">

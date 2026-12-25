@@ -6,6 +6,8 @@ import { audit } from '@/lib/audit';
 import { can } from '@/lib/rbac';
 import { requireCapability, guarded, type ActionResult } from '@/lib/session';
 import { customerSchema, fieldErrors } from '@/lib/validation';
+import { nameKey } from '@/lib/search';
+import { findSameName } from '@/lib/search-queries';
 
 export async function saveCustomerAction(input: {
   id?: string;
@@ -13,6 +15,8 @@ export async function saveCustomerAction(input: {
   phone?: string;
   address?: string;
   notes?: string;
+  /** The person has seen that the name is already there, and means it. */
+  sameNameIsFine?: boolean;
 }): Promise<ActionResult<{ id: string }>> {
   return guarded(async () => {
     const user = await requireCapability(can.manageCustomers);
@@ -27,6 +31,25 @@ export async function saveCustomerAction(input: {
     }
 
     const isUpdate = Boolean(input.id);
+
+    // Asked, not refused: two people can share a name. Usually it is one
+    // person about to be in the list twice, with their history split in two.
+    if (!input.sameNameIsFine) {
+      const before = isUpdate
+        ? await prisma.customer.findUnique({ where: { id: input.id }, select: { fullName: true } })
+        : null;
+      // Correcting someone's phone number is no reason to ask about their name.
+      if (!before || nameKey(before.fullName) !== nameKey(parsed.data.fullName)) {
+        const [same] = await findSameName(prisma, parsed.data.fullName, input.id);
+        if (same) {
+          return {
+            ok: false,
+            messageKey: 'customers.nameExists',
+            values: { name: [same.fullName, same.phone].filter(Boolean).join(' · ') },
+          };
+        }
+      }
+    }
 
     const customer = isUpdate
       ? await prisma.customer.update({
@@ -73,7 +96,11 @@ export async function deleteCustomerAction(customerId: string): Promise<ActionRe
     if (!customer) return { ok: false, messageKey: 'errors.notFound' };
 
     if (customer._count.jobs > 0) {
-      return { ok: false, messageKey: 'customers.deleteBlocked' };
+      return {
+        ok: false,
+        messageKey: 'customers.deleteBlocked',
+        values: { count: String(customer._count.jobs) },
+      };
     }
 
     await prisma.customer.delete({ where: { id: customerId } });

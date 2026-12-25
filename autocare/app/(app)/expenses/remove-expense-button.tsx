@@ -7,6 +7,8 @@ import { toast } from 'sonner';
 import { Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { callAction } from '@/lib/call-action';
+import { useFailure } from '@/lib/use-failure';
 import { removeExpenseAction, restoreExpenseAction } from './actions';
 
 /**
@@ -27,16 +29,16 @@ export function RemoveExpenseButton({
   const t = useTranslations('expenses');
   const tcom = useTranslations('common');
   const router = useRouter();
+  const failure = useFailure();
   const [open, setOpen] = React.useState(false);
   const [pending, start] = React.useTransition();
 
   function confirm() {
     start(async () => {
-      const result = await removeExpenseAction(id);
+      const result = await callAction(() => removeExpenseAction(id));
       setOpen(false);
       if (!result.ok) {
-        toast.error(tcom('unknownError'));
-        router.refresh();
+        failure.show(result);
         return;
       }
       router.refresh();
@@ -45,12 +47,12 @@ export function RemoveExpenseButton({
         action: {
           label: t('undo'),
           onClick: async () => {
-            const undone = await restoreExpenseAction(id);
+            const undone = await callAction(() => restoreExpenseAction(id));
             if (undone.ok) {
               toast.success(t('restored'));
               router.refresh();
             } else {
-              toast.error(tcom('unknownError'));
+              failure.show(undone);
             }
           },
         },

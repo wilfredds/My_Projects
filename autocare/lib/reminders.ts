@@ -21,6 +21,9 @@ export type ReminderChoice = (typeof REMINDER_CHOICES)[number] | 'keep';
 /** The quick picks offered as buttons, in months. */
 export const REMINDER_MONTHS = [1, 3, 6, 12] as const;
 
+/** Odometer readings above this are typos, not cars. */
+export const MAX_ODOMETER_KM = 2_000_000;
+
 /** How far ahead the Babalikan list looks. */
 export const REMINDER_WINDOW_DAYS = 14;
 

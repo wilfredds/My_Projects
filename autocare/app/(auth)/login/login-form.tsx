@@ -1,18 +1,19 @@
 'use client';
 
 import * as React from 'react';
-import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Eye, EyeOff, LogIn, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
+import { failureKey } from '@/lib/call-action';
+import { leaveFor } from '@/lib/leave-page';
 import { loginAction, type LoginState } from './actions';
 
 export function LoginForm({ nextPath }: { nextPath: string }) {
   const t = useTranslations('login');
   const tc = useTranslations('common');
-  const router = useRouter();
+  const tRoot = useTranslations();
 
   const [state, setState] = React.useState<LoginState>({});
   const [showPassword, setShowPassword] = React.useState(false);
@@ -24,22 +25,24 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
    * runtime, so it is resolved through a loosened signature here.
    */
   const translateError = (key: string, values?: Record<string, string | number>) =>
-    (t as unknown as (k: string, v?: Record<string, string | number>) => string)(
-      key.replace(/^login\./, ''),
-      values,
-    );
+    (tRoot as unknown as (k: string, v?: Record<string, string | number>) => string)(key, values);
 
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     startTransition(async () => {
-      const result = await loginAction(state, formData);
-      setState(result);
-      if (!result.error) {
-        // A full navigation so the new session cookie is picked up everywhere.
-        router.replace(nextPath);
-        router.refresh();
+      let result: LoginState;
+      try {
+        result = await loginAction(state, formData);
+      } catch (error) {
+        // No signal, or the app was updated since this page was opened.
+        console.error('[ui] login failed', error);
+        setState({ error: failureKey(error) });
+        return;
       }
+      setState(result);
+      // A full page load, so nothing remembered from before the login is used.
+      if (!result.error) await leaveFor(nextPath);
     });
   }
 

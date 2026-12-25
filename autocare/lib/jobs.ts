@@ -11,7 +11,9 @@ type TxClient = Prisma.TransactionClient | PrismaClient;
  * upserted-and-incremented atomically by Postgres; no raw SQL is involved.
  */
 export async function nextJobNumber(tx: TxClient, when: Date = new Date()): Promise<string> {
-  const year = when.getFullYear();
+  // Job dates are calendar days at midnight UTC, so the year is read in UTC:
+  // a server west of Greenwich would number a 1 January job as last year's.
+  const year = when.getUTCFullYear();
   const counter = await tx.jobCounter.upsert({
     where: { year },
     create: { year, lastNumber: 1 },

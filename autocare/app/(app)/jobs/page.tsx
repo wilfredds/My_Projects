@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { getTranslations, getLocale } from 'next-intl/server';
 import { PlusCircle, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Prisma } from '@prisma/client';
+import { findByText } from '@/lib/search-queries';
 import { prisma } from '@/lib/prisma';
 import { requirePageUser } from '@/lib/session';
 import { formatPeso } from '@/lib/calc';
@@ -42,9 +43,12 @@ export default async function JobsPage({
   const where: Prisma.JobWhereInput = { ...notDeleted };
 
   if (filters.q) {
+    // A name or phone finds everything done for that customer; a plate, only
+    // what was done to that car.
+    const found = await findByText(prisma, filters.q);
     where.OR = [
-      { customer: { fullName: { contains: filters.q, mode: 'insensitive' } } },
-      { vehicle: { plateNumber: { contains: filters.q, mode: 'insensitive' } } },
+      { customerId: { in: found.customerIds } },
+      { vehicleId: { in: found.vehicleIds } },
       { jobNumber: { contains: filters.q, mode: 'insensitive' } },
     ];
   }
@@ -63,7 +67,9 @@ export default async function JobsPage({
     prisma.job.count({ where }),
     prisma.job.findMany({
       where,
-      orderBy: { date: 'desc' },
+      // The newest first within a day too. By date alone the order inside a day
+      // was up to the database, and a job could show on two pages or on none.
+      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
       skip: (filters.page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
       include: {
@@ -74,6 +80,7 @@ export default async function JobsPage({
   ]);
 
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const filtered = Boolean(filters.q || filters.status || filters.from || filters.to);
 
   const pageHref = (page: number) => {
     const sp = new URLSearchParams();
@@ -100,14 +107,19 @@ export default async function JobsPage({
         }
       />
 
-      <JobFilters />
+      {/* Keyed by what is being looked for, so that following a link to another
+          list (all jobs, those still owed) shows that list's filters. */}
+      <JobFilters key={JSON.stringify([filters.q, filters.status, filters.from, filters.to])} />
 
-      <p className="text-lg font-semibold text-muted-foreground" aria-live="polite">
-        {t('resultCount', { count: total })}
-      </p>
+      {/* A shop with no jobs yet has not searched for anything and found nothing. */}
+      {total > 0 || filtered ? (
+        <p className="text-lg font-semibold text-muted-foreground" aria-live="polite">
+          {t('resultCount', { count: total })}
+        </p>
+      ) : null}
 
       {jobs.length === 0 ? (
-        <EmptyState title={t('empty')} />
+        <EmptyState title={filtered ? t('empty') : t('emptyYet')} />
       ) : (
         <JobList>
           {jobs.map((job) => (

@@ -7,6 +7,8 @@ import { Globe, Check } from 'lucide-react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { locales } from '@/i18n/locales';
 import { cn } from '@/lib/utils';
+import { failureKey } from '@/lib/call-action';
+import { useFailure } from '@/lib/use-failure';
 import { setLocaleAction } from '@/app/actions/locale';
 
 /**
@@ -21,6 +23,7 @@ export function LanguageSwitcher({ signedIn }: { signedIn: boolean }) {
   const current = useLocale();
   const t = useTranslations('common');
   const router = useRouter();
+  const failure = useFailure();
   const [pending, startTransition] = React.useTransition();
 
   const currentDef = locales.find((l) => l.code === current) ?? locales[0];
@@ -28,7 +31,12 @@ export function LanguageSwitcher({ signedIn }: { signedIn: boolean }) {
   function choose(code: string) {
     if (code === current) return;
     startTransition(async () => {
-      await setLocaleAction(code, signedIn);
+      try {
+        await setLocaleAction(code, signedIn);
+      } catch (error) {
+        failure.show({ messageKey: failureKey(error) });
+        return;
+      }
       router.refresh();
     });
   }

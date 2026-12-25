@@ -49,7 +49,7 @@ export const authConfig = {
      * Copy the fields we need for RBAC onto the token so that middleware can
      * make its decision without touching the database.
      */
-    async jwt({ token, user, trigger, session }) {
+    async jwt({ token, user }) {
       if (user) {
         token.id = user.id as string;
         token.role = (user as { role?: 'ADMIN' | 'STAFF' }).role ?? 'STAFF';
@@ -68,13 +68,9 @@ export const authConfig = {
         // person out on their other devices.
         token.sid = crypto.randomUUID();
       }
-      // `update()` from the client (language switch, policy acknowledgement).
-      if (trigger === 'update' && session) {
-        if (typeof session.locale === 'string') token.locale = session.locale;
-        if (session.policyAccepted === true) token.policyAccepted = true;
-        if (session.mustChangePassword === false) token.mustChangePassword = false;
-        if (typeof session.tokenVersion === 'number') token.tokenVersion = session.tokenVersion;
-      }
+      // A browser asking for its session to be refreshed (`trigger: 'update'`)
+      // is answered in auth.ts, from the database. Never copy what it sends
+      // into the token here: that is how a cut-off session revived itself.
       return token;
     },
     async session({ session, token }) {

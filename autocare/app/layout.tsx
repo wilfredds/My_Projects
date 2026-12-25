@@ -54,8 +54,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang={locale} dir={def.dir} data-accent={shop.accent} suppressHydrationWarning>
       <body className="min-h-screen bg-background text-foreground">
         <NextIntlClientProvider locale={locale} messages={messages}>
-          {/* Lets client components refresh the JWT after a language change or
-              the policy acknowledgement, without a full sign-out. */}
+          {/* Checks in with the server when someone comes back to an open page,
+              which keeps their login alive while they are still using it. */}
           <SessionProvider>{children}</SessionProvider>
           <Toaster
             position="top-center"

@@ -38,7 +38,7 @@ export interface MechanicOption {
 export interface DraftService {
   /** Local key for React lists. */
   key: string;
-  /** Catalog id, or null for a one-off typed service. */
+  /** Catalog id, or null for one typed by hand, whose name can be edited. */
   serviceId: string | null;
   serviceName: string;
   price: string;
@@ -63,6 +63,8 @@ export interface JobDraft {
   expenses: string;
   discount: string;
   amountPaid: string;
+  /** "Bayad na lahat" was pressed: the amount paid is the total, whatever it becomes. */
+  paidInFull: boolean;
   paymentMethod: 'CASH' | 'GCASH' | 'OTHER' | '';
   notes: string;
   /** Odometer reading as typed; blank for none. */
@@ -90,6 +92,7 @@ export function emptyDraft(today: string): JobDraft {
     expenses: '',
     discount: '',
     amountPaid: '',
+    paidInFull: false,
     paymentMethod: '',
     notes: '',
     odometer: '',
@@ -139,18 +142,3 @@ export const WIZARD_STEPS = [
 ] as const;
 
 export type WizardStep = (typeof WIZARD_STEPS)[number];
-
-/**
- * Which message to show when the server refuses a job: the specific one for
- * the odometer / next-visit fields, otherwise null (the caller's generic one).
- * Returns a key in the `errors` namespace.
- */
-export function reminderErrorKey(
-  fieldErrors: Record<string, string> | undefined,
-): 'invalidDate' | 'nextVisitKmTooLow' | 'invalidNumber' | null {
-  if (!fieldErrors) return null;
-  if (fieldErrors.nextVisitKm === 'errors.nextVisitKmTooLow') return 'nextVisitKmTooLow';
-  if (fieldErrors.nextVisitOn) return 'invalidDate';
-  if (fieldErrors.odometerKm || fieldErrors.nextVisitKm) return 'invalidNumber';
-  return null;
-}

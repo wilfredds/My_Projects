@@ -7,6 +7,8 @@ import { toast } from 'sonner';
 import { Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { callAction } from '@/lib/call-action';
+import { useFailure } from '@/lib/use-failure';
 import { deleteCustomerAction } from '../actions';
 
 export function DeleteCustomerButton({
@@ -22,19 +24,15 @@ export function DeleteCustomerButton({
   const tj = useTranslations('jobs');
   const tcom = useTranslations('common');
   const router = useRouter();
+  const failure = useFailure();
   const [open, setOpen] = React.useState(false);
   const [pending, startTransition] = React.useTransition();
 
   function confirm() {
     startTransition(async () => {
-      const result = await deleteCustomerAction(customerId);
+      const result = await callAction(() => deleteCustomerAction(customerId));
       if (!result.ok) {
-        // The most likely reason is job history, so say so specifically.
-        toast.error(
-          result.messageKey === 'customers.deleteBlocked'
-            ? t('deleteBlocked', { count: jobCount })
-            : tcom('unknownError'),
-        );
+        failure.show(result);
         setOpen(false);
         return;
       }

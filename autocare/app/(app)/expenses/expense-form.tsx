@@ -21,7 +21,10 @@ import { Button } from '@/components/ui/button';
 import { Input, MoneyInput } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
-import { toCentavos } from '@/lib/calc';
+import { parseAmount } from '@/lib/calc';
+import { callAction } from '@/lib/call-action';
+import { newRequestId } from '@/lib/request-id';
+import { useFailure } from '@/lib/use-failure';
 import { EXPENSE_CATEGORIES, EXPENSE_METHODS, EXPENSE_NOTE_MAX } from '@/lib/expenses';
 import { addExpenseAction } from './actions';
 
@@ -69,7 +72,9 @@ export function ExpenseForm({
   const tcom = useTranslations('common');
   const terr = useTranslations('errors');
   const router = useRouter();
+  const failure = useFailure();
 
+  const [requestId, setRequestId] = React.useState(newRequestId);
   const [amount, setAmount] = React.useState('');
   const [category, setCategory] = React.useState<Category | null>(null);
   const [method, setMethod] = React.useState<Method>('CASH');
@@ -81,7 +86,7 @@ export function ExpenseForm({
   function submit(event: React.FormEvent) {
     event.preventDefault();
     const next: typeof errors = {};
-    if (toCentavos(amount.replace(/[₱,\s]/g, '')) <= 0) next.amount = terr('invalidNumber');
+    if (!(parseAmount(amount) > 0)) next.amount = terr('invalidNumber');
     if (!category) next.category = terr('requiredField');
     setErrors(next);
     if (Object.keys(next).length > 0 || !category) {
@@ -90,20 +95,26 @@ export function ExpenseForm({
     }
 
     start(async () => {
-      const result = await addExpenseAction({
-        amount,
-        category,
-        method,
-        note,
-        // Today is left for the server to decide, so a page left open past
-        // midnight still records on the real day.
-        spentOn: day === today ? null : day,
-      });
+      const result = await callAction(() =>
+        addExpenseAction({
+          amount,
+          category,
+          method,
+          note,
+          // Today is left for the server to decide, so a page left open past
+          // midnight still records on the real day.
+          spentOn: day === today ? null : day,
+          requestId,
+        }),
+      );
       if (!result.ok) {
-        const key = result.messageKey.startsWith('errors.') ? result.messageKey.slice(7) : null;
-        toast.error(key ? terr(key as never) : tcom('unknownError'));
+        // The fields keep what was typed, and the same id: pressing Save again
+        // cannot record it twice.
+        failure.show(result);
         return;
       }
+      toast.dismiss('failure');
+      setRequestId(newRequestId());
       toast.success(t('saved'));
       setAmount('');
       setCategory(null);

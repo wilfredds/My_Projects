@@ -83,13 +83,6 @@ export function formatTime(date: Date | string, locale = 'en-PH'): string {
   }
 }
 
-/** `2026-08-05` in the server's local timezone, for date inputs. */
-export function toDateInputValue(date: Date | string): string {
-  const d = typeof date === 'string' ? new Date(date) : date;
-  const offset = d.getTimezoneOffset() * 60_000;
-  return new Date(d.getTime() - offset).toISOString().slice(0, 10);
-}
-
 /** Start of day / end of day helpers for date-range filters. */
 export function startOfDay(date: Date): Date {
   const d = new Date(date);

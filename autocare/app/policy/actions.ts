@@ -1,5 +1,6 @@
 'use server';
 
+import { refreshSession } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { audit } from '@/lib/audit';
 import { requireUser, guarded, type ActionResult } from '@/lib/session';
@@ -21,6 +22,9 @@ export async function acceptPolicyAction(): Promise<ActionResult> {
       userId: user.id,
     });
 
+    // Or the middleware, which reads only the token, would keep sending them
+    // back to the policy.
+    await refreshSession();
     return { ok: true, messageKey: 'policy.acknowledged' };
   });
 }

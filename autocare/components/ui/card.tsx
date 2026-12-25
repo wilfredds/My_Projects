@@ -90,7 +90,9 @@ export function Ledger({
  * kept for the "paid" status itself, so it never has to mean two things.
  *
  * With `href`, the whole row is a link (64px+) — e.g. "unpaid" opens the list
- * of unpaid jobs.
+ * of unpaid jobs. The link is the label, stretched over the row, because a
+ * list of terms may only hold terms and descriptions: wrapped in a link, the
+ * figures were read out by a screen reader without their labels.
  */
 export function LedgerRow({
   label,
@@ -99,6 +101,7 @@ export function LedgerRow({
   tone = 'default',
   emphasis = false,
   href,
+  testId,
 }: {
   label: string;
   value: string;
@@ -106,41 +109,46 @@ export function LedgerRow({
   tone?: 'default' | 'owed';
   emphasis?: boolean;
   href?: string;
+  testId?: string;
 }) {
-  const body = (
-    <>
+  return (
+    <div
+      data-testid={testId}
+      className={cn(
+        'relative flex min-h-tap flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 sm:px-6',
+        href && 'hover:bg-accent',
+      )}
+    >
       <dt className="min-w-0">
-        <span className="block text-lg text-muted-foreground">{label}</span>
+        <span className="block text-lg text-muted-foreground">
+          {href ? (
+            <Link
+              href={href}
+              className={cn(
+                "after:absolute after:inset-0 after:content-['']",
+                'focus-visible:outline-none focus-visible:after:ring-4 focus-visible:after:ring-inset focus-visible:after:ring-ring',
+              )}
+            >
+              {label}
+            </Link>
+          ) : (
+            label
+          )}
+        </span>
         {hint ? <span className="block text-base text-muted-foreground">{hint}</span> : null}
       </dt>
       <dd
         className={cn(
-          'num ml-auto font-bold',
-          emphasis ? 'text-total' : 'text-money',
+          'ml-auto flex items-center gap-4 font-bold',
           tone === 'owed' ? 'text-destructive' : 'text-foreground',
         )}
       >
-        {value}
+        <span className={cn('num', emphasis ? 'text-total' : 'text-money')}>{value}</span>
+        {href ? (
+          <ChevronRight aria-hidden className="size-6 shrink-0 text-muted-foreground" />
+        ) : null}
       </dd>
-      {href ? <ChevronRight aria-hidden className="size-6 shrink-0 text-muted-foreground" /> : null}
-    </>
-  );
-
-  const rowClass =
-    'flex min-h-tap flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 sm:px-6';
-
-  return href ? (
-    <Link
-      href={href}
-      className={cn(
-        rowClass,
-        'hover:bg-accent focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-ring',
-      )}
-    >
-      {body}
-    </Link>
-  ) : (
-    <div className={rowClass}>{body}</div>
+    </div>
   );
 }
 
