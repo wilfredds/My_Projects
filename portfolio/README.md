@@ -54,7 +54,9 @@ portfolio/
 ```
 
 The Fraunces and IBM Plex fonts and the `shot-*.webp` pictures are left over
-from the previous design. No page loads them.
+from the previous design. The Ysabeau font, `ac-home.webp` and
+`ac-services.webp` (AutoCare with sample data) are left over from drafts of
+this one. No page loads any of them.
 
 ## Rules this site keeps
 
