@@ -333,10 +333,12 @@ html:not(.js) .labels { display: none; }
 .rule-page { height: 262px; overflow-y: auto; overscroll-behavior: contain; padding: 18px 20px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); font-size: 1rem; line-height: 1.55; }
 .rule-page > * + * { margin-top: 12px; }
 .rule-title { font-size: 1.12rem; font-weight: 680; }
-.clip { position: relative; display: block; width: 100%; min-height: 52px; overflow: hidden; border: 0; border-radius: 7px; background: #14222B; color: #fff; font-weight: 600; }
+.clip { position: relative; display: block; width: 100%; min-height: 52px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); border-radius: 7px; background: #14222B; color: #fff; font-weight: 600; }
 .clip-bar { position: absolute; inset: 0; background: var(--act); transform: scaleX(var(--v, 0)); transform-origin: 0 50%; }
 :root[data-theme="dark"] .clip-bar { background: #9A126E; }
 .clip-text { position: relative; }
+.clip-text::before { content: ""; display: inline-block; width: .68em; height: .8em; margin-right: .6em; background: #F391CF; clip-path: polygon(0 0, 100% 50%, 0 100%); vertical-align: -.05em; }
+.clip:disabled .clip-text::before { display: none; }
 .rule-end { padding-bottom: 6px; color: var(--ink-2); font-weight: 600; }
 .checks li { display: flex; align-items: center; gap: 11px; padding: 7px 0; color: var(--ink-2); transition: color .3s; }
 .checks li::before { content: ""; flex: none; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle closest-side, var(--water) 66%, transparent 68%), conic-gradient(var(--act) calc(var(--v, 0) * 360deg), var(--rule) 0); }

@@ -69,6 +69,9 @@ from the previous design. No page loads them.
   (cd firestore-tests && npm test)     # Corruption Watch's share is 25
   ```
 
+- **People and events come from the record.** What a client said, who was in a
+  room, what came first: write it only if Francis has said it or a project's own
+  files show it. A photograph proves what is in the picture and nothing more.
 - **Skills are evidence, not ratings.** A skill is on the page only if a
   project's own code uses it. It is written down in two places that have to
   agree: the table in `index.html` and the `SKILLS` list in `js/fit.js`. Change
