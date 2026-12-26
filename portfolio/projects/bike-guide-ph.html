@@ -4,134 +4,148 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bike Guide PH | Francis Wilfred Antiporda</title>
-<meta name="description" content="An offline-first cycling PWA for Filipino riders: gear guidance, local routes, GPS ride recording and a 30-day challenge, with no framework.">
-<meta name="theme-color" content="#0C1110" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#E9EDE8" media="(prefers-color-scheme: light)">
-<meta name="color-scheme" content="dark light">
+<meta name="description" content="Bike Guide PH explains gears, routes and upkeep to beginners on Philippine roads. A web app with no framework that installs to a phone and works offline.">
+<meta name="author" content="Francis Wilfred Antiporda">
+<meta name="theme-color" content="#F4F8FA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B151C" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+
 <meta property="og:url" content="https://wilfred-website.vercel.app/projects/bike-guide-ph">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Bike Guide PH | Francis Wilfred Antiporda">
-<meta property="og:description" content="An offline-first cycling PWA for Filipino riders: gear guidance, local routes, GPS ride recording and a 30-day challenge, with no framework.">
+<meta property="og:description" content="Bike Guide PH explains gears, routes and upkeep to beginners on Philippine roads. A web app with no framework that installs to a phone and works offline.">
 <meta property="og:image" content="https://wilfred-website.vercel.app/assets/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://wilfred-website.vercel.app/assets/img/og.jpg">
+
 <link rel="canonical" href="https://wilfred-website.vercel.app/projects/bike-guide-ph">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%230C1110'/><text x='50' y='73' font-size='60' font-family='Arial,Helvetica,sans-serif' font-weight='700' fill='%237FC9BC' text-anchor='middle' letter-spacing='-3'>FA</text></svg>">
-<link rel="preload" href="../assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="../assets/img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/img/avatar-sm.jpg">
+
+<link rel="preload" href="../assets/fonts/overpass-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../css/style.css">
 <script src="../js/boot.js"></script>
 </head>
-<body>
+<body class="case" data-case="bike-guide-ph">
 <a class="skip" href="#main">Skip to content</a>
 
-<nav class="nav" aria-label="Primary">
-  <div class="wrap nav-inner">
-    <a class="nav-brand" href="../index.html">Francis W. Antiporda</a>
-    <ul class="nav-links">
-      <li><a href="../index.html#projects">projects</a></li>
-      <li><a href="../index.html#stack">stack</a></li>
-      <li><a href="../index.html#education">experience</a></li>
-      <li><a href="../index.html#certs">certs</a></li>
-      <li><a href="../index.html#contact">contact</a></li>
-    </ul>
-      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to light theme">
-        <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-        <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-      </button>
+<header class="top" id="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html">Francis Wilfred Antiporda</a>
+    <nav class="menu" id="menu" aria-label="Main">
+      <ul>
+        <li><a href="../index.html#work">Work</a></li>
+        <li><a href="../index.html#skills">Skills</a></li>
+        <li><a href="../index.html#experience">Experience</a></li>
+        <li><a href="../index.html#certificates">Certificates</a></li>
+        <li><a href="../index.html#contact">Contact</a></li>
+        <li><a href="../resume.html">Résumé</a></li>
+      </ul>
+    </nav>
+    <div class="tools"></div>
+  </div>
+</header>
+
+<main id="main">
+<div class="case-head with-phones" data-in>
+  <div class="wrap case-head-in">
+    <div class="case-intro">
+      <p class="back"><a href="../index.html#others">Back to the projects</a></p>
+      <h1>Bike Guide PH</h1>
+      <p class="say">Which gear to be in, for riders nobody ever told.</p>
+      <p class="lede">A cycling companion for beginners on Philippine roads. It covers gears, routes, ride recording and upkeep, on a phone, with or without a signal.</p>
+      <div class="actions"><a class="btn btn-main" href="https://wilfredds.github.io/My_Projects/bike-guide-app/" target="_blank" rel="noopener">Open the live app</a> <a class="btn" href="https://github.com/wilfredds/My_Projects/tree/main/bike-guide-app" target="_blank" rel="noopener">Source code</a></div>
+    </div>
+    <div class="other-shot is-phones" data-set><a href="../assets/img/bg-gears.webp" data-view data-title="The gear guide" data-note="Every pair of ring and cog, in a table"><img src="../assets/img/bg-gears.webp" width="600" height="1298" alt="Bike Guide’s gear guide: advice for climbing, a cross-chaining warning, and a colour-coded grid of gear ratios."></a><a href="../assets/img/bg-routes.webp" data-view data-title="Routes by region" data-note="Starting with BGC Grand Loop, 12 km"><img src="../assets/img/bg-routes.webp" width="600" height="1298" alt="Bike Guide’s route list, filtered by region, starting with BGC Grand Loop, 12 km."></a></div>
+  </div>
+</div>
+
+<div class="wrap case-body">
+  <div class="case-side">
+    <dl class="facts">
+      <div><dt>My part</dt><dd>Sole developer</dd></div>
+      <div><dt>Built with</dt><dd>HTML, CSS and JavaScript, a service worker, Firebase and the phone’s GPS</dd></div>
+      <div><dt>Started</dt><dd>May 2026</dd></div>
+      <div><dt>Status</dt><dd>Live, and installs to a phone</dd></div>
+    </dl>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#gears">21 gears and no explanation</a></li>
+        <li><a href="#inside">What else is inside</a></li>
+        <li><a href="#offline">It has to work with no signal</a></li>
+        <li><a href="#identity">The bug in who you are</a></li>
+      </ul>
+    </nav>
+  </div>
+  <article class="case-text">
+      <section id="gears">
+        <h2>21 gears and no explanation</h2>
+        <p>Many beginners here buy a mountain bike with 21 gears and are never told what they are for. Most advice online is written for other roads and other weather, and it assumes you have mobile data on the ride.</p>
+        <p>The app’s gear guide answers one question for any pair: is this a good gear, and for what?<span class="js-only"> Here is the same rule with the drivetrain seen from above. Choose a ring and a cog, and watch the angle of the chain.</span></p>
+
+        <div class="try gears" id="gear" data-kind="medium">
+          <h3>Choose a gear</h3>
+          <div class="gears-in">
+            <svg class="gears-view" viewBox="0 0 520 240" aria-hidden="true" focusable="false"></svg>
+            <div class="gears-pick">
+              <fieldset class="seg" id="gear-ring"><legend>Front ring</legend>
+                <label><input type="radio" name="ring" value="0"><span>1</span></label><label><input type="radio" name="ring" value="1" checked><span>2</span></label><label><input type="radio" name="ring" value="2"><span>3</span></label>
+              </fieldset>
+              <fieldset class="seg" id="gear-cog"><legend>Rear cog</legend>
+                <label><input type="radio" name="cog" value="0"><span>1</span></label><label><input type="radio" name="cog" value="1"><span>2</span></label><label><input type="radio" name="cog" value="2"><span>3</span></label><label><input type="radio" name="cog" value="3" checked><span>4</span></label><label><input type="radio" name="cog" value="4"><span>5</span></label><label><input type="radio" name="cog" value="5"><span>6</span></label><label><input type="radio" name="cog" value="6"><span>7</span></label>
+              </fieldset>
+              <div class="gears-out" role="status">
+                <p class="gears-title" id="gear-title">Flat roads and rolling hills</p>
+                <p id="gear-text">One turn of the pedals turns the wheel 1.52 times. Aim for 80 to 90 pedal turns a minute.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="inside">
+        <h2>What else is inside</h2>
+        <ul class="list">
+          <li><strong>Routes in the Philippines</strong>, with the distance, the climbing, the road surface and the best time to go.</li>
+          <li><strong>A ride recorder</strong> that uses the phone’s GPS for speed, distance and a map of where you went.</li>
+          <li><strong>Troubleshooting</strong> for common bike problems, and guides for maintenance, safety, warming up and eating.</li>
+          <li><strong>A 30-day challenge</strong> for the first month, and a counter for the carbon you did not burn.</li>
+        </ul>
+      </section>
+
+      <section id="offline">
+        <h2>It has to work with no signal</h2>
+        <p>I built it with no framework and no build step, so I had to do the offline part myself. A service worker saves all sixteen pages when the app is first opened, along with map tiles you have already looked at, up to 600 of them. If a page is missing, an offline page says so.</p>
+        <p>The hard lesson was updates. Unless the cache is given a new name, people who already have the app keep the old files, and the change you shipped looks as if it did nothing.</p>
+      </section>
+
+      <section id="identity">
+        <h2>The bug in who you are</h2>
+        <p>The first version gave each rider a random ID, kept it in the browser, and used it in the address of their data. The database had no way to check it. Anyone who learned an ID could have read that rider’s history.</p>
+        <p>Now each rider is signed in anonymously by Firebase, with nothing to fill in. The ID comes from the server, and the security rules compare it on every request. Those rules are tested against the real Firebase emulator whenever they change.</p>
+      </section>
+  </article>
+</div>
+
+<nav class="pager" aria-label="More projects">
+  <div class="wrap">
+    <p class="quiet">Next project</p>
+    <a class="pager-next" href="corruption-watch-ph.html"><span class="pager-name">Corruption Watch PH</span><span class="pager-say">Report without giving a name. Only an administrator can read it.</span></a>
+    <p class="links"><a href="../index.html#work">All projects</a> <a href="../index.html#contact">Ask me about Bike Guide PH</a></p>
   </div>
 </nav>
-
-<div class="progress" id="progress" hidden><span id="progress-bar"></span></div>
-
-<main id="main" class="wrap detail" data-project="bikeguide">
-  <header class="page-head">
-    <a class="back" href="../index.html#projects">&larr; All projects</a>
-    <h1>bike-guide-app<span class='slash'>/</span></h1>
-    <p class="lede">A cycling companion for Filipino beginner and intermediate riders. Sixteen pages of hand-written HTML, CSS and JavaScript that installs like an app, works with no signal, and explains the one thing nobody explains: which gear to be in.</p>
-  </header>
-
-  <dl class="meta">
-    <div><dt>role</dt><dd>Sole developer. Everything, by hand</dd></div>
-    <div><dt>stack</dt><dd>Vanilla JS &middot; Service Worker &middot; Firebase &middot; Geolocation API</dd></div>
-    <div><dt>started</dt><dd>May 2026</dd></div>
-    <div><dt>status</dt><dd>Installable PWA</dd></div>
-  </dl>
-
-  <figure class="shot-full reveal">
-    <img src="../assets/img/shot-bikeguide.webp" width="1200" height="750" alt="Home, the gear master simulator, and curated Philippine routes." loading="lazy">
-    <figcaption>Home, the gear master simulator, and curated Philippine routes.</figcaption>
-  </figure>
-
-  <div class="detail-head">
-    <span class="eyebrow">The problem</span>
-    <h2>Twenty-one gears, and nobody explains any of them</h2>
-  </div>
-  <p>
-    New riders here buy a bike with 21 gears and never get told what any of them are
-    for. The advice online is written for other countries, with other roads, other
-    traffic and other weather, and it assumes a data connection on a ride where there
-    often is not one.
-  </p>
-
-  <div class="detail-head">
-    <span class="eyebrow">What it does</span>
-    <h2>A gear simulator, routes, and a ride recorder</h2>
-  </div>
-  <ul>
-    <li><strong>Gear guide and simulator.</strong> Tap any front-ring and rear-cog pair to see the ratio, the terrain it suits, and whether it cross-chains. Uphill, flat, downhill and sprint each get their own explanation.</li>
-    <li><strong>Routes.</strong> Curated Philippine rides with distance, elevation, difficulty, best time to go, and what the traffic is like.</li>
-    <li><strong>Ride recorder.</strong> Live GPS tracking for speed, distance and route map, through the Geolocation API.</li>
-    <li><strong>A 30-day challenge</strong>, plus maintenance, safety, warm-up, diet and a carbon-saved calculator.</li>
-  </ul>
-
-  <div class="detail-head">
-    <span class="eyebrow">Engineering</span>
-    <h2>Built by hand, to find out what a framework was doing</h2>
-  </div>
-  <p>
-    No framework, no bundler, no package manager. That was the point. Building a PWA
-    by hand is how you find out what a framework has been doing for you: the service worker
-    and its cache-versioning discipline, the offline fallback page, the install
-    manifest, and the fact that a stale cache is the most common way to ship a change
-    that appears not to work.
-  </p>
-  <p>
-    <strong>Identity turned out to be the interesting bug.</strong> The first version
-    identified a rider by a <code>crypto.randomUUID()</code> kept in localStorage and
-    sent as part of the Firestore document path. The rules engine cannot verify a
-    value like that, since a caller claims whichever ID it likes, so ownership was
-    unenforceable and anyone who learned a UUID could read that rider's history. It
-    now signs in with <strong>Firebase Anonymous Authentication</strong> and ownership
-    is checked server-side against <code>request.auth.uid</code>. Same invisible
-    experience for the rider, with an actual boundary underneath.
-  </p>
-  <div class="callout">
-    The Firebase web API key in the client is a public identifier and not a secret.
-    What protects the data is <code>firestore.rules</code>, which is why those rules
-    have their own test suite running against the real emulator in CI.
-  </div>
-
-  <div class="card-links card-links-end">
-    <a class="btn btn-primary" href="https://github.com/wilfredds/My_Projects/tree/main/bike-guide-app">View source on GitHub</a>
-    <a class="btn" href="https://wilfredds.github.io/My_Projects/bike-guide-app/" rel="noopener" target="_blank">Live demo</a>
-    <a class="btn" href="../index.html#projects">All projects</a>
-    <a class="btn" href="mailto:frncishub@gmail.com">Ask me about it</a>
-  </div>
-
-  <nav class="pager" aria-label="Project navigation">
-    <a href="cyclemind-ai.html">&larr; CycleMind AI</a>
-    <a href="corruption-watch-ph.html">Corruption Watch PH &rarr;</a>
-  </nav>
 </main>
 
-<footer class="footer wrap">
-  <span>&copy; <span id="year">2026</span> Francis Wilfred Antiporda</span>
-  <span>Built by hand. No framework, no build step.</span>
+<footer class="foot">
+  <div class="wrap">
+    <p>© <span data-year>2026</span> Francis Wilfred Antiporda</p>
+    <p>No framework, no build step.</p>
+  </div>
 </footer>
-
-<button class="to-top" id="to-top" type="button" aria-label="Back to top" hidden>
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
-</button>
-
 <script src="../js/site.js" defer></script>
+<script src="../js/gears.js" defer></script>
 </body>
 </html>

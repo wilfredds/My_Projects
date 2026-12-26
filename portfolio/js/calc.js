@@ -122,8 +122,14 @@
     paid: document.getElementById('calc-paid'),
     balance: document.getElementById('calc-balance'),
     status: document.getElementById('calc-status'),
-    drift: document.getElementById('calc-drift')
+    drift: document.getElementById('calc-drift'),
+    exact: document.getElementById('calc-exact'),
+    refuse: document.getElementById('calc-refuse')
   };
+
+  // The app's own words for this, from autocare/messages/en.json. The rule is
+  // in autocare/lib/validation.ts, which refuses to save such a job.
+  var TOO_HIGH = 'The discount is bigger than the amount due.';
 
   function field(id) {
     var el = document.getElementById(id);
@@ -153,6 +159,11 @@
     out.status.textContent = totals.status;
     out.status.setAttribute('data-status', totals.status);
 
+    var refused = totals.discount > totals.subtotal;
+    form.classList.toggle('is-refused', refused);
+    document.getElementById('calc-in-discount').setAttribute('aria-invalid', String(refused));
+    if (out.refuse) out.refuse.textContent = refused ? TOO_HIGH : '';
+
     // The same first line added the naive way, so the drift is visible rather
     // than asserted. Repeated addition is what a spreadsheet or a hand-rolled
     // loop actually does.
@@ -165,6 +176,7 @@
       var drifted = naive !== exact;
       out.drift.textContent = String(naive);
       out.drift.setAttribute('data-drift', drifted ? 'yes' : 'no');
+      if (out.exact) out.exact.textContent = String(qty * toCentavos(field('calc-in-p1')));
     }
   }
 

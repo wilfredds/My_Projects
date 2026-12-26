@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flare | Francis Wilfred Antiporda</title>
+<meta name="description" content="Flare is a private training portal for the Bureau of Fire Protection in Imus, Cavite. Lessons open in order and count only when they are really read.">
+<meta name="author" content="Francis Wilfred Antiporda">
+<meta name="theme-color" content="#F4F8FA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B151C" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+
+<meta property="og:url" content="https://wilfred-website.vercel.app/projects/flare">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Flare | Francis Wilfred Antiporda">
+<meta property="og:description" content="Flare is a private training portal for the Bureau of Fire Protection in Imus, Cavite. Lessons open in order and count only when they are really read.">
+<meta property="og:image" content="https://wilfred-website.vercel.app/assets/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://wilfred-website.vercel.app/assets/img/og.jpg">
+
+<link rel="canonical" href="https://wilfred-website.vercel.app/projects/flare">
+<link rel="icon" href="../assets/img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/img/avatar-sm.jpg">
+
+<link rel="preload" href="../assets/fonts/overpass-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/style.css">
+<script src="../js/boot.js"></script>
+</head>
+<body class="case" data-case="flare">
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top" id="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html">Francis Wilfred Antiporda</a>
+    <nav class="menu" id="menu" aria-label="Main">
+      <ul>
+        <li><a href="../index.html#work">Work</a></li>
+        <li><a href="../index.html#skills">Skills</a></li>
+        <li><a href="../index.html#experience">Experience</a></li>
+        <li><a href="../index.html#certificates">Certificates</a></li>
+        <li><a href="../index.html#contact">Contact</a></li>
+        <li><a href="../resume.html">Résumé</a></li>
+      </ul>
+    </nav>
+    <div class="tools"></div>
+  </div>
+</header>
+
+<main id="main">
+<div class="case-head on-map" data-in>
+  <div class="here" aria-hidden="true">
+    <svg viewBox="503 233 300 240" preserveAspectRatio="xMidYMid slice" focusable="false">
+      <use class="m-shoal" href="../assets/map/cavite.svg#shoal"/>
+      <g class="m-waves"><use href="../assets/map/cavite.svg#w1"/><use href="../assets/map/cavite.svg#w2"/><use href="../assets/map/cavite.svg#w3"/><use href="../assets/map/cavite.svg#w4"/><use href="../assets/map/cavite.svg#w5"/><use href="../assets/map/cavite.svg#w6"/></g>
+      <use class="m-far" href="../assets/map/cavite.svg#land"/><use class="m-land" href="../assets/map/cavite.svg#cavite"/>
+      <use class="m-here" href="../assets/map/cavite.svg#imus"/>
+      <use class="m-street" href="../assets/map/cavite.svg#streets"/><use class="m-road2" href="../assets/map/cavite.svg#roads2"/><use class="m-road" href="../assets/map/cavite.svg#roads"/>
+      <use class="m-river" href="../assets/map/cavite.svg#rivers"/><use class="m-border" href="../assets/map/cavite.svg#borders"/>
+      <circle class="here-ring" cx="703" cy="353" r="5"/><circle class="here-dot" cx="703" cy="353" r="5"/>
+      <text class="here-name" x="713" y="356.6">Imus</text>
+    </svg>
+  </div>
+  <div class="wrap case-head-in">
+    <div class="case-intro">
+      <p class="back"><a href="../index.html#flare">Back to the map</a></p>
+      <p class="place">Imus</p>
+      <h1>Flare</h1>
+      <p class="say">Training for the firefighters of Imus, one lesson at a time.</p>
+      <p class="lede">The Firefighters’ Learning and Resources Exchange is a private training portal for the Bureau of Fire Protection in Imus, Cavite. Firefighters read the lessons in order and earn a certificate for each category they finish. Administrators write the lessons and follow everyone’s progress.</p>
+      <p class="quiet">It holds the Bureau’s own lessons and photographs, so this page has no screenshots, link or source code. The drawings are mine.</p>
+    </div>
+  </div>
+</div>
+
+<div class="wrap case-body">
+  <div class="case-side">
+    <dl class="facts">
+      <div><dt>My part</dt><dd>Sole developer: screens, data, security rules and deployment</dd></div>
+      <div><dt>For</dt><dd>Bureau of Fire Protection, Imus, Cavite</dd></div>
+      <div><dt>Built with</dt><dd>Next.js 16, React 19, TypeScript, Tailwind CSS 4 and Firebase</dd></div>
+      <div><dt>Tested</dt><dd>121 unit tests, plus suites for the security rules and the browser</dd></div>
+      <div><dt>Status</dt><dd>Live, for BFP personnel only</dd></div>
+    </dl>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#path">One path through the material</a></li>
+        <li><a href="#reading">What counts as reading</a></li>
+        <li><a href="#admin">The administrators’ side</a></li>
+        <li><a href="#twice">Designed twice</a></li>
+        <li><a href="#tests">How it is checked</a></li>
+      </ul>
+    </nav>
+  </div>
+  <article class="case-text">
+      <section id="path">
+        <h2>One path through the material</h2>
+        <p>The lessons sit in four categories: fire fighting, ropemanship, emergency medical and special training. Inside a category they open in order, so a firefighter always knows what is next, and nobody reaches the advanced lesson before the basic one.</p>
+        <figure class="drawing" data-in>
+          <svg viewBox="34 42 716 172" role="img" aria-labelledby="path-t"><title id="path-t">A drawing of a lesson path: two lessons finished, one open now, two still locked, and a certificate at the end.</title>
+            <path class="d-line" d="M70 150C150 60 190 60 230 100S320 210 390 150S500 60 550 110S640 190 690 130"/>
+            <path class="d-done" pathLength="1" d="M70 150C150 60 190 60 230 100S320 210 390 150"/>
+            <g class="d-node is-done"><circle cx="70" cy="150" r="21"/><path d="M60 151l7 7 13-15"/><text x="70" y="201">Finished</text></g>
+            <g class="d-node is-done"><circle cx="230" cy="100" r="21"/><path d="M220 101l7 7 13-15"/><text x="230" y="58">Finished</text></g>
+            <g class="d-node is-now"><circle class="d-ring" cx="390" cy="150" r="29"/><circle cx="390" cy="150" r="21"/><text x="390" y="208">Open now</text></g>
+            <g class="d-node"><circle cx="550" cy="110" r="21"/><path d="M543 108v-5a7 7 0 0 1 14 0v5M541 108h18v12h-18z"/><text x="550" y="68">Locked</text></g>
+            <g class="d-cert"><rect x="652" y="86" width="84" height="60" rx="4"/><path d="M666 104h42M666 115h30"/><circle cx="718" cy="126" r="8"/><path d="M714 133v13l4-3 4 3v-13"/><text x="694" y="176">Certificate</text></g>
+          </svg>
+          <figcaption>A drawing of the idea, not a picture of the portal.</figcaption>
+        </figure>
+        <p>Finishing every lesson in a category earns a certificate, which the server draws as a PDF. Lessons can be printed or saved as PDF for reading away from the station, and the whole library can be searched.</p>
+      </section>
+
+      <section id="reading">
+        <h2>What counts as reading</h2>
+        <p>A “mark as done” button records a click. A training record should mean more than that, so Flare counts a lesson only when three things have happened while the page was in view.</p>
+        <ul data-in class="three">
+          <li><h3>The end was reached</h3><p>The last line of the lesson has been on the screen.</p></li>
+          <li><h3>Enough time went by</h3><p>The clock runs only while the page is visible, so an open tab in the background counts for nothing.</p></li>
+          <li><h3>The media was played</h3><p>Every video and recording was played through. Dragging to the end does not count.</p></li>
+        </ul>
+        <p>The browser’s word is not enough on its own. The server checks the time and the order again before it writes the record, and only the server can write it. You can <a href="../index.html#flare">try the rule</a> on the home page.</p>
+      </section>
+
+      <section id="admin">
+        <h2>The administrators’ side</h2>
+        <ul class="list">
+          <li><strong>Lessons.</strong> Write and order them, and attach pictures, PDFs, audio and video. Other kinds of file are refused by the storage rules, not only by the page.</li>
+          <li><strong>Training records.</strong> See what each person has finished, by category.</li>
+          <li><strong>Announcements</strong> for everyone at the station.</li>
+          <li><strong>An activity log</strong> of what administrators changed.</li>
+        </ul>
+        <p>The last active administrator can never be removed, so the station cannot lock itself out.</p>
+      </section>
+
+      <section id="twice">
+        <h2>Designed twice</h2>
+        <p>I first built Flare from the client’s Figma file. In October 2026, after their feedback, I redesigned it. The second version brought the reading rule, the search and a fuller side for administrators, along with a new look in light and dark.</p>
+      </section>
+
+      <section id="tests">
+        <h2>How it is checked</h2>
+        <p>121 unit tests passed in October 2026. They cover the reading rule, the lesson order, the search, the upload limits and the guards around administrators. Two more suites run beside them: one attacks the database and storage rules in the real Firebase emulators, and one drives the portal in a browser.</p>
+        <p>The source is private too, and I am glad to talk through any of it in an interview. For code you can read today, <a href="autocare.html">AutoCare</a> and <a href="hiroshi-master-grill.html">Hiroshi Master Grill</a> are fully public.</p>
+      </section>
+  </article>
+</div>
+
+<nav class="pager" aria-label="More projects">
+  <div class="wrap">
+    <p class="quiet">Next project</p>
+    <a class="pager-next" href="autocare.html"><span class="pager-name">AutoCare</span><span class="pager-say">Seven short screens to replace a paper notebook.</span></a>
+    <p class="links"><a href="../index.html#work">All projects</a> <a href="../index.html#contact">Ask me about Flare</a></p>
+  </div>
+</nav>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>© <span data-year>2026</span> Francis Wilfred Antiporda</p>
+    <p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, by way of OpenFreeMap and OpenMapTiles. No framework, no build step.</p>
+  </div>
+</footer>
+<script src="../js/site.js" defer></script>
+</body>
+</html>
