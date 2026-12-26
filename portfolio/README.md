@@ -53,10 +53,11 @@ portfolio/
 └── vercel.json           clean addresses, security headers, caching
 ```
 
-The Fraunces and IBM Plex fonts and the `shot-*.webp` pictures are left over
-from the previous design. The Ysabeau font, `ac-home.webp` and
-`ac-services.webp` (AutoCare with sample data) are left over from drafts of
-this one. No page loads any of them.
+The Fraunces and IBM Plex fonts, the `shot-*.webp` pictures, `avatar.jpg` and
+`floodguard/dashboard.webp` are left over from earlier designs. The Ysabeau
+font, `ac-home.webp` and `ac-services.webp` (AutoCare with sample data) are
+left over from drafts of this one. No page loads any of them. With the fonts'
+licences that is 30 files.
 
 ## Rules this site keeps
 
