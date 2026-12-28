@@ -80,9 +80,26 @@ exception when others then
 end;
 $$;
 
+-- The same idea for a question with one answer: returns the value itself, or
+-- 'nothing' for NULL, or 'error:SQLSTATE' if the database refused.
+create or replace function test.ask(stmt text)
+returns text
+language plpgsql
+as $$
+declare
+  answer text;
+begin
+  execute stmt into answer;
+  return coalesce(answer, 'nothing');
+exception when others then
+  return 'error:' || sqlstate;
+end;
+$$;
+
 grant usage on schema test to anon, authenticated;
 grant execute on function test.record(text, boolean, text) to anon, authenticated;
 grant execute on function test.run(text) to anon, authenticated;
+grant execute on function test.ask(text) to anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 --  Seed. Run as superuser, which bypasses RLS — this is the setup, not a test.
@@ -152,6 +169,11 @@ select test.record(
   'anon: CANNOT read the masked staff view either',
   test.run($q$select * from public.staff_reservations$q$) in ('rows=0', 'error:42501'));
 
+select test.record(
+  'anon: CANNOT ask for a booking''s contact number',
+  test.ask($q$select public.reservation_contact('aaaaaaaa-0000-0000-0000-000000000001')$q$) = 'error:42501',
+  test.ask($q$select public.reservation_contact('aaaaaaaa-0000-0000-0000-000000000001')$q$));
+
 reset role;
 
 -- ===========================================================================
@@ -160,10 +182,17 @@ reset role;
 set role authenticated;
 set request.jwt.claims = '{"sub":"44444444-4444-4444-4444-444444444444"}';
 
+-- Named columns, not `*`: this is about ROWS, and `*` includes `contact`, which
+-- is refused to everyone before the row policy is ever asked.
 select test.record(
   'non-staff login: CANNOT read reservations',
-  test.run($q$select * from public.reservations$q$) = 'rows=0',
-  test.run($q$select * from public.reservations$q$));
+  test.run($q$select id, name, status from public.reservations$q$) = 'rows=0',
+  test.run($q$select id, name, status from public.reservations$q$));
+
+select test.record(
+  'non-staff login: gets nothing when asking for a contact number',
+  test.ask($q$select public.reservation_contact('aaaaaaaa-0000-0000-0000-000000000001')$q$) = 'nothing',
+  test.ask($q$select public.reservation_contact('aaaaaaaa-0000-0000-0000-000000000001')$q$));
 
 select test.record(
   'non-staff login: staff_role() is null',
@@ -189,6 +218,32 @@ select test.record(
 select test.record(
   'crew: staff view reports contact_visible = false',
   (select bool_and(contact_visible = false) from public.staff_reservations));
+
+-- ✱3 The mask has to hold underneath the view, not only in it: the database
+-- should refuse the number however it is asked for.
+select test.record(
+  'crew: CANNOT read contact numbers from the table',
+  test.run($q$select contact from public.reservations$q$) = 'error:42501',
+  test.run($q$select contact from public.reservations$q$));
+
+-- A column that can still be searched is not hidden. A filter that matches is an
+-- answer too.
+select test.record(
+  'crew: CANNOT search bookings by contact number',
+  test.run($q$select id from public.reservations where contact like '0917%'$q$) = 'error:42501',
+  test.run($q$select id from public.reservations where contact like '0917%'$q$));
+
+select test.record(
+  'crew: CANNOT get a contact number back from a status change',
+  test.run($q$update public.reservations set status = 'confirmed'
+             where id = 'aaaaaaaa-0000-0000-0000-000000000001' returning contact$q$) = 'error:42501',
+  test.run($q$update public.reservations set status = 'confirmed'
+             where id = 'aaaaaaaa-0000-0000-0000-000000000001' returning contact$q$));
+
+select test.record(
+  'crew: asking for one booking''s contact number gets it masked',
+  test.ask($q$select public.reservation_contact('aaaaaaaa-0000-0000-0000-000000000001')$q$) = '•••• 4567',
+  test.ask($q$select public.reservation_contact('aaaaaaaa-0000-0000-0000-000000000001')$q$));
 
 select test.record(
   'crew: can confirm a pending booking',
@@ -249,6 +304,13 @@ select test.record(
   'host: sees FULL contact numbers',
   (select bool_and(contact not like '••••%') from public.staff_reservations),
   (select string_agg(distinct contact, ', ') from public.staff_reservations));
+
+select test.record(
+  'host: each booking shows its own guest''s number',
+  test.ask($q$select contact from public.staff_reservations
+             where id = 'aaaaaaaa-0000-0000-0000-000000000001'$q$) = '0917 123 4567',
+  test.ask($q$select contact from public.staff_reservations
+             where id = 'aaaaaaaa-0000-0000-0000-000000000001'$q$));
 
 select test.record(
   'host: staff view reports contact_visible = true',
@@ -385,6 +447,23 @@ select test.record(
 select test.record(
   'rate limit: caller CANNOT delete their own counter',
   test.run($q$delete from public.rate_limits$q$) like 'error:%');
+
+-- The clean-up works on every counter at once, so it belongs to the scheduler
+-- and to nobody who is being counted.
+select test.record(
+  'rate limit: caller CANNOT run the clean-up',
+  test.run($q$select public.prune_rate_limits(0)$q$) = 'error:42501',
+  test.run($q$select public.prune_rate_limits(0)$q$));
+
+reset role;
+
+set role authenticated;
+set request.jwt.claims = '{"sub":"33333333-3333-3333-3333-333333333333"}';
+
+select test.record(
+  'rate limit: not even the owner''s login can run the clean-up',
+  test.run($q$select public.prune_rate_limits(0)$q$) = 'error:42501',
+  test.run($q$select public.prune_rate_limits(0)$q$));
 
 reset role;
 

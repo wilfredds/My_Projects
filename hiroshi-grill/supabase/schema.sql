@@ -40,7 +40,8 @@
 --      view would be the real fix. We do the real fix — a UI mask is a mask
 --      only until someone opens the network tab and reads the raw JSON that
 --      was sent to draw it. `staff_reservations` never puts the digits on the
---      wire for a crew session.
+--      wire for a crew session, and the `contact` column underneath it is
+--      closed to every signed-in account (§5).
 -- ============================================================================
 
 create extension if not exists pgcrypto;
@@ -156,6 +157,29 @@ as $$
     when length(regexp_replace(contact, '\D', '', 'g')) <= 4 then '••••'
     else '•••• ' || right(regexp_replace(contact, '\D', '', 'g'), 4)
   end;
+$$;
+
+-- One booking's contact number, as far as THIS caller may see it: in full for
+-- the host and the owner, masked for crew, NULL for anyone else.
+--
+-- It is the only way a signed-in account can reach the number, because §5 gives
+-- nobody SELECT on the `contact` column. Being security definer, it reads that
+-- column with its owner's rights, so the CASE below is the whole defence. There
+-- is no ELSE on purpose: a caller who is not staff falls through to NULL.
+create or replace function public.reservation_contact(p_reservation_id uuid)
+returns text
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select case (select public.staff_role())
+    when 'owner' then r.contact
+    when 'host' then r.contact
+    when 'crew' then public.mask_contact(r.contact)
+  end
+  from public.reservations r
+  where r.id = p_reservation_id;
 $$;
 
 -- Keeps updated_at honest. The app is not trusted to set it.
@@ -382,16 +406,19 @@ create policy "host owner read audit"
 --  its creator's privileges, which would have made this a hole straight through
 --  RLS — anyone able to select from the view would read every row. With the
 --  flag on, the view runs as the CALLER, so the base table's policies still
---  apply and the view only adds the column masking on top.
+--  apply.
+--
+--  The flag has a catch. A view that runs as the caller can only show columns
+--  the caller may read from the table directly, and a caller who may read them
+--  directly can skip the view. Masking `r.contact` here would therefore protect
+--  nothing. So the view never touches that column: §5 closes it to everyone
+--  signed in, and `reservation_contact()` hands out what each role may see.
 create or replace view public.staff_reservations
 with (security_invoker = true) as
 select
   r.id,
   r.name,
-  case
-    when public.staff_role() in ('host', 'owner') then r.contact
-    else public.mask_contact(r.contact)
-  end as contact,
+  public.reservation_contact(r.id) as contact,
   public.staff_role() in ('host', 'owner') as contact_visible,
   r.reserve_date,
   r.reserve_time,
@@ -421,13 +448,33 @@ revoke all on public.reservation_events from anon, authenticated;
 revoke all on public.staff_reservations from anon, authenticated;
 
 grant insert on public.reservations to anon, authenticated;
-grant select, update, delete on public.reservations to authenticated;
+grant update, delete on public.reservations to authenticated;
+
+-- ✱3 (part two) — every column but `contact`.
+--
+-- RLS decides which ROWS you may read; it has nothing to say about which
+-- COLUMNS. Grants do. Leaving `contact` off this list refuses it in a select, a
+-- filter, a sort, the row returned by an update, and a live-update feed alike.
+--
+-- Host, owner and crew all arrive as `authenticated`, so the column is closed to
+-- all three. Host and owner still see numbers in full, through the view.
+--
+-- A column added to the table later stays unreadable until it is listed here.
+grant select (
+  id, name, reserve_date, reserve_time, party_size, package, notes, status,
+  created_at, updated_at
+) on public.reservations to authenticated;
+
 grant select on public.profiles to authenticated;
 grant select on public.reservation_events to authenticated;
 grant select on public.staff_reservations to authenticated;
 
 grant execute on function public.staff_role() to anon, authenticated;
 grant execute on function public.mask_contact(text) to authenticated;
+
+-- Functions start out open to everyone, so close this one before opening it.
+revoke execute on function public.reservation_contact(uuid) from public, anon;
+grant execute on function public.reservation_contact(uuid) to authenticated;
 
 -- ============================================================================
 --  6. RATE LIMITING  (§6 — "cap requests per IP")
@@ -532,4 +579,9 @@ revoke all on public.rate_limits from anon, authenticated;
 -- the check. It can call it and nothing else — the function decides what
 -- happens to the table.
 grant execute on function public.check_rate_limit(text, int, int) to anon, authenticated;
+
+-- The clean-up is for the scheduler alone. A new function starts out open to
+-- everyone, so that has to be taken back by name. pg_cron runs a job as whoever
+-- scheduled it, which here is the function's owner, and an owner keeps access.
+revoke execute on function public.prune_rate_limits(int) from public, anon, authenticated;
 grant execute on function public.prune_rate_limits(int) to service_role;

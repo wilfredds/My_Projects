@@ -7,7 +7,7 @@ name: Hiroshi Grill CI
 #
 #   npm test      132 endpoint, sign-in, dashboard and CSP tests. No server and
 #                 no database, so they are fast and always run.
-#   npm run db:test  43 policy tests. These need a Postgres the script can
+#   npm run db:test  52 policy tests. These need a Postgres the script can
 #                 create a database on, which is what the service below is for.
 #                 supabase/local/00-supabase-shim.sql stands in for the `auth`
 #                 schema and the anon/authenticated roles, so no Supabase

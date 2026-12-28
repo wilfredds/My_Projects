@@ -138,7 +138,7 @@ npm run lint
 npm run build
 ```
 
-`npm run db:test` (43 RLS assertions) needs a local Postgres. If you have Docker:
+`npm run db:test` (52 RLS assertions) needs a local Postgres. If you have Docker:
 
 ```bash
 docker run -d -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:16
@@ -159,7 +159,7 @@ http://localhost:3000/portal as each account in turn.
 
 | Sign in as | Must see | Must NOT see |
 | --- | --- | --- |
-| **crew** | Confirm, Seat buttons | Cancel button; full phone number (shows masked, e.g. `09•• ••• 4567`) |
+| **crew** | Confirm, Seat buttons | Cancel button; full phone number (shows masked, e.g. `•••• 4567`) |
 | **host** | All four status buttons, full phone numbers | The Covers/Bookings/Pending/Seated tiles |
 | **owner** | Everything including the summary tiles | — |
 

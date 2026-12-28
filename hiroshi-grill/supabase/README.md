@@ -49,7 +49,7 @@ npm run db:test
 ```
 
 This drops and recreates a local `hiroshi_test` database, applies the real
-`schema.sql`, and runs 43 assertions covering every row in the spec's §9
+`schema.sql`, and runs 52 assertions covering every row in the spec's §9
 checklist. It needs a local Postgres (or
 `docker run -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:16`), but **no
 Supabase project** — `local/00-supabase-shim.sql` stands in for the `auth`
@@ -67,9 +67,10 @@ and the suite goes red and exits non-zero.
 written by the public and managed by staff. Every table has RLS on, which makes
 the default answer DENY — so what a role can do is exactly what a policy says,
 and nothing else. `staff_role()` is a `security definer` lookup that answers
-"who is asking?" once per query. `staff_reservations` is a view that masks phone
-numbers for crew. `reservation_events` is an append-only audit trail written by
-a trigger, which not even the owner can edit.
+"who is asking?" once per query. `staff_reservations` is a view that shows phone
+numbers in full to the host and the owner and masked to crew; the table itself
+refuses them to every staff login. `reservation_events` is an append-only audit
+trail written by a trigger, which not even the owner can edit.
 
 The things nobody can do are expressed by policies that do not exist: there is
 no insert policy on `profiles`, so no request from any browser with any key can
@@ -93,6 +94,12 @@ not columns.
 phone numbers in React for v1. A UI mask lasts until someone opens the network
 tab and reads the JSON that was sent to draw it. `staff_reservations` masks in
 SQL, so a crew session never receives the digits.
+
+The view is only as good as the table under it. RLS controls rows, not columns,
+so the `contact` column is left out of what signed-in accounts may read (§5 of
+the schema), and the view asks `reservation_contact()` for it instead: the full
+number for the host and the owner, a masked one for crew, nothing for anyone
+else.
 
 ## A note on the browser client
 
