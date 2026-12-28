@@ -17,9 +17,9 @@ export type DashboardData = {
  *
  * It reads `staff_reservations`, not `reservations`. The view is where phone
  * numbers get masked for crew, in SQL — so a crew session never receives the
- * digits, not even in a payload the UI chooses not to render. Selecting from
- * the base table here would put every guest's number into the HTML of a page
- * that merely declines to display it, which is not the same thing at all.
+ * digits, not even in a payload the UI chooses not to render. The base table is
+ * not an alternative: it refuses the `contact` column to every signed-in
+ * account, so a `select("*")` there fails instead of handing the numbers over.
  *
  * And it uses the ordinary anon-key client carrying the caller's session, so
  * Row Level Security answers it. There is no `role` parameter anywhere in this

@@ -61,6 +61,17 @@ begin
 end
 $$;
 
+-- Supabase also gives these roles every privilege on each new table and function
+-- in `public`, and leaves it to your schema to take them back. So does this.
+-- Without it, a `revoke` missing from schema.sql would pass every test on this
+-- machine and be wide open on the real project.
+alter default privileges in schema public
+  grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public
+  grant all on functions to anon, authenticated, service_role;
+alter default privileges in schema public
+  grant all on sequences to anon, authenticated, service_role;
+
 grant usage on schema public to anon, authenticated, service_role;
 grant usage on schema auth to anon, authenticated, service_role;
 grant select on auth.users to authenticated, service_role;

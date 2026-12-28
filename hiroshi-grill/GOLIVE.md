@@ -194,7 +194,7 @@ script you run by hand and not a page on the internet.
 
 ```bash
 npm test        # 126 endpoint, login, CSP and status tests
-npm run db:test # 43 RLS assertions against a scratch Postgres
+npm run db:test # 50 RLS assertions against a scratch Postgres
 npm run lint
 npm run build
 ```
@@ -210,7 +210,7 @@ http://localhost:3000/portal and confirm with your own eyes:
 
 | Role | Must see | Must NOT see |
 | --- | --- | --- |
-| crew | Confirm, Seat | Cancel button; full phone numbers (masked as `09•• ••• 4567`) |
+| crew | Confirm, Seat | Cancel button; full phone numbers (masked as `•••• 4567`) |
 | host | All four status buttons, full numbers | Owner's daily summary tiles |
 | owner | Everything, incl. Covers/Bookings/Pending/Seated | — |
 
@@ -367,7 +367,8 @@ subdomain you intend to use can serve HTTPS first.
 | --- | --- |
 | "We could not save that request" | Supabase env vars missing or wrong in Vercel |
 | Portal accepts the password then bounces back | The auth user exists but has no `profiles` row — re-run `staff:create`, or insert the row by hand |
-| Crew sees full phone numbers | You are querying `reservations` instead of the `staff_reservations` view |
+| Crew sees full phone numbers | The project is still on an older `schema.sql` — re-run the current one in the SQL Editor |
+| Logs say `permission denied for table reservations` | Something is reading `contact` from the table, which no staff login may do. Read it from the `staff_reservations` view |
 | Everything 500s on the booking form | Check the Vercel function logs — `RATE_LIMIT_SALT` and the Supabase keys are read there |
 | Blank page, console shows a React hydration error | A CSP change dropped the nonce. See the comment at the top of `src/lib/csp.ts` |
 

@@ -46,14 +46,14 @@ site.
 | # | Milestone | State |
 | --- | --- | --- |
 | 1 | Scaffold, design tokens, public site | **Done** |
-| 2 | Supabase tables, RLS policies | **Done** — 43 policy tests pass |
+| 2 | Supabase tables, RLS policies | **Done** — 50 policy tests pass |
 | 3 | `/api/reservations` — server validation + rate limit | **Done** — 35 endpoint tests |
 | 4 | Supabase Auth login at `/portal` | **Done** — 31 sign-in tests |
 | 5 | `/portal/dashboard` with role-aware controls | **Done** — 28 dashboard tests |
 | 6 | Honeypot/Turnstile, per-role testing | **Done** — Turnstile optional, 14 tests; 24 CSP tests |
 | 7 | SEO + deploy | Site ready; deploy needs your Supabase project |
 
-`npm test` runs 132 of those; the 43 policy tests are separate and need a
+`npm test` runs 132 of those; the 50 policy tests are separate and need a
 database, so they run under `npm run db:test`. Both suites run in CI on every
 push that touches this project. If you change a count here, run the suite first
 — these numbers drifted once already.
@@ -147,14 +147,15 @@ our code runs.
 Three gaps in the spec's own policies are fixed there and marked ✱: the public
 insert was unbounded enough to let anyone file a pre-confirmed booking; crew had
 no UPDATE policy at all and so could not do the one job crew exists for; and
-phone-number masking moved from React into a SQL view, because a UI mask lasts
-only until someone opens the network tab.
+phone-number masking moved from React into the database, because a UI mask lasts
+only until someone opens the network tab. A view masks the numbers for crew, and
+the column underneath it is closed to every staff login.
 
 **Tested, not asserted** — two suites, both offline and both fast.
-`npm run db:test` builds a scratch database, applies the real schema and runs 43
+`npm run db:test` builds a scratch database, applies the real schema and runs 50
 assertions covering the spec's §9 checklist, impersonating each role the way a
 real request does. `npm test` drives the reservation endpoint, sign-in, the
-dashboard's role rules, Turnstile and the CSP itself through 126 cases,
+dashboard's role rules, Turnstile and the CSP itself through 132 cases,
 most of which check that something did *not* happen — the honeypot request never
 reached the database, the oversized body was never parsed, the pre-confirmed
 payload never got through. Those are the paths clicking around never exercises,
@@ -200,9 +201,8 @@ than a stolen password, because it skips the login entirely.
 **The dashboard asks the database what this caller may see** — `getDashboard`
 takes no `role` parameter. It selects from `staff_reservations` with the caller's
 own session, and the view masks phone numbers in SQL, so a crew session never
-receives the digits at all. Reading the base table and declining to render the
-column would have put every guest's number in the page source of a page that
-merely chose not to show it.
+receives the digits at all. The table underneath refuses that column to every
+staff login, so reading around the view gets an error instead of a phone number.
 
 **The status-change action does not check the caller's role** — on purpose. A
 server action is a public HTTP endpoint, so an `if (role === 'crew') reject`
@@ -327,7 +327,7 @@ src/
   proxy.ts            per-request CSP nonce
 supabase/
   schema.sql          tables, policies, triggers, the masked staff view
-  verify-rls.sql      43 policy tests
+  verify-rls.sql      50 policy tests
   local/              Supabase shim so the tests run without a project
 tests/                          npm test — 132 in total
   reservation-handler.test.ts   35
