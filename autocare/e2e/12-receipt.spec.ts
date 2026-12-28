@@ -151,9 +151,10 @@ test('a job once paid for too much: no minus anywhere, and it pays off nobody el
     await expect(line, path).toContainText(peso(amount));
   }
 
-  // Opened to be corrected, the form says what to do; the bar below it does not
-  // say the customer owes a minus.
+  // Opened to be corrected, the form says what to do, and the bar below it says
+  // the same: change, not a customer who owes a minus.
   await page.goto(`/jobs/${tag}-over/edit`);
   await expect(page.locator('#overpaid')).toContainText(peso(4150));
+  await expect(page.locator('.total-bar')).toContainText(peso(4150));
   await expect(page.locator('.total-bar')).not.toContainText(minus);
 });

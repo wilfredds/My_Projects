@@ -97,6 +97,10 @@ test('a bill bigger than the total shows the change, and is not recorded as inco
 
   await page.locator('#amount-paid').fill('5,000');
   await expect(page.locator('#overpaid')).toContainText(peso(5000 - carwash));
+  // The bar too: on a phone the note is below it while the amount is typed.
+  const bar = page.locator('.total-bar');
+  await expect(bar).toContainText(new RegExp(`${t.wizard.changeLabel}\\s*${peso(5000 - carwash)}`));
+  await expect(bar).not.toContainText(t.job.balance);
   await next(page);
   await onStep(page, t.wizard.stepPayment);
   await fieldError(page, t.errors.amountPaidTooHigh);

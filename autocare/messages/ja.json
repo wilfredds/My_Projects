@@ -230,6 +230,7 @@
     "plateKnown": "このナンバーはすでに登録されています",
     "plateUseKnown": "この車を使う",
     "plateUseOwner": "お客様は {owner} さん",
+    "changeLabel": "おつり",
     "change": "おつり：{amount}",
     "changeHint": "記録されるのは、この作業の {total} だけです。上の「全額支払い」を押してください。",
     "dateChange": "日付を変える",

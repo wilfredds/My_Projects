@@ -95,7 +95,30 @@ In **Mga Setting → Itsura ng inyong shop**, the owner (or you) can:
 Staff accounts are added in **Mga User**. Each staff member chooses their own
 password on their first login.
 
-## 5. Stop every push from building every shop
+## 5. Try it before handing it over
+
+Ten minutes on a phone, as the shop would use it. Each line is something that
+goes wrong on a real day, and what should happen.
+
+| Do this | This should happen |
+| --- | --- |
+| **Magtala ng Bagong Trabaho**: a new customer and plate, two services, a part at `1,450.50`, ₱500 paid | The total at the bottom is right on every step, and the same on the saved job and its receipt |
+| Halfway through a job, press the phone's Back, refresh, or close the browser. Then start a new job again | *Itinuloy po namin ang hindi natapos na trabaho*: everything typed is still there (for 24 hours, on that phone) |
+| Type more money than the total | It shows the *Sukli*, and will not record more than the job costs |
+| **Singilin** → **Tumanggap ng bayad**: take what is left | The customer leaves the list, and the money is in today's total on Home |
+| **Baguhin** the job and add a service | The total goes up, and what was already paid stays |
+| **I-print**, then **I-download ang PDF** | One sheet each, in the shop's name |
+| Search for the plate without its space, or the name without its ñ | Both find the customer |
+| **Gastos**: ₱100, *Cash sa kaha*. Then Home → **Saan galing ang pera ngayong araw?** | The cash that should be in the drawer is ₱100 less |
+| **Mga User** → **Bagong Staff Account**, then log in with it on another phone | They read the rules once, must then choose their own password, and their menu has no *Mga Ulat*, *Mga User* or *Mga Setting* |
+| **Burahin** the job, then **Basurahan** → **Ibalik** | It comes back as it was |
+
+To leave the shop empty again: delete the test jobs, erase them for good in
+**Basurahan** (*Tuluyang alisin*), then delete the test customers from their
+own pages. A customer cannot be deleted while a job of theirs still exists. A
+staff account can be turned off, but not deleted.
+
+## 6. Stop every push from building every shop
 
 Each Vercel project builds on every push to the repository, whatever changed.
 With several shops — and the other projects in this repository — that soon
@@ -112,7 +135,7 @@ Do this last: if you ever change an environment variable and the redeploy is
 skipped, set Ignored Build Step back to **Automatic**, redeploy, then switch
 it back.
 
-## 6. Optional: the shop's own web address
+## 7. Optional: the shop's own web address
 
 Vercel → the shop's project → **Settings → Domains**.
 

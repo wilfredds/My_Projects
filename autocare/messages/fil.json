@@ -230,6 +230,7 @@
     "plateKnown": "Nakatala na po ang plakang ito",
     "plateUseKnown": "Ito ang gamitin",
     "plateUseOwner": "Si {owner} ang customer",
+    "changeLabel": "Sukli",
     "change": "Sukli: {amount}",
     "changeHint": "Ang itatala lang ay ang {total} na para sa trabaho. Pindutin po ang “Bayad na lahat” sa itaas.",
     "dateChange": "Baguhin ang petsa",

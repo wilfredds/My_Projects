@@ -230,6 +230,7 @@
     "plateKnown": "这个车牌号已经登记过",
     "plateUseKnown": "使用这辆车",
     "plateUseOwner": "客户是 {owner}",
+    "changeLabel": "找零",
     "change": "找零：{amount}",
     "changeHint": "只会记录这张工单的 {total}。请按上面的“全部付清”。",
     "dateChange": "更改日期",

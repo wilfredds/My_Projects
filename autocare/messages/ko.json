@@ -230,6 +230,7 @@
     "plateKnown": "이미 등록된 번호판입니다",
     "plateUseKnown": "이 차 사용",
     "plateUseOwner": "고객은 {owner} 님",
+    "changeLabel": "거스름돈",
     "change": "거스름돈: {amount}",
     "changeHint": "이 작업의 {total}만 기록됩니다. 위의 “전액 결제”를 누르세요.",
     "dateChange": "날짜 바꾸기",

@@ -230,6 +230,7 @@
     "plateKnown": "This plate is already recorded",
     "plateUseKnown": "Use this one",
     "plateUseOwner": "The customer is {owner}",
+    "changeLabel": "Change",
     "change": "Change: {amount}",
     "changeHint": "Only the {total} for this job is recorded. Press “Paid in full” above.",
     "dateChange": "Change the date",

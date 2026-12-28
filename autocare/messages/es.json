@@ -230,6 +230,7 @@
     "plateKnown": "Esta matrícula ya está registrada",
     "plateUseKnown": "Usar este",
     "plateUseOwner": "El cliente es {owner}",
+    "changeLabel": "Cambio",
     "change": "Cambio: {amount}",
     "changeHint": "Solo se registran los {total} de este trabajo. Pulse «Pagado completo» arriba.",
     "dateChange": "Cambiar la fecha",
