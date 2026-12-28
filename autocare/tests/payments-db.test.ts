@@ -323,6 +323,13 @@ async function main() {
     await receivePayment(prisma, { jobId: trashed.id, amount: 700, method: 'CASH', userId, today: DAY });
     await prisma.job.update({ where: { id: trashed.id }, data: { deletedAt: new Date() } });
 
+    // From before overpaying was refused: ₱1,500 recorded on a ₱1,000 job.
+    const overpaid = await owedJob(DAY);
+    await prisma.job.update({
+      where: { id: overpaid.id },
+      data: { amountPaid: '1500.00', balance: '-500.00', status: 'PAID' },
+    });
+
     const closing = await dayClosing(prisma, DAY);
     assert.deepEqual(
       closing.payments.map((p) => [p.jobNumber, p.amount, p.method, p.jobDay]),
@@ -348,10 +355,13 @@ async function main() {
     );
     // The closing agrees with the income figure the dashboard shows.
     assert.equal(await incomeBetween(prisma, DAY, DAY), closing.summary.total);
-    // The work of the day: two live jobs dated today (the trashed one left out).
-    assert.deepEqual(closing.jobs, { count: 2, billed: 2000, unpaid: 500 });
+    // The work of the day: three live jobs dated today (the trashed one left
+    // out). The ₱500 paid too much on one is not taken off what another owes.
+    assert.deepEqual(closing.jobs, { count: 3, billed: 3000, unpaid: 500 });
 
-    await prisma.job.deleteMany({ where: { id: { in: [withJob.id, old.id, tomorrow.id, trashed.id] } } });
+    await prisma.job.deleteMany({
+      where: { id: { in: [withJob.id, old.id, tomorrow.id, trashed.id, overpaid.id] } },
+    });
     await prisma.user.delete({ where: { id: other.id } });
   });
 

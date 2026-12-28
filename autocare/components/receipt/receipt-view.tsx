@@ -155,7 +155,12 @@ export async function ReceiptView({
 
         <div className="pt-2">
           <Line label={t('amountPaid')} value={peso(job.amountPaid)} bold />
-          <Line label={t('balance')} value={peso(job.balance)} bold />
+          {/* Paid for more than it cost: nothing is owed, least of all a minus. */}
+          {job.balance < 0 ? (
+            <Line label={t('overpaid')} value={peso(-job.balance)} bold />
+          ) : (
+            <Line label={t('balance')} value={peso(job.balance)} bold />
+          )}
           {job.paymentMethod ? (
             <Line label={t('paymentMethod')} value={tj(`method_${job.paymentMethod}` as never)} />
           ) : null}

@@ -1,5 +1,5 @@
 /**
- * How many sheets of paper the PDF receipt takes.
+ * How many sheets of paper the PDF receipt takes, and what it says is owed.
  *
  * Nearly every receipt used to print a second page holding one line, "hindi
  * opisyal na resibo ng BIR". A shop that prints ten a day notices.
@@ -9,7 +9,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createElement } from 'react';
+import { createElement, type ReactElement, type ReactNode } from 'react';
 import { renderToBuffer } from '@react-pdf/renderer';
 import { computeJobTotals, computeLineTotal } from '../lib/calc.ts';
 import type { SerializedJob } from '../lib/jobs.ts';
@@ -102,4 +102,41 @@ test('an ordinary job is one page: five services and six parts, with everything 
 
 test('a long one runs on to a second page instead of being cut', async () => {
   assert.equal(await pages(jobWith(20, 25)), 2);
+});
+
+/** Everything a component prints, as one line of text. */
+function printed(node: ReactNode): string {
+  if (node == null || typeof node === 'boolean') return '';
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(printed).join('');
+  const { type, props } = node as ReactElement<{ children?: ReactNode }>;
+  if (typeof type === 'function') return printed((type as (p: unknown) => ReactNode)(props));
+  return `${printed(props.children)} `;
+}
+
+test('a job paid for more than it cost says so, instead of owing a minus', () => {
+  const receiptOf = (amountPaid: number) => {
+    const job = jobWith(1, 0);
+    return printed(
+      createElement(ReceiptPdf, {
+        job: { ...job, ...computeJobTotals({ services: job.services, amountPaid }) },
+        shop,
+        labels,
+        intlTag: 'fil-PH',
+      }),
+    ).replace(/\s+/g, ' ');
+  };
+  const { balance, overpaid } = fil.receipt;
+
+  const over = receiptOf(5000);
+  assert.match(over, new RegExp(`${overpaid} PHP 4,150\\.00`));
+  assert.ok(!over.includes(balance), 'nothing is owed, so nothing says it is');
+  // No minus before an amount, and no ₱: the PDF's font has no such letter.
+  assert.doesNotMatch(over, /[-−]\s*PHP|₱/);
+
+  for (const [paid, left] of [[850, '0.00'], [300, '550.00']] as const) {
+    const usual = receiptOf(paid);
+    assert.match(usual, new RegExp(`${balance} PHP ${left}`));
+    assert.ok(!usual.includes(overpaid));
+  }
 });

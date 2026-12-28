@@ -130,6 +130,8 @@ export interface ReceiptLabels {
   total: string;
   amountPaid: string;
   balance: string;
+  /** Instead of the balance, on a job paid for more than it cost. */
+  overpaid: string;
   paymentMethod: string;
   paymentMethodValue: string;
   status: string;
@@ -277,8 +279,8 @@ export function ReceiptPdf({
             <Text style={styles.bold}>{money(job.amountPaid)}</Text>
           </View>
           <View style={styles.totalLine}>
-            <Text style={styles.bold}>{labels.balance}</Text>
-            <Text style={styles.bold}>{money(job.balance)}</Text>
+            <Text style={styles.bold}>{job.balance < 0 ? labels.overpaid : labels.balance}</Text>
+            <Text style={styles.bold}>{money(Math.abs(job.balance))}</Text>
           </View>
           {job.paymentMethod ? (
             <View style={styles.totalLine}>

@@ -44,7 +44,7 @@ export function TotalBar({ totals, className }: { totals: JobTotals; className?:
   }
   if (totals.amountPaid > 0) {
     details.push({ label: tj('amountPaid'), value: formatPeso(totals.amountPaid, tag) });
-    details.push({ label: tj('balance'), value: formatPeso(totals.balance, tag) });
+    details.push({ label: tj('balance'), value: formatPeso(Math.max(0, totals.balance), tag) });
   }
 
   return (

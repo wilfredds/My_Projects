@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Calculator, Download } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
 import { requirePageAdmin } from '@/lib/session';
-import { formatPeso } from '@/lib/calc';
+import { formatPeso, sumOwed } from '@/lib/calc';
 import { intlTagFor } from '@/i18n/locales';
 import { datedWithin, notDeleted } from '@/lib/jobs';
 import { decimalToNumber, formatDate } from '@/lib/utils';
@@ -66,7 +66,7 @@ export default async function ReportsPage({
   const netIncome = lessExpenses(totalIncome, spent.total);
 
   const totalBilled = jobs.reduce((s, j) => s + decimalToNumber(j.total), 0);
-  const outstanding = jobs.reduce((s, j) => s + decimalToNumber(j.balance), 0);
+  const outstanding = sumOwed(jobs.map((j) => j.balance));
 
   // ---- daily and monthly income -------------------------------------------
   const dailyRows = Array.from(daily.entries());

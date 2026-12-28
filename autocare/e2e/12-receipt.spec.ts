@@ -1,5 +1,6 @@
 /**
- * How much paper a receipt takes, printed from the browser.
+ * How much paper a receipt takes, printed from the browser — and what it says
+ * about a job that was once paid for more than it cost.
  *
  * Most shops here print on short bond (8.5 × 11 in), some on A4. An ordinary
  * job has to come out on one sheet of either: the sizes that suit a phone
@@ -99,4 +100,60 @@ test('a very long job runs on to a second sheet, and no further', async ({ page 
   await page.goto(`/jobs/${tag}-20-25/print`);
   expect(await sheets(page, 'A4')).toBe(2);
   expect(await sheets(page, 'Letter')).toBe(2);
+});
+
+test('a job once paid for too much: no minus anywhere, and it pays off nobody else', async ({ page }) => {
+  // The app refuses this now. Shops have such records from before it did.
+  const owner = await db.user.findFirstOrThrow({ where: { role: 'ADMIN', isActive: true } });
+  const day = '2026-01-12';
+  await db.job.create({
+    data: {
+      id: `${tag}-over`,
+      jobNumber: `PRINT-${RUN}-over`,
+      customerId: tag,
+      vehicleId: tag,
+      createdById: owner.id,
+      date: new Date(`${day}T00:00:00Z`),
+      subtotal: 850,
+      total: 850,
+      amountPaid: 5000,
+      balance: -4150,
+      status: 'PAID',
+      paymentMethod: 'CASH',
+      services: { create: { serviceName: 'Oil Change', price: 850 } },
+    },
+  });
+  /** What the other jobs still owe, with nothing taken off. */
+  const owed = async (where: object) =>
+    Number(
+      (await db.job.aggregate({ _sum: { balance: true }, where: { deletedAt: null, balance: { gt: 0 }, ...where } }))
+        ._sum.balance,
+    );
+  const thatDay = await owed({ date: new Date(`${day}T00:00:00Z`) });
+  expect(thatDay).toBeGreaterThan(0);
+  const minus = /[-−]\s?₱/;
+
+  await loginAsOwner(page);
+  await page.goto(`/jobs/${tag}-over`);
+  const receipt = page.locator('.receipt-sheet');
+  await expect(receipt).toContainText(t.receipt.overpaid);
+  await expect(receipt).toContainText(peso(4150));
+  await expect(receipt).not.toContainText(t.receipt.balance);
+  await expect(page.locator('main')).not.toContainText(minus);
+
+  for (const [path, label, amount] of [
+    [`/reports?from=${day}&to=${day}`, t.reports.outstanding, thatDay],
+    [`/reports/day?date=${day}`, t.closing.newDebt, thatDay],
+    [`/customers/${tag}`, t.job.balance, await owed({ customerId: tag })],
+  ] as const) {
+    await page.goto(path);
+    const line = page.locator('main dl > *').filter({ hasText: label }).first();
+    await expect(line, path).toContainText(peso(amount));
+  }
+
+  // Opened to be corrected, the form says what to do; the bar below it does not
+  // say the customer owes a minus.
+  await page.goto(`/jobs/${tag}-over/edit`);
+  await expect(page.locator('#overpaid')).toContainText(peso(4150));
+  await expect(page.locator('.total-bar')).not.toContainText(minus);
 });

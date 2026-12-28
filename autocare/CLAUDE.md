@@ -18,7 +18,7 @@ npm test            # money, typed amounts, wizard rules, search, messages, acti
 npm run test:db     # saving, integrity, security, access control, setup, reminders, payments, expenses, search — needs PostgreSQL
 npm run test:all    # both
 npm run build       # prisma generate && next build
-npm run test:e2e    # 68 Playwright tests against the built app — run build first
+npm run test:e2e    # 69 Playwright tests against the built app — run build first
 npm run dev
 node scripts/check-contrast.mjs   # WCAG AA for every colour pairing × 4 accents
 ```
@@ -70,7 +70,9 @@ installing. The hook copies `.env.example` if it is missing.
   (`findProblems`, `components/wizard/draft.ts`) and `jobSchema` to the same
   answer: change one, change the other.
 - **More than the total cannot be paid.** The difference is change, not income.
-  The wizard shows it and records the total.
+  The wizard shows it and records the total. Shops still have jobs from before
+  this rule, with a negative `balance`: add up what is owed with `sumOwed`
+  (or `balance: { gt: 0 }` in a query), never by summing `balance`.
 - **A save happens once, however often it is sent.** New jobs, payments and
   expenses carry a `requestId` made on the phone (`lib/request-id.ts`, unique
   column); the same id again returns what the first one made. A new form that

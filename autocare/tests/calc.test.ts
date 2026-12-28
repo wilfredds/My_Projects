@@ -14,6 +14,7 @@ import {
   computeJobTotals,
   computeLineTotal,
   deriveStatus,
+  sumOwed,
   toCentavos,
   toDecimalString,
 } from '../lib/calc.ts';
@@ -131,4 +132,12 @@ test('toDecimalString always gives the database exactly two decimals', () => {
   assert.equal(toDecimalString('1250'), '1250.00');
   assert.equal(toDecimalString(1250.5), '1250.50');
   assert.equal(toDecimalString('0.999'), '1.00');
+});
+
+test('what is owed: a job paid for too much owes nothing, and pays off nobody else', () => {
+  // ₱5,000 was once recorded on a ₱850 job. Reports then said ₱2,670.50 of
+  // debt was "−₱1,479.50".
+  assert.equal(sumOwed(['1570.00', '550.00', '-4150.00', '450.50', '100.00']), 2670.5);
+  assert.equal(sumOwed(['-4150.00']), 0);
+  assert.equal(sumOwed([]), 0);
 });

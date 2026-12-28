@@ -367,7 +367,10 @@ customer was short while the record saved behind it was right.
 job, the wizard shows the change (*Sukli: ₱150.00*) and asks for the ₱850 to be
 recorded. Recording the ₱1,000 used to be allowed, and the ₱150 given back was
 then counted as income and expected in the drawer. Jobs saved that way before
-are still there, and say so on their page.
+are still there, and say so on their page. They owe nothing: `sumOwed` leaves
+them out of what is owed, so that one customer's extra ₱4,150 does not hide
+₱2,670.50 of other people's utang, and their receipt says *Sobrang bayad*
+instead of a minus.
 
 ### When money counts: the payment ledger
 
@@ -689,11 +692,11 @@ npm run typecheck
 npm run build && npm run test:e2e   # the whole app in a real browser
 ```
 
-200 checks in 24 files, all against real code:
+202 checks in 24 files, all against real code:
 
 | File | What it proves |
 | --- | --- |
-| `tests/calc.test.ts` (11) | `lib/calc.ts`: rounding, the status rule, float drift, negative input |
+| `tests/calc.test.ts` (12) | `lib/calc.ts`: rounding, the status rule, float drift, negative input, and that a job once paid for too much is not taken off what others owe |
 | `tests/branding.test.ts` (6) | accent names, the initials shown without a logo, and the logo checks (real PNG, size, dimensions) |
 | `tests/job-integrity.test.ts` (6) | the client cannot dictate a total — the server recomputes it |
 | `tests/security.test.ts` (11) | the real lockout, audit and hashing code, against a live database |
@@ -713,13 +716,13 @@ npm run build && npm run test:e2e   # the whole app in a real browser
 | `tests/search.test.ts` (8), `tests/search-db.test.ts` (5) | the search rules, and that the pages (SQL) and the wizard (JavaScript) find the same people; duplicate names and plates |
 | `tests/requests.test.ts` (4) | every server action checks who is asking; what a lost signal, a new version and a crash each say; where a login may lead |
 | `tests/messages.test.ts` (3) | six languages with the same keys and values, and every key the code uses |
-| `tests/receipt-pdf.test.ts` (2) | an ordinary job's PDF is one page, with everything filled in |
+| `tests/receipt-pdf.test.ts` (3) | an ordinary job's PDF is one page, with everything filled in; an overpaid one never says the customer owes a minus |
 | `tests/audit-details.test.ts` (4) | the activity log in words: every action the app records, in six languages, with no code, id or message key left in |
 | `tests/install.test.ts` (8) | a new shop's settings: what is missing or pasted wrong stops the build and is named, without repeating a password; migrations take the direct address |
 
 ### End-to-end tests
 
-`e2e/` holds 68 Playwright tests that use the built app the way the shop does
+`e2e/` holds 69 Playwright tests that use the built app the way the shop does
 — on a phone-sized screen in Filipino, plus a desktop pass — and fail on any
 browser error or blocked script. They cover logging in, lockout and logout; a
 job recorded through every wizard step, its receipt, PDF, edit, partial
@@ -742,7 +745,8 @@ The last four files are the ways a real day goes wrong: amounts with commas and
 a bill bigger than the total; the phone's Back button, a refresh, no signal, an
 answer that never came back, a login that ran out; two phones on one job; the
 same customer or plate recorded twice; and a receipt that takes two sheets of
-short bond (`page.pdf()`, with the pages counted).
+short bond (`page.pdf()`, with the pages counted), or that prints a minus for a
+job recorded before overpaying was refused.
 
 `npm run test:e2e` first runs `e2e/prepare.ts`, which adds its own test
 accounts to the database in `.env` and creates a second, empty database
@@ -803,10 +807,18 @@ version, so they are deliberately left for a planned upgrade:
 | Package | Advisory | Why it is acceptable for now |
 | --- | --- | --- |
 | `prisma` 6 (via `@prisma/config` → `effect`, `deepmerge-ts`) | ReDoS in `effect`'s schema regex; stack exhaustion in `deepmerge-ts` | Both sit in the Prisma *command-line tool's* config loader, which runs at build time on our own config. The app's runtime client does not use them, and no user input reaches them. Fixed in Prisma 7, which changes how the client is generated and configured. |
-| `zod` 3 | Memory exhaustion validating oversized constrained collections | This one is in the request path. It is bounded here: every array the server accepts has a `.max(100)`, and Next.js caps a Server Action body at 1 MB before Zod sees it. Fixed in Zod 4, which changes the error-message API that every schema and form here uses. |
+| `zod` 3 | Memory exhaustion validating oversized constrained collections | This one is in the request path. It is bounded here: every array the server accepts has a `.max(100)`, and Next.js caps a Server Action body at 1 MB before Zod sees it — the worst that fits, half a million rows, took 0.4 s and 150 MB, and only a signed-in account can send it. Fixed in Zod 4, which changes the error-message API that every schema and form here uses. |
 
-Upgrading either is a contained piece of work, but not a dependency bump — do
-it on its own branch, with `npm run test:all` and `npm run test:e2e`.
+Next.js 16 is the upgrade to do first. Version 15 still gets security releases
+(15.5.31, December 2026) but came out in October 2024 and is near the end of
+them. It also carries a React bug that only 16 has the fix for: when a page is
+still arriving on a weak signal, React can lose its place in it (`Minified React
+error #418`) and draw the page again. Nothing flashes or moves, but text typed
+in the moment before that is lost — about one load in six at 1.6 Mbps, none in
+120 loads at 9 Mbps.
+
+Each of these is a contained piece of work, but not a dependency bump — do it on
+its own branch, with `npm run test:all` and `npm run test:e2e`.
 
 ---
 

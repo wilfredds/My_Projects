@@ -371,7 +371,8 @@ export interface DayClosing {
  * recorded for that day.
  */
 export async function dayClosing(db: PrismaClient, day: string): Promise<DayClosing> {
-  const [rows, jobs] = await Promise.all([
+  const dayJobs = { deletedAt: null, date: { gte: ymdToDate(day), lt: dayAfter(day) } };
+  const [rows, jobs, owed] = await Promise.all([
     db.payment.findMany({
       where: { ...livePayments, receivedOn: ymdToDate(day) },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
@@ -393,11 +394,10 @@ export async function dayClosing(db: PrismaClient, day: string): Promise<DayClos
         },
       },
     }),
-    db.job.aggregate({
-      _count: { _all: true },
-      _sum: { total: true, balance: true },
-      where: { deletedAt: null, date: { gte: ymdToDate(day), lt: dayAfter(day) } },
-    }),
+    db.job.aggregate({ _count: { _all: true }, _sum: { total: true }, where: dayJobs }),
+    // Apart, so that a job once paid for too much is not taken off what the
+    // others owe (see sumOwed in lib/calc.ts).
+    db.job.aggregate({ _sum: { balance: true }, where: { ...dayJobs, balance: { gt: 0 } } }),
   ]);
 
   const payments: ClosingPayment[] = rows.map((r) => ({
@@ -422,7 +422,7 @@ export async function dayClosing(db: PrismaClient, day: string): Promise<DayClos
     jobs: {
       count: jobs._count._all,
       billed: toPesos(toCentavos(jobs._sum.total ?? 0)),
-      unpaid: toPesos(toCentavos(jobs._sum.balance ?? 0)),
+      unpaid: toPesos(toCentavos(owed._sum.balance ?? 0)),
     },
   };
 }

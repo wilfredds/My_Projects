@@ -499,6 +499,7 @@
     "total": "합계",
     "amountPaid": "받은 금액",
     "balance": "잔액",
+    "overpaid": "초과 결제",
     "paymentMethod": "결제 방법",
     "notes": "메모",
     "thankYou": "믿고 맡겨 주셔서 감사합니다. 또 오세요!",

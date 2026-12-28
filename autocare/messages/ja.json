@@ -499,6 +499,7 @@
     "total": "合計",
     "amountPaid": "お支払い済み",
     "balance": "残額",
+    "overpaid": "過払い",
     "paymentMethod": "支払い方法",
     "notes": "メモ",
     "thankYou": "ご利用ありがとうございました。またお越しください！",

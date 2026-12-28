@@ -499,6 +499,7 @@
     "total": "合计",
     "amountPaid": "已付",
     "balance": "尚欠",
+    "overpaid": "多付",
     "paymentMethod": "付款方式",
     "notes": "备注",
     "thankYou": "谢谢您的信任，欢迎再来！",

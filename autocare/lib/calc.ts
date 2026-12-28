@@ -165,6 +165,17 @@ export function deriveStatus(balanceCentavos: number, amountPaidCentavos: number
 }
 
 /**
+ * What is still owed on these jobs, together.
+ *
+ * A job paid for more than it cost owes nothing, and its extra must not be
+ * taken off what somebody else owes. The app refuses to record one now, but
+ * shops have them from before it did.
+ */
+export function sumOwed(balances: MoneyLike[]): number {
+  return toPesos(balances.reduce<number>((sum, b) => sum + Math.max(0, toCentavos(b)), 0));
+}
+
+/**
  * Format a peso amount for display. The currency is always PHP; only the digit
  * grouping follows the viewer's language.
  */

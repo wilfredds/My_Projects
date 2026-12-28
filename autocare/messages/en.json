@@ -499,6 +499,7 @@
     "total": "TOTAL",
     "amountPaid": "Amount paid",
     "balance": "Balance",
+    "overpaid": "Overpaid by",
     "paymentMethod": "Paid by",
     "notes": "Notes",
     "thankYou": "Thank you for your trust. Come again!",
