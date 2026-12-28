@@ -486,8 +486,8 @@
 /* The daily closing sheet (/reports/day) on paper: kept with the day's cash,
    so it has to be short. On screen every row is a 64px touch target in 18px
    type; on paper that ran to three pages for a quiet day. Here rows lose
-   their height and padding and the type drops to 10pt, which puts an ordinary
-   day on one page. */
+   their height and padding, the type drops to 10pt and the boxes go two across,
+   which puts an ordinary day (a dozen payments) on one page. */
 @media print {
   .closing-sheet {
     font-size: 10pt;
@@ -508,6 +508,19 @@
 
   .closing-sheet section > * + * {
     margin-top: 1mm !important;
+  }
+
+  /* The boxes go two across, and a payment takes one line. One under the other
+     they filled the sheet, and a day with six payments took a second one.
+     e2e/09-closing.spec.ts counts. */
+  .closing-sheet .closing-parts {
+    columns: 2;
+    column-gap: 5mm;
+  }
+
+  .closing-sheet .closing-parts > * {
+    break-inside: avoid;
+    margin: 0 0 3mm !important;
   }
 
   .closing-sheet h2 {
@@ -536,6 +549,41 @@
     font-size: 8.5pt !important;
   }
 
+  /* Each payment: who, how and how much, in columns as wide as they need, so
+     they can be ticked off one by one. */
+  .closing-sheet .closing-payments ul {
+    display: grid;
+    grid-template-columns: auto auto auto;
+  }
+
+  .closing-sheet .closing-payments li {
+    display: grid !important;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    padding: 0.7mm 3mm !important;
+  }
+
+  .closing-sheet .closing-payments li > span:first-child {
+    display: contents;
+  }
+
+  .closing-sheet .closing-payments li > .num {
+    text-align: right;
+  }
+
+  .closing-sheet .closing-payments li span {
+    font-size: 9.5pt !important;
+  }
+
+  .closing-sheet .closing-payments li > span:first-child > span + span {
+    font-size: 8.5pt !important;
+  }
+
+  .closing-sheet > dl.print-only dt,
+  .closing-sheet > dl.print-only dd {
+    font-size: 13pt !important;
+  }
+
   /* The two figures that matter stay the largest thing on the sheet. */
   .closing-sheet dd .text-total {
     font-size: 13pt !important;
@@ -549,11 +597,19 @@
     text-decoration: none !important;
   }
 
-  /* The signature line never goes to a page of its own. */
-  .closing-sheet footer {
-    padding-top: 2mm !important;
+  /* When it was printed, and room to sign beside it. */
+  .closing-sheet > footer {
+    display: flex !important;
+    justify-content: space-between;
+    align-items: baseline;
+    border: 0 !important;
+    padding-top: 7mm !important;
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+
+  .closing-sheet > footer > * + * {
+    margin-top: 0 !important;
   }
 
   /* The app shell's screen padding and full-height wrapper would push the
@@ -567,7 +623,4 @@
     padding: 0 !important;
   }
 
-  .closing-sheet footer > * + * {
-    margin-top: 6mm !important;
-  }
 }

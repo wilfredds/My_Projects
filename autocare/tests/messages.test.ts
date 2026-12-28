@@ -126,12 +126,18 @@ test('every message the code asks for exists', () => {
         wanted.add(namespace ? `${namespace}.${m[1]}` : m[1]!);
       }
     }
-    // Keys handed around as text: 'errors.noSignal'.
+    // Keys handed around as text: 'errors.noSignal', or the start of a family
+    // that a stored code completes: 'job.method_' and "CASH".
     for (const m of source.matchAll(/'(\w+)\.(\w+)'/g)) {
       if (namespaces.has(m[1]!)) wanted.add(`${m[1]}.${m[2]}`);
     }
     checked += wanted.size;
-    for (const key of wanted) if (!english.has(key)) missing.push(`${file}: ${key}`);
+    for (const key of wanted) {
+      const found = key.endsWith('_')
+        ? [...english.keys()].some((known) => known.startsWith(key))
+        : english.has(key);
+      if (!found) missing.push(`${file}: ${key}`);
+    }
   }
   assert.deepEqual(missing, []);
   assert.ok(checked > 500, `only ${checked} uses found — has the way messages are read changed?`);

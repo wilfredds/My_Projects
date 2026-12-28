@@ -302,8 +302,8 @@ Makikita po ninyo sa isang pahina:
 - **Bawat bayad** — isa-isa, may oras, pangalan ng customer at plaka.
 
 Kung gusto ninyong itabi sa papel, pindutin ang **I-print** — karaniwan po ay
-isang pahina lang (dalawa kung marami ang bayad sa araw na iyon), may linya
-sa baba para pirmahan ng nagbilang.
+isang pahina lang (dalawa kung mahigit sa isang dosena ang bayad sa araw na
+iyon), may linya sa baba para pirmahan ng nagbilang.
 
 Para makita ang ibang araw: **Nakaraang araw**, o piliin sa **Pumili ng
 araw**.
@@ -391,7 +391,7 @@ kung dayuhan ang gumagamit.
 | **Mga Ulat** | Magkano ang kinita ngayong araw, linggo, o buwan. Sino ang pinakamalaking customer. Anong piyesa ang madalas gamitin. |
 | **Mga User** | Gumawa ng account para sa katulong ninyo. Puwede rin ninyong i-off o palitan ang password nila. |
 | **Mga Setting** | Baguhin ang pangalan, address, numero at TIN ng shop na lumalabas sa resibo. Dito rin po ang logo at kulay ng shop (basahin ang 8-B). |
-| **Talaan ng Ginawa** | Makikita ninyo ang lahat ng nangyari — sino ang nag-log in at sino ang nagbago ng ano. |
+| **Talaan ng Ginawa** | Makikita ninyo ang lahat ng nangyari, araw-araw: sino ang gumawa, aling trabaho, at magkano. Pindutin ang numero ng trabaho para buksan ito. |
 | **Basurahan** | Nandito po ang mga trabahong nabura. **Puwede pong ibalik.** Basahin ang bilang 8-A sa ibaba. |
 
 Ang mga katulong (staff) po ay puwede lang magtala ng trabaho, magdagdag ng

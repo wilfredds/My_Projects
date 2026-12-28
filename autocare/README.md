@@ -50,7 +50,7 @@ at another talyer or car-care shop.
 | **Pagsasara ng araw** (Daily closing) | admin | One day's money on one sheet: the total, the **cash that should be in the drawer** (cash received less cash expenses), GCash, who received what, the day's expenses and every payment in order. An ordinary day prints on one page. |
 | **Users** | admin | Create staff accounts, turn them on and off, change passwords, unlock accounts. |
 | **Settings** | admin | The shop's logo and colour, the details and TIN printed on receipts, and your own language. |
-| **Activity Log** | admin | Every login and every change anyone made. |
+| **Activity Log** | admin | Every login and every change anyone made, day by day and in words: which job, how much, by whom. |
 
 ### Not built in v1 (by design)
 
@@ -698,7 +698,7 @@ npm run typecheck
 npm run build && npm run test:e2e   # the whole app in a real browser
 ```
 
-188 checks in 22 files, all against real code:
+192 checks in 23 files, all against real code:
 
 | File | What it proves |
 | --- | --- |
@@ -723,10 +723,11 @@ npm run build && npm run test:e2e   # the whole app in a real browser
 | `tests/requests.test.ts` (4) | every server action checks who is asking; what a lost signal, a new version and a crash each say; where a login may lead |
 | `tests/messages.test.ts` (3) | six languages with the same keys and values, and every key the code uses |
 | `tests/receipt-pdf.test.ts` (2) | an ordinary job's PDF is one page, with everything filled in |
+| `tests/audit-details.test.ts` (4) | the activity log in words: every action the app records, in six languages, with no code, id or message key left in |
 
 ### End-to-end tests
 
-`e2e/` holds 66 Playwright tests that use the built app the way the shop does
+`e2e/` holds 68 Playwright tests that use the built app the way the shop does
 — on a phone-sized screen in Filipino, plus a desktop pass — and fail on any
 browser error or blocked script. They cover logging in, lockout and logout; a
 job recorded through every wizard step, its receipt, PDF, edit, partial
@@ -864,7 +865,8 @@ lib/
   expenses.ts            Gastos — the shop's own spending, its sums and who may remove what
   collections.ts         Singilin — owed jobs grouped by customer
   app-install.ts         the manifest, the short name and the icon version
-  audit.ts  prisma.ts  settings.ts  jobs.ts  password.ts  rate-limit.ts
+  audit.ts               writes the activity log; audit-details.ts — puts an entry in the owner's words
+  prisma.ts  settings.ts  jobs.ts  password.ts  rate-limit.ts
   pdf/receipt-pdf.tsx    the A4 PDF
 messages/                fil, en, es, ja, ko, zh
 i18n/                    locale registry + next-intl request config

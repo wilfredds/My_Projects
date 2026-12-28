@@ -18,7 +18,7 @@ npm test            # money, typed amounts, wizard rules, search, messages, acti
 npm run test:db     # saving, integrity, security, access control, setup, reminders, payments, expenses, search — needs PostgreSQL
 npm run test:all    # both
 npm run build       # prisma generate && next build
-npm run test:e2e    # 66 Playwright tests against the built app — run build first
+npm run test:e2e    # 68 Playwright tests against the built app — run build first
 npm run dev
 node scripts/check-contrast.mjs   # WCAG AA for every colour pairing × 4 accents
 ```
@@ -98,8 +98,13 @@ installing. The hook copies `.env.example` if it is missing.
 - **Dates in an address go through `readRange`** (`lib/reminders.ts`): impossible
   ones are ignored, reversed ones are swapped. Filter jobs with `datedWithin`.
 - **An ordinary receipt is one sheet**, the PDF and the browser's print, on A4
-  and on short bond (Letter). `tests/receipt-pdf.test.ts` and
-  `e2e/12-receipt.spec.ts` count pages. Do not put a paper size in `@page`.
+  and on short bond (Letter), and so is an ordinary day's closing.
+  `tests/receipt-pdf.test.ts`, `e2e/12-receipt.spec.ts` and
+  `e2e/09-closing.spec.ts` count pages. Do not put a paper size in `@page`.
+- **The activity log is read by the owner.** `lib/audit-details.ts` puts each
+  stored entry in words; a new action, or a new key in an entry's `metadata`,
+  has to be given words there (the compiler and `tests/audit-details.test.ts`
+  insist). Never print `metadata` or an id on the page.
 - **Authorization lives in `lib/rbac.ts`**, with `tests/access-control.test.ts`
   asserting that only admins may delete, restore or purge, and that a
   signed-out visitor has no capability at all.
