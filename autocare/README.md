@@ -182,24 +182,16 @@ Follow these in order. It takes about fifteen minutes.
 1. Go to <https://neon.tech> and sign up (the free tier is enough).
 2. Click **New Project**. Name it `autocare`. Pick the region closest to the
    Philippines (Singapore is usually the best choice).
-3. When it finishes, Neon shows a **Connection string**. Copy the **direct**
-   one — the host does *not* contain `-pooler`:
+3. When it finishes, Neon shows a **Connection string**. Copy it:
 
    ```
    postgresql://user:password@ep-xxxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
    ```
 
-   Not the pooled one. Migrations run automatically on every production deploy
-   (see [If a later deploy needs a schema change](#if-a-later-deploy-needs-a-schema-change)),
-   and Prisma's migration engine takes an advisory lock that PgBouncer — which
-   is what Neon's pooled endpoint is — does not support. Pointing
-   `DATABASE_URL` at the pooled host makes those deploys fail.
-
-   If you later outgrow a direct connection, keep the pooled string in
-   `DATABASE_URL`, add the direct one as `DIRECT_URL`, and declare
-   `directUrl = env("DIRECT_URL")` in the datasource block. That is the proper
-   split, and it is not set up in advance because declaring `directUrl` makes
-   the variable mandatory and a missing one fails every build.
+   Neon has two for every database: a direct one, and a pooled one with
+   `-pooler` in the host. Either will do. The app runs on the one you paste, and
+   the build uses the direct one for migrations by itself (see
+   [If a later deploy needs a schema change](#if-a-later-deploy-needs-a-schema-change)).
 
 4. Keep this tab open — you need that string in Step 3.
 
@@ -225,7 +217,7 @@ git push
 
    | Name | Value |
    | --- | --- |
-   | `DATABASE_URL` | the **direct** connection string from Step 1 (no `-pooler`) |
+   | `DATABASE_URL` | the connection string from Step 1 |
    | `AUTH_SECRET` | run `openssl rand -base64 32` and paste the result |
 
    Optionally also add `SHOP_TIMEZONE` = `Asia/Manila`.
@@ -286,18 +278,20 @@ for your domain registrar.
 ### If a later deploy needs a schema change
 
 Migrations apply themselves on Vercel. `vercel.json` points the Build Command
-at `npm run build:vercel`, which is:
+at `npm run build:vercel`, which runs `scripts/vercel-build.ts`. For a
+production deploy that means:
 
-```
-if [ "$VERCEL_ENV" = production ]; then prisma migrate deploy; fi \
-  && prisma generate && next build
-```
+1. check the settings (`scripts/install-settings.ts`). A missing `DATABASE_URL`
+   or `AUTH_SECRET`, or an address pasted with something around it, stops the
+   build and is explained at the end of its log;
+2. `prisma migrate deploy`, over the database's direct address;
+3. `prisma generate` and `next build`. A preview does only this step.
 
 So the flow for a schema change is: edit `prisma/schema.prisma`, run
 `npx prisma migrate dev` locally to create the migration, commit it, push, and
 merge. The **production** deploy applies it to Neon before it builds.
 
-Four things worth knowing about that:
+Things worth knowing about that:
 
 - **Only production migrates.** Preview and production share one
   `DATABASE_URL`, so without the `VERCEL_ENV` guard every preview build would
@@ -320,22 +314,19 @@ Four things worth knowing about that:
 - **`npm run build` is unchanged** and still just `prisma generate && next
   build`. Local and CI builds do not touch anybody's database; only the Vercel
   production path migrates.
-- **If the build fails on an advisory lock or a prepared-statement error**,
-  `DATABASE_URL` is pointing at Neon's *pooled* endpoint (the host contains
-  `-pooler`). Prisma's migration engine needs a direct connection. Fix it by
-  adding Neon's direct string as a second variable and telling Prisma about it:
-
-  ```prisma
-  datasource db {
-    provider  = "postgresql"
-    url       = env("DATABASE_URL")   // pooled — used by the app
-    directUrl = env("DIRECT_URL")     // direct — used by migrations
-  }
-  ```
-
-  Then add `DIRECT_URL` in Vercel → Settings → Environment Variables. This is
-  not set up in advance because declaring `directUrl` makes the variable
-  mandatory, and a missing one fails every build.
+- **Migrations never go through Neon's pooler.** Prisma holds a lock on one
+  connection while it migrates. A pooler (Neon's is PgBouncer) keeps that
+  connection, lock and all, after Prisma has gone. Reproduced with a real
+  PgBouncer: a new shop's first deploy worked; the next one, made while the app
+  was in use, got another connection and gave up waiting for the lock after ten
+  seconds; and from then on the direct address was blocked too, until the
+  pooler let go. So the build takes `-pooler` out of the host before it
+  migrates. It needs no second variable (`DIRECT_URL`) that somebody has to
+  remember. The app itself is fine on the pooler: the database checks and the
+  browser suite pass with everything behind PgBouncer in transaction mode.
+- **The app runs in Singapore** (`regions` in `vercel.json`), next to the
+  database. Vercel's own default is Washington, D.C., and every page makes
+  several queries.
 
 ---
 
@@ -698,7 +689,7 @@ npm run typecheck
 npm run build && npm run test:e2e   # the whole app in a real browser
 ```
 
-192 checks in 23 files, all against real code:
+200 checks in 24 files, all against real code:
 
 | File | What it proves |
 | --- | --- |
@@ -724,6 +715,7 @@ npm run build && npm run test:e2e   # the whole app in a real browser
 | `tests/messages.test.ts` (3) | six languages with the same keys and values, and every key the code uses |
 | `tests/receipt-pdf.test.ts` (2) | an ordinary job's PDF is one page, with everything filled in |
 | `tests/audit-details.test.ts` (4) | the activity log in words: every action the app records, in six languages, with no code, id or message key left in |
+| `tests/install.test.ts` (8) | a new shop's settings: what is missing or pasted wrong stops the build and is named, without repeating a password; migrations take the direct address |
 
 ### End-to-end tests
 
@@ -871,6 +863,7 @@ lib/
 messages/                fil, en, es, ja, ko, zh
 i18n/                    locale registry + next-intl request config
 prisma/                  schema, migrations, seed
+scripts/                 vercel-build.ts (what Vercel runs), install-settings.ts, helpers
 tests/                   unit and database tests
 e2e/                     Playwright tests of the whole app
 ```

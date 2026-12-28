@@ -19,28 +19,40 @@ a [Neon](https://neon.tech) account and a [Vercel](https://vercel.com) account.
 ## 1. A database for the shop (Neon)
 
 1. In Neon, **New Project**. Name it after the shop (`talyer-ni-mang-ben`).
-   Region: **Singapore** (closest to the Philippines).
-2. Copy the **direct** connection string — the host must **not** contain
-   `-pooler`. Migrations need a direct connection; the main README explains why.
+   Region: **Singapore** (closest to the Philippines, and where the app runs).
+2. Copy the **connection string** it shows you: all of it, starting with
+   `postgresql://`, without `psql` or quotes around it. Neon has two for every
+   database, one with `-pooler` in it. Either will do.
+
+You can also skip this step and let Vercel make the database, so that no
+password is ever copied: see the end of step 2.
 
 ## 2. The app (Vercel)
 
 1. **Add New → Project**, and pick this repository.
-2. **Root Directory:** `autocare`. Framework: Next.js. Leave the build command
-   alone — `vercel.json` already sets it to `npm run build:vercel`, which
-   creates and updates the tables on every production deploy.
+2. **Root Directory:** `autocare`. Framework: Next.js. Leave everything else
+   alone — `vercel.json` already sets the build command, and has the app run in
+   Singapore, next to the database.
 3. **Environment Variables:**
 
    | Name | Value |
    | --- | --- |
-   | `DATABASE_URL` | the direct connection string from step 1 |
-   | `AUTH_SECRET` | the output of `openssl rand -base64 32` — a new one for every shop |
+   | `DATABASE_URL` | the connection string from step 1 |
+   | `AUTH_SECRET` | at least 32 random letters and numbers, new for every shop. `openssl rand -base64 32` makes one; so does typing at random. Nobody has to remember it |
    | `SETUP_CODE` | a one-time code you make up, at least 8 characters, e.g. `mangben-2026-setup` |
 
 4. **Deploy.**
 
 The first deploy creates the database tables itself; there is nothing to run
-by hand.
+by hand. If a setting is missing or was pasted wrong, the build stops, and the
+end of its log says which one and what to do about it.
+
+**If Vercel makes the database instead.** Leave `DATABASE_URL` out. The first
+deploy then stops and says there is no database yet, which is expected. Open
+the project's **Storage** tab, create a **Neon** database (region: Singapore)
+and connect it to the project; Vercel fills in `DATABASE_URL` itself. Then go to
+**Deployments**, open the menu (**⋯**) of the latest one and choose
+**Redeploy**.
 
 Do **not** run `npm run seed` or paste `prisma/bootstrap.sql` for another shop.
 Both are HI-OCTEN's: they create HI-OCTEN's owner accounts, with passwords that

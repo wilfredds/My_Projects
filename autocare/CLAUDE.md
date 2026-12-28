@@ -188,9 +188,16 @@ installing. The hook copies `.env.example` if it is missing.
 seed, `npm run test:db`, build and `npm run test:e2e` against a real PostgreSQL
 service container. It is path-filtered to `autocare/**`, and uses `npm ci`.
 
-Vercel's production build (`npm run build:vercel`) runs `prisma migrate
-deploy`, so a merged migration applies itself to every shop's database. Keep
-migrations additive.
+Vercel's production build (`npm run build:vercel` → `scripts/vercel-build.ts`)
+checks the shop's settings, runs `prisma migrate deploy`, then builds, so a
+merged migration applies itself to every shop's database. Keep migrations
+additive. CI builds with the same command.
+
+- **A setting the app cannot run without** goes in `scripts/install-settings.ts`,
+  in words an installer understands. A missing one must stop the build, not
+  turn up later as "nobody can log in". Never print a value: logs get shared.
+- **Never migrate through a pooler** (`-pooler` in the host). It leaves Prisma's
+  lock behind and a later deploy hangs on it. `directAddress()` handles it.
 
 ## Gotchas
 
