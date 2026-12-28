@@ -80,8 +80,8 @@
       <div><dt>My part</dt><dd>Sole developer, as a paid freelance project</dd></div>
       <div><dt>For</dt><dd>Hiroshi Master Grill Samgyupsal, General Trias</dd></div>
       <div><dt>Built with</dt><dd>Next.js 16, TypeScript, Tailwind CSS 4, Zod, Supabase and PostgreSQL</dd></div>
-      <div><dt>Tested</dt><dd>132 tests, plus 43 checks on the access rules on every push</dd></div>
-      <div><dt>Status</dt><dd>Live. The restaurant has not started taking bookings through it yet.</dd></div>
+      <div><dt>Tested</dt><dd>132 tests, plus 52 checks on the access rules on every push</dd></div>
+      <div><dt>Status</dt><dd>The site is live. Online booking and the staff portal are not connected to a database yet.</dd></div>
     </dl>
     <nav class="toc" aria-label="On this page">
       <p>On this page</p>
@@ -132,7 +132,7 @@
           </table>
         </div>
         <p>Whoever sends it, a request always starts as pending. On the crew’s screen the portal also masks guests’ phone numbers. The host and the owner see them in full.</p>
-        <p>43 tests act as each of these people against a real PostgreSQL database, on every push. They exist because a policy loosened by a later change would not make any other test fail.</p>
+        <p>52 tests act as each of these people against a real PostgreSQL database, on every push. They exist because a policy loosened by a later change would not make any other test fail.</p>
       </section>
 
       <section id="costs">
@@ -153,7 +153,7 @@
 
       <section id="now">
         <h2>What is still open</h2>
-        <p>The site is live, and the restaurant has not started taking bookings through it yet. The address, phone number, hours and menu are still placeholders. They sit in two files, with a go-live list of what each one feeds, because the same details go to Google as structured data and wrong ones there are worse than none.</p>
+        <p>The site is live, but online booking and the staff portal are not connected to a database yet. Until they are, a request sent from the live site is not saved. The address, phone number, hours and menu are still placeholders. They sit in two files, with a go-live list of what each one feeds, because the same details go to Google as structured data and wrong ones there are worse than none.</p>
       </section>
   </article>
 </div>
