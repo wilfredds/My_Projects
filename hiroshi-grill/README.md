@@ -67,7 +67,9 @@ it can be corrected in one place:
 - `src/lib/menu.ts` — packages, prices, à la carte items, house rules
 
 The address, phone number and hours are also fed to Google as structured data.
-Publishing wrong ones there is worse than publishing none.
+Publishing wrong ones there is worse than publishing none, so until they are real
+the site asks search engines not to list it. `detailsAreReal` in `restaurant.ts`
+is the switch.
 
 [`GOLIVE.md`](GOLIVE.md) Phase A lists every placeholder field and what each one
 feeds, so none get missed.

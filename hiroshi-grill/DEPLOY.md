@@ -24,6 +24,9 @@ see when the link is shared. **Publishing a wrong phone number or wrong opening
 hours for a real restaurant is worse than publishing none** — people turn up to
 a closed door, or call a stranger.
 
+Until they are replaced, the site asks search engines not to list it. Set
+`detailsAreReal` to `true` in `src/lib/restaurant.ts` in the same edit.
+
 ### 2. Stand up the Supabase project
 
 Follow [`supabase/README.md`](supabase/README.md). Until it exists:

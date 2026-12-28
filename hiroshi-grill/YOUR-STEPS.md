@@ -276,6 +276,9 @@ Expect `content-security-policy`, `strict-transport-security`,
 - [ ] Paste the URL into Messenger — the preview card renders.
 - [ ] [Google Rich Results Test](https://search.google.com/test/rich-results) →
       picks up the Restaurant schema with your real details.
+- [ ] View the page source and search for `robots`. It says `index, follow`. If
+      it says `noindex`, `detailsAreReal` in `src/lib/restaurant.ts` is still
+      `false` and nobody can find the site by searching.
 
 ## Step 14. Schedule the rate-limit cleanup
 
@@ -314,6 +317,6 @@ I can still do, any time — no accounts needed:
 - **Phase A, the placeholder data.** Give me the real address, phone, opening
   hours and prices and I will replace every value in `src/lib/restaurant.ts` and
   `src/lib/menu.ts`, keep `hours`/`hoursSpec` and `phone`/`phoneHref` in step,
-  and push it.
+  let search engines list the site, and push it.
 - Any bug you hit in Steps 7–13 — paste the error and I will fix it.
 - Cloudflare Turnstile wiring, if junk bookings start arriving.
