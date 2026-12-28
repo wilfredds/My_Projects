@@ -78,7 +78,7 @@ Every project now has a workflow, each path-filtered to its own directory:
 |---|---|
 | `autocare-ci.yml` | lint, typecheck, test, migrate, seed, DB tests, build, 48 Playwright e2e tests |
 | `rallyready-ci.yml` | `npm run verify` — typecheck, lint, 557 tests, build |
-| `hiroshi-ci.yml` | lint, 132 tests, build, 50 RLS policy tests against a Postgres service |
+| `hiroshi-ci.yml` | lint, 132 tests, build, 52 RLS policy tests against a Postgres service |
 | `firestore-rules-ci.yml` | 144 rules assertions against the real Firestore and Storage emulators |
 | `static-sites-ci.yml` | parses all JS in the three static sites |
 | `deploy-web.yml` | builds `cyclemind_ai` for web and publishes to Pages |

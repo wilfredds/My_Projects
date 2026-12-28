@@ -49,7 +49,7 @@ npm run db:test
 ```
 
 This drops and recreates a local `hiroshi_test` database, applies the real
-`schema.sql`, and runs 50 assertions covering every row in the spec's §9
+`schema.sql`, and runs 52 assertions covering every row in the spec's §9
 checklist. It needs a local Postgres (or
 `docker run -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:16`), but **no
 Supabase project** — `local/00-supabase-shim.sql` stands in for the `auth`

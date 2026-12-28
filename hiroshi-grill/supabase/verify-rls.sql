@@ -448,6 +448,23 @@ select test.record(
   'rate limit: caller CANNOT delete their own counter',
   test.run($q$delete from public.rate_limits$q$) like 'error:%');
 
+-- The clean-up works on every counter at once, so it belongs to the scheduler
+-- and to nobody who is being counted.
+select test.record(
+  'rate limit: caller CANNOT run the clean-up',
+  test.run($q$select public.prune_rate_limits(0)$q$) = 'error:42501',
+  test.run($q$select public.prune_rate_limits(0)$q$));
+
+reset role;
+
+set role authenticated;
+set request.jwt.claims = '{"sub":"33333333-3333-3333-3333-333333333333"}';
+
+select test.record(
+  'rate limit: not even the owner''s login can run the clean-up',
+  test.run($q$select public.prune_rate_limits(0)$q$) = 'error:42501',
+  test.run($q$select public.prune_rate_limits(0)$q$));
+
 reset role;
 
 -- ===========================================================================

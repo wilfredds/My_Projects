@@ -194,7 +194,7 @@ script you run by hand and not a page on the internet.
 
 ```bash
 npm test        # 126 endpoint, login, CSP and status tests
-npm run db:test # 50 RLS assertions against a scratch Postgres
+npm run db:test # 52 RLS assertions against a scratch Postgres
 npm run lint
 npm run build
 ```

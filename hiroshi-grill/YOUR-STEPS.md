@@ -138,7 +138,7 @@ npm run lint
 npm run build
 ```
 
-`npm run db:test` (50 RLS assertions) needs a local Postgres. If you have Docker:
+`npm run db:test` (52 RLS assertions) needs a local Postgres. If you have Docker:
 
 ```bash
 docker run -d -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:16

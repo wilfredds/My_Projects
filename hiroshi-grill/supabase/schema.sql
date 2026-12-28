@@ -579,4 +579,9 @@ revoke all on public.rate_limits from anon, authenticated;
 -- the check. It can call it and nothing else — the function decides what
 -- happens to the table.
 grant execute on function public.check_rate_limit(text, int, int) to anon, authenticated;
+
+-- The clean-up is for the scheduler alone. A new function starts out open to
+-- everyone, so that has to be taken back by name. pg_cron runs a job as whoever
+-- scheduled it, which here is the function's owner, and an owner keeps access.
+revoke execute on function public.prune_rate_limits(int) from public, anon, authenticated;
 grant execute on function public.prune_rate_limits(int) to service_role;

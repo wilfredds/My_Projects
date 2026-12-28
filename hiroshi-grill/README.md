@@ -46,14 +46,14 @@ site.
 | # | Milestone | State |
 | --- | --- | --- |
 | 1 | Scaffold, design tokens, public site | **Done** |
-| 2 | Supabase tables, RLS policies | **Done** — 50 policy tests pass |
+| 2 | Supabase tables, RLS policies | **Done** — 52 policy tests pass |
 | 3 | `/api/reservations` — server validation + rate limit | **Done** — 35 endpoint tests |
 | 4 | Supabase Auth login at `/portal` | **Done** — 31 sign-in tests |
 | 5 | `/portal/dashboard` with role-aware controls | **Done** — 28 dashboard tests |
 | 6 | Honeypot/Turnstile, per-role testing | **Done** — Turnstile optional, 14 tests; 24 CSP tests |
 | 7 | SEO + deploy | Site ready; deploy needs your Supabase project |
 
-`npm test` runs 132 of those; the 50 policy tests are separate and need a
+`npm test` runs 132 of those; the 52 policy tests are separate and need a
 database, so they run under `npm run db:test`. Both suites run in CI on every
 push that touches this project. If you change a count here, run the suite first
 — these numbers drifted once already.
@@ -152,7 +152,7 @@ only until someone opens the network tab. A view masks the numbers for crew, and
 the column underneath it is closed to every staff login.
 
 **Tested, not asserted** — two suites, both offline and both fast.
-`npm run db:test` builds a scratch database, applies the real schema and runs 50
+`npm run db:test` builds a scratch database, applies the real schema and runs 52
 assertions covering the spec's §9 checklist, impersonating each role the way a
 real request does. `npm test` drives the reservation endpoint, sign-in, the
 dashboard's role rules, Turnstile and the CSP itself through 132 cases,
@@ -327,7 +327,7 @@ src/
   proxy.ts            per-request CSP nonce
 supabase/
   schema.sql          tables, policies, triggers, the masked staff view
-  verify-rls.sql      50 policy tests
+  verify-rls.sql      52 policy tests
   local/              Supabase shim so the tests run without a project
 tests/                          npm test — 132 in total
   reservation-handler.test.ts   35
