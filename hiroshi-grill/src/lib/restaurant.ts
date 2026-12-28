@@ -11,6 +11,18 @@
  * phone number there is worse than publishing none at all.
  */
 
+/**
+ * Are the details in this file and in menu.ts the real ones?
+ *
+ * While this is false, every page asks search engines not to list it (`robots`
+ * in src/app/layout.tsx). Anyone with the link can still open the site, but
+ * nobody is sent to a wrong address by a search.
+ *
+ * Set it to true in the same edit that replaces the last PLACEHOLDER. If it
+ * stays false after that, nobody can find the restaurant by searching.
+ */
+export const detailsAreReal = false;
+
 export const restaurant = {
   name: "Hiroshi Master Grill",
   shortName: "Hiroshi",

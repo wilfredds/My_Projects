@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Fraunces, Hanken_Grotesk } from "next/font/google";
 import { headers } from "next/headers";
 
-import { restaurant, restaurantJsonLd } from "@/lib/restaurant";
+import { detailsAreReal, restaurant, restaurantJsonLd } from "@/lib/restaurant";
 import { siteUrl as resolveSiteUrl } from "@/lib/site";
 import "./globals.css";
 
@@ -52,7 +52,9 @@ export const metadata: Metadata = {
     title: `${restaurant.name} — ${restaurant.tagline}`,
     description: restaurant.description,
   },
-  robots: { index: true, follow: true },
+  /* Listed only once the business details are the real ones. robots.txt stays
+     open either way: a crawler has to read the page to find this request. */
+  robots: { index: detailsAreReal, follow: detailsAreReal },
   /* One canonical URL, so the same page reached via a preview domain, a
      trailing slash or a tracking query does not read as three pages competing
      with each other in search results. */

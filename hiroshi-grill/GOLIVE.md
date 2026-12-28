@@ -84,6 +84,19 @@ curl -s http://localhost:3000 | grep -o '"telephone":"[^"]*"'
 That is the number Google will publish. If it is still `(046) 000-0000`, you
 missed a file.
 
+### A4. Let search engines list the site
+
+While the details are fake, every page asks search engines not to list it. Once
+A1 and A2 are done, set `detailsAreReal` to `true` near the top of
+`src/lib/restaurant.ts`, then check:
+
+```bash
+curl -s http://localhost:3000 | grep -o '<meta name="robots"[^>]*>'
+```
+
+It should say `index, follow`. If it says `noindex`, nobody will find the
+restaurant by searching.
+
 ---
 
 ## Phase B — Stand up Supabase
@@ -312,6 +325,7 @@ Work through this list against the live URL:
 - [ ] Run it through
       [Google's Rich Results Test](https://search.google.com/test/rich-results).
       The Restaurant schema should be picked up with your real details.
+- [ ] The page source says `index, follow`, not `noindex` (step A4).
 - [ ] Submit the sitemap in Google Search Console.
 
 ### Two settings only the dashboard can make
