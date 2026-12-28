@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Francis Wilfred Antiporda | Full-stack Developer</title>
-<meta name="description" content="Fourth-year BS Information Technology student at Lyceum of the Philippines University, Cavite. Full-stack developer working in Next.js, React, Flutter and Firebase. Nine projects, six of them live.">
+<title>Francis Wilfred Antiporda | Front-End Developer in Cavite</title>
+<meta name="description" content="Francis Wilfred Antiporda, front-end developer intern in Cavite. Software for a flood office, a fire station, a car shop and a grill, with code to check.">
 <meta name="author" content="Francis Wilfred Antiporda">
-<meta name="theme-color" content="#0C1110" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#E9EDE8" media="(prefers-color-scheme: light)">
-<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#F4F8FA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B151C" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
 
 <meta property="og:url" content="https://wilfred-website.vercel.app/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Francis Wilfred Antiporda | Full-stack Developer">
-<meta property="og:description" content="Nine projects across Next.js, React, Flutter and Firebase, six of them live, with the tests and CI to back them.">
+<meta property="og:title" content="Francis Wilfred Antiporda | Front-End Developer in Cavite">
+<meta property="og:description" content="Software for a river, a fire station, a car shop and a grill, all in northern Cavite. Live sites, source code and tests you can check.">
 <meta property="og:image" content="https://wilfred-website.vercel.app/assets/img/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -21,945 +21,599 @@
 <meta name="twitter:image" content="https://wilfred-website.vercel.app/assets/img/og.jpg">
 
 <link rel="canonical" href="https://wilfred-website.vercel.app/">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%230C1110'/><text x='50' y='73' font-size='60' font-family='Arial,Helvetica,sans-serif' font-weight='700' fill='%237FC9BC' text-anchor='middle' letter-spacing='-3'>FA</text></svg>">
+<link rel="icon" href="assets/img/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/img/avatar-sm.jpg">
 
-<link rel="preload" href="assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/overpass-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
 <script src="js/boot.js"></script>
 </head>
-<body>
+<body class="home">
 <!-- The name intro. Hidden unless boot.js chose to play it; decorative, so
      screen readers skip it and read the page underneath. -->
-<div class="intro" aria-hidden="true">
-  <p class="intro-name"><span class="intro-word">Francis</span> <span class="intro-word"><em>Wilfred</em></span> <span class="intro-word">Antiporda</span></p>
-  <span class="intro-rule"></span>
-</div>
+<div class="intro" aria-hidden="true"><div class="intro-sea"></div><p class="intro-name"><span><b>Francis</b></span> <span><b>Wilfred</b></span> <span><b>Antiporda</b></span></p></div>
 <a class="skip" href="#main">Skip to content</a>
 
-<nav class="nav" aria-label="Primary">
-  <div class="wrap nav-inner">
-    <a class="nav-brand" href="#top">Francis W. Antiporda</a>
-    <ul class="nav-links">
-      <li><a href="#projects">projects</a></li>
-      <li><a href="#stack">stack</a></li>
-      <li><a href="#education">experience</a></li>
-      <li><a href="#certs">certs</a></li>
-      <li><a href="#skills">skills</a></li>
-      <li><a href="#contact">contact</a></li>
-    </ul>
-      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to light theme">
-        <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-        <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-      </button>
-  </div>
-</nav>
-
-<main id="main">
-<span id="top"></span>
-
-<!-- ============================================================== hero -- -->
-<header class="hero">
-  <div class="wrap hero-grid">
-    <div>
-      <p class="hero-kicker reveal">Front-end developer intern at Certicode</p>
-      <h1 class="reveal">Web, mobile, and <em>the parts that never make it into a demo.</em></h1>
-      <p class="hero-blurb reveal">
-        I build software for real people. One is built to replace a car shop's paper notebook.
-        Another calls out badminton drills in Taglish, so you can train with nobody
-        else in the room. Nine projects, six of them running somewhere you can open
-        right now.
-      </p>
-      <div class="hero-actions reveal">
-        <a class="btn btn-primary" href="#projects">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
-          View projects
-        </a>
-        <a class="btn" href="resume.html">Résumé</a>
-        <a class="hero-fit" href="#fit">Hiring? Check me against your job post</a>
-      </div>
-    </div>
-
-    <figure class="portrait reveal">
-      <img src="assets/img/portrait.webp" width="720" height="960"
-           alt="Francis Wilfred Antiporda" fetchpriority="high">
-      <figcaption><span>General Trias, Cavite</span></figcaption>
-    </figure>
+<header class="top" id="top">
+  <div class="top-in">
+    <a class="brand" href="#top">Francis Wilfred Antiporda</a>
+    <nav class="menu" id="menu" aria-label="Main">
+      <ul>
+        <li><a href="#work">Work</a></li>
+        <li><a href="#skills">Skills</a></li>
+        <li><a href="#experience">Experience</a></li>
+        <li><a href="#certificates">Certificates</a></li>
+        <li><a href="#contact">Contact</a></li>
+        <li><a href="resume.html">Résumé</a></li>
+      </ul>
+    </nav>
+    <div class="tools"></div>
   </div>
 </header>
 
-<!-- ========================================================== projects -- -->
-<section class="section" id="projects">
-  <div class="wrap">
-    <div class="section-head reveal-head">
-      <span class="eyebrow">Selected work</span>
-      <h2>Nine projects</h2>
-      <p id="project-count">9 projects</p>
-    </div>
+<main id="main">
 
-    <div class="filters" id="filters" hidden>
-      <span class="filters-label" id="filters-label">filter by stack</span>
-      <div class="filters-row" role="group" aria-labelledby="filters-label">
-        <button type="button" class="chip is-on" data-filter="all" aria-pressed="true">all</button>
-        <button type="button" class="chip" data-filter="typescript" aria-pressed="false">TypeScript</button>
-        <button type="button" class="chip" data-filter="react" aria-pressed="false">React</button>
-        <button type="button" class="chip" data-filter="nextjs" aria-pressed="false">Next.js</button>
-        <button type="button" class="chip" data-filter="flutter" aria-pressed="false">Flutter</button>
-        <button type="button" class="chip" data-filter="iot" aria-pressed="false">IoT</button>
-        <button type="button" class="chip" data-filter="supabase" aria-pressed="false">Supabase</button>
-        <button type="button" class="chip" data-filter="unity" aria-pressed="false">Unity</button>
-        <button type="button" class="chip" data-filter="firebase" aria-pressed="false">Firebase</button>
-        <button type="button" class="chip" data-filter="postgres" aria-pressed="false">Postgres</button>
-        <button type="button" class="chip" data-filter="vanilla" aria-pressed="false">No framework</button>
-        <button type="button" class="chip" data-filter="pwa" aria-pressed="false">PWA</button>
+<!-- ================================================================ map --
+     One grid holds the introduction and the four client projects. The map is
+     a sticky layer behind them; js/home.js moves it from town to town. -->
+<div class="stage" id="work" data-view="all" data-level="normal">
+
+  <section class="hero" aria-labelledby="hero-h">
+    <div class="byline">
+      <img src="assets/img/portrait-sm.webp" width="176" height="176" alt="Francis Wilfred Antiporda" fetchpriority="high">
+      <p><strong>Francis Wilfred Antiporda</strong>
+         Front-end developer intern at Certicode.<br>Fourth-year IT student at LPU Cavite.</p>
+    </div>
+    <h1 id="hero-h">Software for <a href="#floodguard" data-town="noveleta">a&nbsp;river</a>, <a href="#flare" data-town="imus">a&nbsp;fire&nbsp;station</a>, <a href="#autocare" data-town="tanza">a&nbsp;car&nbsp;shop</a> and <a href="#hiroshi" data-town="gentri">a&nbsp;grill</a>.</h1>
+    <p class="lede">All four are in northern Cavite, where I live and study. Their town centres are no more than 9.1&nbsp;km apart.</p>
+    <div class="actions">
+      <a class="btn btn-main" href="assets/francis-wilfred-antiporda-cv.pdf" download>Download my résumé</a>
+      <a class="btn" href="mailto:frncishub@gmail.com">Email me</a>
+    </div>
+    <p class="open-to">Looking for an OJT placement, and open to freelance work.<span class="js-only"> <a href="#skills">Check my skills against your job post</a>.</span></p>
+  </section>
+
+  <div class="map" aria-hidden="true">
+    <div class="camera">
+      <svg viewBox="0 0 1240 1140" width="1240" height="1140" focusable="false">
+        <use class="m-shoal" href="assets/map/cavite.svg#shoal"/>
+        <g class="m-waves"><use href="assets/map/cavite.svg#w1"/><use href="assets/map/cavite.svg#w2"/><use href="assets/map/cavite.svg#w3"/><use href="assets/map/cavite.svg#w4"/><use href="assets/map/cavite.svg#w5"/><use href="assets/map/cavite.svg#w6"/></g>
+        <g class="m-ground">
+          <use class="m-far" href="assets/map/cavite.svg#land"/>
+          <use class="m-land" href="assets/map/cavite.svg#cavite"/>
+          <use class="m-town" data-town="noveleta" href="assets/map/cavite.svg#noveleta"/>
+          <use class="m-town" data-town="imus" href="assets/map/cavite.svg#imus"/>
+          <use class="m-town" data-town="tanza" href="assets/map/cavite.svg#tanza"/>
+          <use class="m-town" data-town="gentri" href="assets/map/cavite.svg#gentri"/>
+          <use class="m-street" href="assets/map/cavite.svg#streets"/>
+          <use class="m-road2" href="assets/map/cavite.svg#roads2"/>
+          <use class="m-road" href="assets/map/cavite.svg#roads"/>
+          <use class="m-river" href="assets/map/cavite.svg#rivers"/>
+          <use class="m-border" href="assets/map/cavite.svg#borders"/>
+          <use class="m-ylang" href="assets/map/cavite.svg#ylang"/>
+        </g>
+      </svg>
+    </div>
+    <div class="labels">
+      <span class="sea" data-x="455" data-y="236">Manila Bay</span>
+      <span class="sea sea-river" data-x="622" data-y="391">Ylang-Ylang River</span>
+      <span class="town" data-x="649" data-y="243">Cavite City</span>
+      <span class="town" data-x="640" data-y="305">Kawit</span>
+      <span class="town" data-x="742" data-y="300">Bacoor</span>
+      <span class="town" data-x="541" data-y="374">Rosario</span>
+      <span class="town" data-x="352" data-y="572">Naic</span>
+      <span class="town" data-x="563" data-y="640">Trece Martires</span>
+      <span class="town" data-x="752" data-y="560">Dasmariñas</span>
+      <a class="pin pin-w" data-town="noveleta" data-x="592" data-y="356" href="#floodguard" tabindex="-1"><b>Noveleta</b><i>FloodGuard</i></a>
+      <a class="pin" data-town="imus" data-x="703" data-y="353" href="#flare" tabindex="-1"><b>Imus</b><i>Flare</i></a>
+      <a class="pin pin-w" data-town="tanza" data-x="545" data-y="412" href="#autocare" tabindex="-1"><b>Tanza</b><i>AutoCare</i></a>
+      <a class="pin" data-town="gentri" data-x="591" data-y="442" href="#hiroshi" tabindex="-1"><b>General Trias</b><i>Hiroshi Master Grill</i></a>
+    </div>
+  </div>
+
+  <!-- ---------------------------------------------------- FloodGuard -- -->
+  <article class="stop" id="floodguard" data-view="noveleta" aria-labelledby="fg-h">
+    <div class="stop-in">
+      <p class="place">Noveleta</p>
+      <h2 id="fg-h">FloodGuard</h2>
+      <p class="say">When the Ylang-Ylang River rises, the people beside it get a text.</p>
+      <p>The system reads the town’s river gauge through a CCTV camera, shows the level on a public page, and texts every registered resident when it crosses a warning line. It is our capstone at LPU Cavite, made with the town’s disaster office, the MDRRMO.</p>
+
+      <div class="try river" id="river">
+        <div class="gauge" aria-hidden="true">
+          <svg viewBox="0 0 96 296" width="96" height="296" focusable="false">
+            <rect class="g-board" x="24" y="8" width="46" height="280" rx="2"/>
+            <path class="g-e" d="M28 268h22v4h-16v4h11v4h-11v4h16v4h-22zM28 228h22v4h-16v4h11v4h-11v4h16v4h-22zM28 188h22v4h-16v4h11v4h-11v4h16v4h-22zM28 148h22v4h-16v4h11v4h-11v4h16v4h-22zM28 108h22v4h-16v4h11v4h-11v4h16v4h-22zM28 68h22v4h-16v4h11v4h-11v4h16v4h-22zM28 28h22v4h-16v4h11v4h-11v4h16v4h-22z"/><text x="52" y="261">1</text><text x="52" y="221">2</text><text x="52" y="181">3</text><text x="52" y="141">4</text><text x="52" y="101">5</text><text x="52" y="61">6</text><text x="52" y="21">7</text><path class="g-dilaw" d="M70 248h26"/><path class="g-orange" d="M70 168h26"/><path class="g-pula" d="M70 128h26"/>
+          </svg>
+          <span class="g-water"></span>
+        </div>
+        <div class="river-panel">
+          <h3>Raise the river</h3>
+          <label for="river-range">Water on the staff gauge: <output id="river-out" for="river-range">0.6 m</output></label>
+          <input type="range" id="river-range" min="0" max="7" step="0.1" value="0.6">
+          <div class="river-msg" role="status">
+            <p class="lvl" id="river-lvl">Normal, under 1 m</p>
+            <p id="river-fil" lang="fil">Walang kailangang gawin.</p>
+            <p class="quiet" id="river-en">Nothing to do.</p>
+          </div>
+          <p class="quiet">A demonstration, not a reading. The lines were set by the MDRRMO, and the Filipino is what residents see.</p>
+        </div>
       </div>
-    </div>
 
-    <p class="filter-status" id="filter-status" role="status"></p>
-
-    <div class="projects" id="projects-list">
-
-
-      <!-- --------------------------------------------------- floodguard -- -->
-      <article class="card reveal" data-tech="iot capstone">
-        <a class="card-shot" data-scene="unveil" href="projects/floodguard.html" tabindex="-1" aria-hidden="true">
-          <img src="assets/img/shot-floodguard.webp" width="1200" height="750" loading="lazy" alt="">
-        </a>
-        <div class="card-body">
-          <p class="card-kicker">Capstone &middot; IoT &middot; AI</p>
-          <h3><a href="projects/floodguard.html">floodguard<span class="slash">/</span></a></h3>
-          <p>
-            <strong>FloodGuard: A Predictive IoT and Artificial Intelligence Flood
-            Monitoring and Early Warning System with Automated SMS Notification for the
-            Municipality of Noveleta, Cavite.</strong> Our capstone project, and the one
-            with actual stakes: Noveleta floods, and a warning that arrives by SMS
-            reaches people who are not watching a dashboard. I lead the team. On
-            7 October 2026 we presented it to the MDRRMO and Mayor Davey R. Chua at
-            Noveleta's town hall.
-          </p>
-          <ul class="tags">
-            <li>IoT sensors</li><li>Prediction</li><li>Automated SMS</li>
-            <li>Team leader</li><li>LPU Cavite</li>
-          </ul>
-          <div class="card-links">
-            <a class="btn btn-primary" href="projects/floodguard.html">Case study</a>
-          </div>
-        </div>
-      </article>
-
-      <!-- ---------------------------------------------------- autocare -- -->
-      <article class="card reveal" data-tech="nextjs react typescript postgres">
-        <a class="card-shot" data-scene="unveil" href="projects/autocare.html" tabindex="-1" aria-hidden="true">
-          <img src="assets/img/shot-autocare.webp" width="1200" height="750" loading="lazy" alt="">
-        </a>
-        <div class="card-body">
-          <p class="card-kicker">Next.js &middot; Prisma &middot; PostgreSQL</p>
-          <h3><a href="projects/autocare.html">autocare<span class="slash">/</span></a></h3>
-          <p>
-            A job-management system for a car care shop, built to replace a paper
-            notebook. Recording a job takes seven short screens with one decision on
-            each. The running total is computed by the server and there is no field to
-            type it into. Every finished job prints a receipt. The whole interface
-            works in English or Filipino, and every change is written to an activity log.
-            It is live, but the shop has not switched over from the notebook yet.
-          </p>
-          <blockquote class="card-quote">
-            <p>&ldquo;This is a good system for my <i lang="fil">talyer</i>.&rdquo;</p>
-            <footer>The shop owner, who is also my grandfather</footer>
-          </blockquote>
-          <ul class="tags">
-            <li>Next.js 15</li><li>Prisma</li><li>PostgreSQL</li><li>next-auth</li>
-            <li>next-intl</li><li>Tailwind</li>
-          </ul>
-          <div class="card-links">
-            <a class="btn btn-primary" href="projects/autocare.html">Case study</a>
-            <a class="btn" href="https://autocare-shop.vercel.app" rel="noopener" target="_blank">Live demo</a>
-            <a class="btn" href="https://github.com/wilfredds/My_Projects/tree/main/autocare">Source</a>
-          </div>
-        </div>
-      </article>
-
-      <!-- -------------------------------------------------- rallyready -- -->
-      <article class="card reveal" data-tech="react typescript pwa supabase postgres">
-        <a class="card-shot" data-scene="unveil" href="projects/rallyready.html" tabindex="-1" aria-hidden="true">
-          <img src="assets/img/shot-rallyready.webp" width="1200" height="750" loading="lazy" alt="">
-        </a>
-        <div class="card-body">
-          <p class="card-kicker">React &middot; TypeScript &middot; Supabase</p>
-          <h3><a href="projects/rallyready.html">rallyready<span class="slash">/</span></a></h3>
-          <p>
-            Badminton training for a player with no coach and no partner. Every corner
-            call is spoken out loud, so you never have to look at the screen, and it
-            calls them in Taglish, because a coach in Manila shouts
-            <em>likod kaliwa</em> and then <em>smash</em> in the same breath. It times
-            your split-step, throws in audible fake calls, generates periodised
-            programs, and tracks how much load you are carrying so it can tell you to
-            back off. Installs to a phone, and the trainer runs with no connection.
-          </p>
-          <ul class="tags">
-            <li>React 18</li><li>TypeScript</li><li>Vite</li><li>Supabase</li>
-            <li>Vitest, 648 tests</li><li>PWA</li><li>Taglish audio</li>
-          </ul>
-          <div class="card-links">
-            <a class="btn btn-primary" href="projects/rallyready.html">Case study</a>
-            <a class="btn" href="https://rallyready-training.vercel.app" rel="noopener" target="_blank">Live demo</a>
-            <a class="btn" href="https://github.com/wilfredds/My_Projects/tree/main/rallyready">Source</a>
-          </div>
-        </div>
-      </article>
-
-
-      <!-- ------------------------------------------------- badminton-ph -- -->
-      <article class="card reveal" data-tech="react firebase">
-        <a class="card-shot" data-scene="unveil" href="https://badminton-ph.web.app" rel="noopener" target="_blank" tabindex="-1" aria-hidden="true">
-          <img src="assets/img/shot-badminton.webp" width="1200" height="750" loading="lazy" alt="">
-        </a>
-        <div class="card-body">
-          <p class="card-kicker">React &middot; Firebase Hosting</p>
-          <h3><a href="https://badminton-ph.web.app" rel="noopener" target="_blank">badminton-ph<span class="slash">/</span></a></h3>
-          <p>
-            A tournament-management platform for badminton, built and deployed on my
-            own. It runs real-time scoring, rankings and multi-category tournaments,
-            with an admin dashboard behind them. I owned the interface, the performance
-            work and the security work.
-          </p>
-          <ul class="tags">
-            <li>React</li><li>Firebase Hosting</li><li>Real-time scoring</li>
-            <li>Admin dashboard</li>
-          </ul>
-          <div class="card-links">
-            <a class="btn btn-primary" href="https://badminton-ph.web.app" rel="noopener" target="_blank">Live site</a>
-          </div>
-        </div>
-      </article>
-
-      <!-- ---------------------------------------------- hiroshi samgyup -- -->
-      <article class="card reveal" data-tech="nextjs react typescript supabase postgres">
-        <a class="card-shot" data-scene="unveil" href="projects/hiroshi-master-grill.html" tabindex="-1" aria-hidden="true">
-          <img src="assets/img/shot-hiroshi.webp" width="1200" height="750" loading="lazy" alt="">
-        </a>
-        <div class="card-body">
-          <p class="card-kicker">Next.js 16 &middot; Supabase &middot; Client work</p>
-          <h3><a href="projects/hiroshi-master-grill.html">hiroshi-grill<span class="slash">/</span></a></h3>
-          <p>
-            My first paying client. A reservation app for an unli samgyupsal
-            restaurant: a public site anyone can book from, and a staff portal behind
-            a login showing each night's bookings with only the controls that role is
-            allowed. One Zod schema validates in the browser and again on the server.
-            Row Level Security denies by default, so a customer with dev tools open
-            still cannot read a single reservation. The site is live; the restaurant
-            has not started taking bookings through it yet.
-          </p>
-          <p class="card-quote card-quote-reported">
-            What the owner singled out: the staff portal, where the staff and the owner
-            each sign in to their own account.
-          </p>
-          <ul class="tags">
-            <li>Next.js 16</li><li>TypeScript</li><li>Supabase</li>
-            <li>Row Level Security</li><li>132 tests</li><li>Client work</li>
-          </ul>
-          <div class="card-links">
-            <a class="btn btn-primary" href="projects/hiroshi-master-grill.html">Case study</a>
-            <a class="btn" href="https://hiroshi-grill.vercel.app/" rel="noopener" target="_blank">Live site</a>
-            <a class="btn" href="https://github.com/wilfredds/My_Projects/tree/main/hiroshi-grill">Source</a>
-          </div>
-        </div>
-      </article>
-
-      <!-- ------------------------------------------------- cyclemind_ai -- -->
-      <article class="card reveal" data-tech="flutter dart firebase">
-        <a class="card-shot" data-scene="unveil" href="projects/cyclemind-ai.html" tabindex="-1" aria-hidden="true">
-          <img src="assets/img/shot-cyclemind.webp" width="1200" height="750" loading="lazy" alt="">
-        </a>
-        <div class="card-body">
-          <p class="card-kicker">Flutter &middot; Riverpod &middot; Firebase</p>
-          <h3><a href="projects/cyclemind-ai.html">cyclemind_ai<span class="slash">/</span></a></h3>
-          <p>
-            An AI cycling coach and a bike doctor in one Flutter app. Photograph a bike
-            and a vision model sends back a health report. The coach reads your rides
-            and plans the next one. Every external dependency sits behind an interface,
-            so the whole app runs on mock data with no keys and no setup, and no API
-            key ever ships inside the binary.
-          </p>
-          <ul class="tags">
-            <li>Flutter</li><li>Dart</li><li>Riverpod</li><li>Firebase</li>
-            <li>Cloud Functions</li><li>Claude API</li>
-          </ul>
-          <div class="card-links">
-            <a class="btn btn-primary" href="projects/cyclemind-ai.html">Case study</a>
-            <a class="btn" href="https://wilfredds.github.io/My_Projects/" rel="noopener" target="_blank">Live demo</a>
-            <a class="btn" href="https://github.com/wilfredds/My_Projects/tree/main/cyclemind_ai">Source</a>
-          </div>
-        </div>
-      </article>
-
-      <!-- ---------------------------------------------- bike-guide-app -- -->
-      <article class="card reveal" data-tech="vanilla pwa firebase">
-        <a class="card-shot" data-scene="unveil" href="projects/bike-guide-ph.html" tabindex="-1" aria-hidden="true">
-          <img src="assets/img/shot-bikeguide.webp" width="1200" height="750" loading="lazy" alt="">
-        </a>
-        <div class="card-body">
-          <p class="card-kicker">PWA &middot; Vanilla JS &middot; Firebase</p>
-          <h3><a href="projects/bike-guide-ph.html">bike-guide-app<span class="slash">/</span></a></h3>
-          <p>
-            A cycling companion for Filipino beginners. The gear simulator shows which
-            ring and cog to use on a climb and warns you when the chain is crossed.
-            There are curated Philippine routes, GPS ride recording and a 30-day
-            challenge. Sixteen pages of hand-written HTML, CSS and JavaScript, with no
-            framework and no bundler, that installs like an app and works offline.
-          </p>
-          <ul class="tags">
-            <li>Vanilla JS</li><li>Service Worker</li><li>Firebase</li>
-            <li>Geolocation API</li><li>Offline-first</li>
-          </ul>
-          <div class="card-links">
-            <a class="btn btn-primary" href="projects/bike-guide-ph.html">Case study</a>
-            <a class="btn" href="https://wilfredds.github.io/My_Projects/bike-guide-app/" rel="noopener" target="_blank">Live demo</a>
-            <a class="btn" href="https://github.com/wilfredds/My_Projects/tree/main/bike-guide-app">Source</a>
-          </div>
-        </div>
-      </article>
-
-      <!-- ----------------------------------------- corruption reporting -- -->
-      <article class="card reveal" data-tech="vanilla firebase">
-        <a class="card-shot" data-scene="unveil" href="projects/corruption-watch-ph.html" tabindex="-1" aria-hidden="true">
-          <img src="assets/img/shot-crs.webp" width="1200" height="750" loading="lazy" alt="">
-        </a>
-        <div class="card-body">
-          <p class="card-kicker">Firestore &middot; Security rules &middot; Static</p>
-          <h3><a href="projects/corruption-watch-ph.html">corruption-watch-ph<span class="slash">/</span></a></h3>
-          <p class="card-award">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M8.5 14.2 7 22l5-2.6L17 22l-1.5-7.8"/></svg>
-            Best Presentation, Philippine Coding Camp bootcamp at LPU Cavite
-          </p>
-          <p>
-            A public reporting site. A citizen picks a department, describes what
-            happened, and can file without giving a name. An admin console reviews what
-            comes in. The work that matters is the part nobody sees: Firestore rules
-            that let anyone write a report and stop anyone from reading someone else's,
-            with 25 assertions run against the real emulator in CI.
-          </p>
-          <ul class="tags">
-            <li>Firebase</li><li>Firestore rules</li><li>Emulator tests</li>
-            <li>Vanilla JS</li><li>Anonymous submissions</li>
-          </ul>
-          <div class="card-links">
-            <a class="btn btn-primary" href="projects/corruption-watch-ph.html">Case study</a>
-            <a class="btn" href="https://github.com/wilfredds/My_Projects/tree/main/corruption-reporting-system-final">Source</a>
-          </div>
-        </div>
-      </article>
-
-
-      <!-- ------------------------------------------------------- hiraya -- -->
-      <article class="card reveal" id="hiraya" data-tech="unity csharp">
-        <span class="card-shot" data-scene="unveil" aria-hidden="true">
-          <img src="assets/img/shot-hiraya.webp" width="1200" height="750" loading="lazy" alt="">
-        </span>
-        <div class="card-body">
-          <p class="card-kicker">Unity 6 &middot; C# &middot; Self project</p>
-          <h3>hiraya<span class="slash">/</span></h3>
-          <p>
-            A Filipino MMORPG I am building in Unity 6 with C#, designed around the
-            community rather than the shop. It is the project I work on for its own
-            sake. I also wrote a formal five-page QA report on a separate MMORPG beta,
-            which taught me more about writing a defect up clearly than any class did.
-          </p>
-          <ul class="tags">
-            <li>Unity 6</li><li>C#</li><li>Game design</li><li>QA reporting</li>
-          </ul>
-        </div>
-      </article>
-
-    </div>
-
-    <p class="filter-empty" id="filter-empty" hidden>
-      Nothing built with that yet. <button type="button" class="linkish" data-filter-reset>Show everything</button>
-    </p>
-  </div>
-</section>
-
-<!-- ========================================================= statement -- -->
-<section class="statement" aria-label="How these projects were made">
-  <div class="wrap">
-    <p class="statement-text" data-scene="read">Apart from the capstone, everything above was
-      built alongside the coursework, not for it. <em>Each one had to work for somebody
-      other than me.</em></p>
-  </div>
-</section>
-
-<!-- ====================================================== the bootcamp -- -->
-<section class="section" id="room" aria-labelledby="room-h">
-  <div class="wrap">
-    <div class="section-head reveal-head">
-      <span class="eyebrow">In the room</span>
-      <h2 id="room-h">Two days at the coding camp</h2>
-    </div>
-
-    <p class="prose reveal">
-      The Philippine Coding Camp ran a two-day web development bootcamp at LPU
-      Cavite in November 2025. Day two was building in the morning and presenting in the
-      afternoon. My team, Corruption Watch, took Best Presentation. These are
-      the seven frames the CCS Student Government published afterwards, in the
-      order they published them.
-    </p>
-  </div>
-
-  <div class="sheet reveal">
-    <div class="sheet-rail" id="sheet-rail">
-      <ol class="sheet-strip" id="sheet-strip">
-        <li class="frame">
-          <img src="assets/img/pcc/01.webp" width="566" height="194" loading="lazy" decoding="async"
-               alt="The whole bootcamp cohort standing together at the front of a classroom, several dozen students in rows.">
-          <figcaption><span class="frame-no">01</span> The cohort, in one classroom</figcaption>
-        </li>
-        <li class="frame">
-          <img src="assets/img/pcc/02.webp" width="259" height="194" loading="lazy" decoding="async"
-               alt="A student standing beside a wall-mounted screen, one hand raised to a dark-themed web app, talking to the room.">
-          <figcaption><span class="frame-no">02</span> Presenting on the wall screen</figcaption>
-        </li>
-        <li class="frame">
-          <img src="assets/img/pcc/03.webp" width="255" height="194" loading="lazy" decoding="async"
-               alt="A student pointing at a list view on a wall screen while presenting to the room.">
-          <figcaption><span class="frame-no">03</span> Walking the room through a build</figcaption>
-        </li>
-        <li class="frame">
-          <img src="assets/img/pcc/04.webp" width="538" height="184" loading="lazy" decoding="async"
-               alt="A group photo of bootcamp participants standing between classroom desks.">
-          <figcaption><span class="frame-no">04</span> The room from the other side</figcaption>
-        </li>
-        <li class="frame">
-          <img src="assets/img/pcc/05.webp" width="542" height="184" loading="lazy" decoding="async"
-               alt="A second group photo, with one row of participants crouched in front and the rest standing behind.">
-          <figcaption><span class="frame-no">05</span> The rest of the cohort</figcaption>
-        </li>
-        <li class="frame">
-          <img src="assets/img/pcc/06.webp" width="584" height="234" loading="lazy" decoding="async"
-               alt="Nine people standing in a line at the front of a classroom, faculty among them.">
-          <figcaption><span class="frame-no">06</span> Nine at the front of the room</figcaption>
-        </li>
-        <li class="frame">
-          <img src="assets/img/pcc/07.webp" width="496" height="234" loading="lazy" decoding="async"
-               alt="Another nine people standing in a line at the front of the same classroom.">
-          <figcaption><span class="frame-no">07</span> And the next nine</figcaption>
-        </li>
-      </ol>
-    </div>
-  </div>
-
-  <div class="wrap">
-    <p class="sheet-credit">
-      Photographs by the LPU Cavite CCS Student Government, who ran the event
-      and published the set.
-      <span id="sheet-hint">Swipe the strip to move through it.</span>
-    </p>
-  </div>
-</section>
-
-<section class="section" id="stack">
-  <div class="wrap">
-    <div class="section-head reveal-head">
-      <span class="eyebrow">Toolkit</span>
-      <h2>The stack I build on</h2>
-    </div>
-
-    <p class="prose reveal">What the projects above are actually made of.</p>
-
-    <div class="skills">
-        <div class="skill-group reveal">
-          <h3>languages</h3>
-          <ul class="tags">
-            <li>TypeScript</li><li>JavaScript</li><li>Dart</li><li>C#</li>
-            <li>Python</li><li>SQL</li><li>HTML</li><li>CSS</li>
-          </ul>
-        </div>
-
-        <div class="skill-group reveal">
-          <h3>frontend</h3>
-          <ul class="tags">
-            <li>React</li><li>Next.js (App Router)</li><li>Flutter</li><li>Vite</li>
-            <li>Tailwind CSS</li><li>Framer Motion</li><li>shadcn/ui</li>
-            <li>Radix UI</li><li>PWA / Service Workers</li>
-          </ul>
-        </div>
-
-        <div class="skill-group reveal">
-          <h3>backend &amp; data</h3>
-          <ul class="tags">
-            <li>Prisma</li><li>PostgreSQL</li><li>Firebase / Firestore</li><li>Supabase</li>
-            <li>Node.js</li><li>Cloud Functions</li><li>next-auth</li><li>REST</li>
-          </ul>
-        </div>
-
-        <div class="skill-group reveal">
-          <h3>deploy</h3>
-          <ul class="tags">
-            <li>Vercel</li><li>Firebase Hosting</li><li>Neon</li>
-            <li>GitHub Pages</li><li>AWS (Educate)</li>
-          </ul>
-        </div>
-    </div>
-  </div>
-</section>
-
-<section class="section" id="education">
-  <div class="wrap">
-    <div class="section-head reveal-head">
-      <span class="eyebrow">Experience and education</span>
-      <h2>Where I work and study</h2>
-    </div>
-
-    <ol class="roles reveal">
-      <li>
-        <span class="role-when">September 2026 to now</span>
-        <h3 class="role-what">Front-End Developer Intern, <span class="nb">Certicode</span></h3>
-        <p class="role-note">A voluntary internship, taken for real work experience. It is separate from the school OJT placement I am still looking for.</p>
-      </li>
-      <li>
-        <span class="role-when">Graduating 2027</span>
-        <h3 class="role-what">BS Information Technology, Lyceum of the Philippines University, Cavite</h3>
-        <p class="role-note">Fourth year. Team leader of our capstone, FloodGuard.</p>
-      </li>
-    </ol>
-
-    <aside class="facts reveal" aria-label="Quick facts">
-      <dl>
-        <div><dt>location</dt><dd>General Trias, Cavite</dd></div>
-        <div><dt>studies</dt><dd>BSIT, LPU Cavite</dd></div>
-        <div><dt>year</dt><dd>4th, grad 2027</dd></div>
-        <div><dt>interning</dt><dd>Certicode, front-end</dd></div>
-        <div><dt>focus</dt><dd>Full-stack</dd></div>
-        <div><dt>languages</dt><dd>TypeScript, Dart</dd></div>
-        <div><dt>writes</dt><dd>English, Filipino</dd></div>
-        <div><dt>capstone</dt><dd>FloodGuard</dd></div>
-        <div><dt>status</dt><dd><span class="ok">open to OJT</span></dd></div>
+      <dl class="facts">
+        <div><dt>My part</dt><dd>Team leader of five, responsible for the code. A teammate designs the interface.</dd></div>
+        <div><dt>Built with</dt><dd>React, Leaflet, Node.js, Express, MySQL, Python and OpenCV</dd></div>
+        <div><dt>Tested</dt><dd>More than 2,000 automated checks, all passing in December 2026</dd></div>
+        <div><dt>Status</dt><dd>Residents’ page is live. Presented to the MDRRMO and Mayor Davey R. Chua on 7 October 2026.</dd></div>
       </dl>
-    </aside>
-  </div>
-</section>
-
-<section class="section" id="certs">
-  <div class="wrap">
-    <div class="section-head reveal-head">
-      <span class="eyebrow">Credentials</span>
-      <h2>Certifications</h2>
+      <figure class="photo photo-wide">
+        <img src="assets/img/floodguard/present-team.webp" width="1400" height="1050" loading="lazy" alt="Five LPU students in front of the FloodGuard title slide, addressed to Mayor Davey R. Chua and the MDRRMO of Noveleta, 7 October 2026. The student in the middle is speaking. ID cards blurred.">
+        <figcaption>The team at Noveleta’s town hall, 7 October 2026. ID cards blurred.</figcaption>
+      </figure>
+      <p class="links"><a class="link-main" href="projects/floodguard.html">Read the case study</a> <a href="https://floodguard-mu.vercel.app/" target="_blank" rel="noopener">Residents’ page</a></p>
+      <p class="quiet">The residents’ page is a real public service. Please register only if you live in Noveleta.</p>
     </div>
+  </article>
 
-    <p class="certs-lead reveal">
-      Nine certifications, eight of them scanned or photographed from the certificate itself.
-      Click any one to read it full size.
-    </p>
+  <!-- --------------------------------------------------------- Flare -- -->
+  <article class="stop" id="flare" data-view="imus" aria-labelledby="fl-h">
+    <div class="stop-in">
+      <p class="place">Imus</p>
+      <h2 id="fl-h">Flare</h2>
+      <p class="say">Training for the firefighters of Imus, one lesson at a time.</p>
+      <p>Flare is the Firefighters’ Learning and Resources Exchange, a training portal for the Bureau of Fire Protection in Imus. Lessons cover fire fighting, ropemanship, emergency medical and special training, and finishing a category earns a certificate. Administrators write the lessons, post announcements and follow each person’s progress.</p>
 
-    <ul class="certs">
-      <li class="cert reveal">
-        <button class="cert-shot" type="button"
-                data-cert-src="assets/img/certs/cert-ccsa.webp"
-                data-cert-title="Certified Cloud System Analyst (CCSA), East West International Educational Specialists"
-                data-cert-note="Certificate of completion, 12 October 2026 &middot; credential CVRTXOTGVX9DA">
-          <img src="assets/img/certs/cert-ccsa.webp" width="1800" height="1273" loading="lazy"
-               alt="Certificate of completion naming Francis Wilfred Antiporda a Certified Cloud System Analyst (CCSA), dated 12 October 2026, credential CVRTXOTGVX9DA, bearing the logos of East West International Educational Specialists, Lyceum of the Philippines University, ICTIC and EduExpert.">
-          <span class="cert-zoom" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M11 8v6M8 11h6"/></svg>
-          </span>
-        </button>
-        <div class="cert-body">
-          <span class="cert-issuer">East West International Educational Specialists</span>
-          <h3>Certified Cloud System Analyst (CCSA)</h3>
-          <p class="cert-meta">Completed 12 October 2026 &middot; credential CVRTXOTGVX9DA</p>
+      <div class="try rule" id="rule">
+        <h3>Finish a lesson</h3>
+        <div class="rule-grid">
+          <div class="rule-page" id="rule-page" tabindex="0" role="group" aria-label="Sample lesson, scrolls">
+            <p class="rule-title">How a lesson gets counted</p>
+            <p>A “mark as done” button is easy to press without reading. A training record should show what a person went through.</p>
+            <p>So the page watches for three things while you read. You can see them fill in as you go.</p>
+            <p>First, the end of the lesson has to come into view.</p>
+            <p>Second, enough time has to pass for the number of words. Flicking to the bottom is not reading.</p>
+            <p>Third, if there is a video, it has to be played. Dragging it to the end does not count.</p>
+            <button class="clip" id="rule-clip" type="button"><span class="clip-bar"></span><span class="clip-text">Play the 5-second clip</span></button>
+            <p>Then the server checks the time for itself, marks the lesson as read, and opens the next one.</p>
+            <p class="rule-end" id="rule-end">End of the lesson.</p>
+          </div>
+          <div class="rule-side">
+            <ul class="checks">
+              <li id="ck-end">Reached the end</li>
+              <li id="ck-time">Spent 12 seconds</li>
+              <li id="ck-clip">Played the clip</li>
+            </ul>
+            <ol class="track"><li class="is-open">Lesson 1</li><li id="next-lesson">Lesson 2</li><li>Lesson 3</li></ol>
+            <p class="rule-status" id="rule-status" role="status">Lesson 2 is locked.</p>
+          </div>
         </div>
+      </div>
+      <p class="quiet js-only">Flare is for BFP personnel, so this is a sketch of one rule, with sample text and shorter times. It is not a real screen.</p>
+
+      <dl class="facts">
+        <div><dt>My part</dt><dd>Sole developer: screens, data, security rules and deployment</dd></div>
+        <div><dt>Built with</dt><dd>Next.js 16, React 19, TypeScript, Tailwind CSS 4 and Firebase</dd></div>
+        <div><dt>Tested</dt><dd>121 unit tests passing in October 2026, with separate suites for the security rules and the browser</dd></div>
+        <div><dt>Status</dt><dd>Live, for BFP personnel only. Built from the client’s Figma design, then redesigned in October 2026 after their feedback.</dd></div>
+      </dl>
+      <p class="links"><a class="link-main" href="projects/flare.html">Read the case study</a></p>
+    </div>
+  </article>
+
+  <!-- ------------------------------------------------------ AutoCare -- -->
+  <article class="stop" id="autocare" data-view="tanza" aria-labelledby="ac-h">
+    <div class="stop-in">
+      <p class="place">Tanza</p>
+      <h2 id="ac-h">AutoCare</h2>
+      <p class="say">Seven short screens to replace a paper notebook.</p>
+      <p>My grandfather writes his car care shop’s jobs in a notebook. AutoCare asks one question per screen, in Filipino or English, and the server adds up the total. It also remembers who still owes, which cars are due back, and how much cash should be in the drawer at closing.</p>
+
+      <div class="try job" id="job">
+        <div class="job-side">
+          <h3>Record a job</h3>
+          <ol class="steps" id="job-steps">
+            <li><button type="button" aria-pressed="true" data-img="ac-step1" data-alt="Step 1 of 7, Customer. A search box, a new customer button and a list of sample customers with their plate numbers.">Who is the customer?</button></li>
+            <li><button type="button" aria-pressed="false" data-img="ac-step2" data-alt="Step 2 of 7, vehicle. A red Mitsubishi Mirage is offered, with a box for the odometer reading.">Which car?</button></li>
+            <li><button type="button" aria-pressed="false" data-img="ac-step3" data-alt="Step 3 of 7, services. Brake Service and Oil Change are ticked and the running total reads 2,050 pesos.">What was done?</button></li>
+            <li><button type="button" aria-pressed="false" data-img="ac-step4" data-alt="Step 4 of 7, parts. None added yet, and it says it can be left blank.">Any parts?</button></li>
+            <li><button type="button" aria-pressed="false" data-img="ac-step5" data-alt="Step 5 of 7, other charges: labour, expenses, discount and the mechanic.">Other charges?</button></li>
+            <li><button type="button" aria-pressed="false" data-img="ac-step6" data-alt="Step 6 of 7, payment. Shortcut buttons for paid in full or not yet paid, and cash or GCash.">How much was paid?</button></li>
+            <li><button type="button" aria-pressed="false" data-img="ac-step7" data-alt="Step 7 of 7, review. The customer, car, services and total are listed before saving.">All correct?</button></li>
+          </ol>
+          <p class="quiet">Real screens with sample data. The shop reads them in Filipino.</p>
+        </div>
+        <div class="phone"><img id="job-img" src="assets/img/ac-step1.webp" width="600" height="1298" loading="lazy" alt="Step 1 of 7, Customer. A search box, a new customer button and a list of sample customers with their plate numbers."></div>
+      </div>
+
+      <blockquote class="quote"><p>“This is a good system for my talyer.”</p><footer>The shop owner, who is also my grandfather</footer></blockquote>
+
+      <dl class="facts">
+        <div><dt>My part</dt><dd>Sole developer: screens, data, security and deployment</dd></div>
+        <div><dt>Built with</dt><dd>Next.js 15, TypeScript, Prisma and PostgreSQL</dd></div>
+        <div><dt>Tested</dt><dd>124 unit and database checks passing, plus 48 browser tests on every push</dd></div>
+        <div><dt>Status</dt><dd>Live. The shop has not switched over from its notebook yet.</dd></div>
+      </dl>
+      <p class="links"><a class="link-main" href="projects/autocare.html">Read the case study</a> <a href="https://autocare-shop.vercel.app" target="_blank" rel="noopener">Live site</a> <a href="https://github.com/wilfredds/My_Projects/tree/main/autocare" target="_blank" rel="noopener">Source code</a></p>
+    </div>
+  </article>
+
+  <!-- ------------------------------------------------------- Hiroshi -- -->
+  <article class="stop" id="hiroshi" data-view="gentri" aria-labelledby="hi-h">
+    <div class="stop-in">
+      <p class="place">General Trias</p>
+      <h2 id="hi-h">Hiroshi Master Grill</h2>
+      <p class="say"><span>Guests ask for a table.</span> <span>The database decides who may see it.</span></p>
+      <p>My first paying client is an unlimited samgyupsal restaurant. Anyone can request a table on the public site, and the crew, the host and the owner each sign in to a staff portal. Who may read, confirm or cancel a booking is enforced inside the database, so hiding a button is never the only lock.</p>
+
+      <figure class="shot"><img src="assets/img/hi-home.webp" width="1280" height="800" loading="lazy" alt="The Hiroshi Master Grill home page: a dark, warm header with the restaurant’s name in gold, buttons to request a table and see the unli sets, and four facts about the sets."></figure>
+
+      <div class="try role" id="role" data-role="guest">
+        <fieldset>
+          <legend>Who is asking?</legend>
+          <label><input type="radio" name="role" value="guest" checked><span>Guest</span></label>
+          <label><input type="radio" name="role" value="crew"><span>Crew</span></label>
+          <label><input type="radio" name="role" value="host"><span>Host</span></label>
+          <label><input type="radio" name="role" value="owner"><span>Owner</span></label>
+        </fieldset>
+        <div class="role-out" id="role-out" role="status">
+          <table>
+            <caption>What the database allows a guest to do</caption>
+            <tbody>
+              <tr class="yes"><th scope="row">Request a table</th><td>Yes, as a pending request</td></tr>
+              <tr class="no"><th scope="row">See tonight’s bookings</th><td>Not allowed</td></tr>
+              <tr class="no"><th scope="row">Confirm a booking</th><td>Not allowed</td></tr>
+              <tr class="no"><th scope="row">Cancel a booking</th><td>Not allowed</td></tr>
+              <tr class="no"><th scope="row">See the staff list</th><td>Not allowed</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="quiet">These are the project’s real rules. 43 tests try to break them on every push.</p>
+      </div>
+
+      <dl class="facts">
+        <div><dt>My part</dt><dd>Sole developer, as a paid freelance project</dd></div>
+        <div><dt>Built with</dt><dd>Next.js 16, TypeScript, Supabase and PostgreSQL</dd></div>
+        <div><dt>Tested</dt><dd>132 tests passing, plus 43 checks on the access rules on every push</dd></div>
+        <div><dt>Status</dt><dd>Live. The restaurant has not started taking bookings through it yet.</dd></div>
+      </dl>
+      <p class="links"><a class="link-main" href="projects/hiroshi-master-grill.html">Read the case study</a> <a href="https://hiroshi-grill.vercel.app/" target="_blank" rel="noopener">Live site</a> <a href="https://github.com/wilfredds/My_Projects/tree/main/hiroshi-grill" target="_blank" rel="noopener">Source code</a></p>
+    </div>
+  </article>
+</div>
+
+<!-- ======================================================= six more ==== -->
+<section class="more" id="more" aria-labelledby="more-h">
+  <div class="wrap">
+    <h2 id="more-h">Six more, for badminton players, cyclists, gamers and citizens</h2>
+
+    <article class="rally" aria-labelledby="rr-h">
+      <div class="rally-text" id="rallyready">
+        <h3 id="rr-h">RallyReady</h3>
+        <p class="say">Badminton training when you have no coach and no partner.</p>
+        <p>The app calls out a corner and you run to it. It speaks Taglish, because a coach in Manila shouts <span lang="fil">likod kaliwa</span> and then “smash” in the same breath. It times your split step, throws in fake calls, plans your weeks, and tells you when to back off. It installs to a phone and keeps working with no signal.</p>
+        <p class="built">React, TypeScript, Supabase. 697 tests passing.</p>
+        <p class="links"><a class="link-main" href="projects/rallyready.html">Read the case study</a> <a href="https://rallyready-training.vercel.app" target="_blank" rel="noopener">Live app</a> <a href="https://github.com/wilfredds/My_Projects/tree/main/rallyready" target="_blank" rel="noopener">Source code</a></p>
+      </div>
+      <div class="court-wrap" id="court" data-in>
+        <div class="court">
+          <!-- Half a court, drawn to scale: 6.10 m wide, 6.70 m deep. -->
+          <svg viewBox="-12 -12 634 694" aria-hidden="true" focusable="false"><rect class="mat" x="-12" y="-12" width="634" height="694" rx="8"/><path class="court-lines" pathLength="1" d="M0 0H610V670H0zM46 0V670M564 0V670M0 198H610M0 594H610M305 198V670"/><path class="net" d="M-12 0H622"/></svg>
+          <button type="button" data-c="0" disabled><span lang="fil">harap kaliwa</span><kbd>Q</kbd></button>
+          <button type="button" data-c="1" disabled><span lang="fil">harap kanan</span><kbd>W</kbd></button>
+          <button type="button" data-c="2" disabled><span lang="fil">gitna kaliwa</span><kbd>A</kbd></button>
+          <button type="button" data-c="3" disabled><span lang="fil">gitna kanan</span><kbd>S</kbd></button>
+          <button type="button" data-c="4" disabled><span lang="fil">likod kaliwa</span><kbd>Z</kbd></button>
+          <button type="button" data-c="5" disabled><span lang="fil">likod kanan</span><kbd>X</kbd></button>
+          <div class="court-card" id="court-card">
+            <p class="court-title">Reflex Rush, the short version</p>
+            <p id="court-text">Ten corners. Tap each one the moment it lights up.</p>
+            <button type="button" class="btn btn-main" id="court-go">Start</button>
+          </div>
+        </div>
+        <p class="quiet" id="court-status" role="status">Harap is the net, gitna is the middle, likod is the back. Kaliwa is left, kanan is right.</p>
+      </div>
+    </article>
+
+    <ul class="others" id="others">
+      <li>
+        <div class="other-text">
+          <h3><a href="https://hiraya-online.vercel.app" target="_blank" rel="noopener">Hiraya</a></h3>
+          <p>A Filipino online RPG with five classes and a story told in Filipino. Version 0.4 plays in the browser and is still growing.</p>
+          <p class="built">Unity 6, C#</p>
+          <p class="links"><a href="https://hiraya-online.vercel.app" target="_blank" rel="noopener">Play it</a></p>
+        </div>
+        <div class="other-shot"><img src="assets/img/hiraya-world.webp" width="1120" height="700" loading="lazy" alt="Hiraya in play: a warrior named Bayani on a dirt path between nipa huts and banana plants, with health, a minimap, a quest and a skill bar around the edges."></div>
       </li>
-
-      <li class="cert reveal">
-        <button class="cert-shot" type="button"
-                data-cert-src="assets/img/certs/cert-datacamp.webp"
-                data-cert-title="Associate Data Analyst, DataCamp"
-                data-cert-note="Certified 9 September 2026 &middot; credential DAA0010897337178">
-          <img src="assets/img/certs/cert-datacamp.webp" width="1800" height="1034" loading="lazy"
-               alt="DataCamp certificate naming Francis Antiporda as a certified Associate Data Analyst, dated 9 September 2026.">
-          <span class="cert-zoom" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M11 8v6M8 11h6"/></svg>
-          </span>
-        </button>
-        <div class="cert-body">
-          <span class="cert-issuer">DataCamp</span>
-          <h3>Associate Data Analyst</h3>
-          <p class="cert-meta">Certified 9 September 2026 &middot; credential DAA0010897337178</p>
+      <li>
+        <div class="other-text">
+          <h3><a href="https://badminton-ph.web.app" target="_blank" rel="noopener">BadmintonPH</a></h3>
+          <p>A tournament platform with live scoring, rankings and several categories per tournament, and an admin dashboard behind them.</p>
+          <p class="built">React, Firebase</p>
+          <p class="links"><a href="https://badminton-ph.web.app" target="_blank" rel="noopener">Live site</a></p>
         </div>
+        <div class="other-shot"><img src="assets/img/badminton-signin.webp" width="1054" height="658" loading="lazy" alt="BadmintonPH’s sign-in screen on a purple background, listing tournament registration, live scores and player rankings."></div>
       </li>
-
-      <li class="cert reveal">
-        <button class="cert-shot" type="button"
-                data-cert-src="assets/img/certs/cert-ethicalhacker.webp"
-                data-cert-title="Ethical Hacker, Cisco Networking Academy"
-                data-cert-note="Issued 19 July 2026 &middot; student level credential">
-          <img src="assets/img/certs/cert-ethicalhacker.webp" width="1800" height="1391" loading="lazy"
-               alt="Cisco Networking Academy certificate of course completion for the Ethical Hacker course, issued to Francis Wilfred Antiporda on 19 July 2026.">
-          <span class="cert-zoom" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M11 8v6M8 11h6"/></svg>
-          </span>
-        </button>
-        <div class="cert-body">
-          <span class="cert-issuer">Cisco Networking Academy</span>
-          <h3>Ethical Hacker</h3>
-          <p class="cert-meta">Issued 19 July 2026 &middot; penetration testing, exploitation, reporting</p>
+      <li>
+        <div class="other-text">
+          <h3><a href="projects/cyclemind-ai.html">CycleMind AI</a></h3>
+          <p>Log your rides and it keeps track of how worn each part of the bike is. Photograph a part and a vision model writes a health report. The demo runs on sample data with no keys, so anyone can try it.</p>
+          <p class="built">Flutter, Firebase, Claude API</p>
+          <p class="links"><a href="projects/cyclemind-ai.html">Case study</a> <a href="https://wilfredds.github.io/My_Projects/" target="_blank" rel="noopener">Live demo</a> <a href="https://github.com/wilfredds/My_Projects/tree/main/cyclemind_ai" target="_blank" rel="noopener">Source code</a></p>
         </div>
+        <div class="other-shot is-phones is-night"><img src="assets/img/cm-home.webp" width="321" height="698" loading="lazy" alt="CycleMind’s home screen: 144 km this week, 2,000 m climbed, and all bike components healthy."><img src="assets/img/cm-doctor.webp" width="321" height="412" loading="lazy" alt="CycleMind’s bike doctor: choose a part of the bike, take a photo, run the scan."></div>
       </li>
-
-      <li class="cert reveal">
-        <button class="cert-shot" type="button"
-                data-cert-src="assets/img/certs/cert-networking.webp"
-                data-cert-title="Networking Basics, Cisco Networking Academy"
-                data-cert-note="Completed 4 February 2026 &middot; through LPU Cavite">
-          <img src="assets/img/certs/cert-networking.webp" width="1800" height="1219" loading="lazy"
-               alt="Cisco Networking Academy certificate awarded to Francis Wilfred Antiporda for completing Networking Basics on 4 February 2026.">
-          <span class="cert-zoom" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M11 8v6M8 11h6"/></svg>
-          </span>
-        </button>
-        <div class="cert-body">
-          <span class="cert-issuer">Cisco Networking Academy</span>
-          <h3>Networking Basics</h3>
-          <p class="cert-meta">Completed 4 February 2026 &middot; through LPU Cavite</p>
+      <li>
+        <div class="other-text">
+          <h3><a href="projects/bike-guide-ph.html">Bike Guide PH</a></h3>
+          <p>For beginners on Philippine roads. The gear simulator shows which gears to use on a climb and warns you when the chain is crossed. Routes, ride recording, and it works offline.</p>
+          <p class="built">HTML, CSS and JavaScript, no framework</p>
+          <p class="links"><a href="projects/bike-guide-ph.html">Case study</a> <a href="https://wilfredds.github.io/My_Projects/bike-guide-app/" target="_blank" rel="noopener">Live app</a> <a href="https://github.com/wilfredds/My_Projects/tree/main/bike-guide-app" target="_blank" rel="noopener">Source code</a></p>
         </div>
+        <div class="other-shot is-phones"><img src="assets/img/bg-gears.webp" width="600" height="1298" loading="lazy" alt="Bike Guide’s gear guide: advice for climbing, a cross-chaining warning, and a colour-coded grid of gear ratios."><img src="assets/img/bg-routes.webp" width="600" height="1298" loading="lazy" alt="Bike Guide’s route list, filtered by region, starting with BGC Grand Loop, 12 km."></div>
       </li>
-
-      <li class="cert reveal">
-        <button class="cert-shot" type="button"
-                data-cert-src="assets/img/certs/cert-ccna.webp"
-                data-cert-title="CCNA: Introduction to Networks, Cisco Networking Academy"
-                data-cert-note="Completed 26 January 2026 &middot; through LPU Cavite">
-          <img src="assets/img/certs/cert-ccna.webp" width="1800" height="1219" loading="lazy"
-               alt="Cisco Networking Academy certificate awarded to Francis Wilfred Antiporda for completing CCNA: Introduction to Networks on 26 January 2026.">
-          <span class="cert-zoom" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M11 8v6M8 11h6"/></svg>
-          </span>
-        </button>
-        <div class="cert-body">
-          <span class="cert-issuer">Cisco Networking Academy</span>
-          <h3>CCNA: Introduction to Networks</h3>
-          <p class="cert-meta">Completed 26 January 2026 &middot; through LPU Cavite</p>
+      <li>
+        <div class="other-text">
+          <h3><a href="projects/corruption-watch-ph.html">Corruption Watch PH</a></h3>
+          <p>A citizen can file a report without giving a name, and only an administrator can read it. My team won Best Presentation with it at the Philippine Coding Camp, November 2025.</p>
+          <p class="built">Firebase, security rules with 25 checks</p>
+          <p class="links"><a href="projects/corruption-watch-ph.html">Case study</a> <a href="https://github.com/wilfredds/My_Projects/tree/main/corruption-reporting-system-final" target="_blank" rel="noopener">Source code</a></p>
         </div>
-      </li>
-
-      <li class="cert reveal">
-        <button class="cert-shot" type="button"
-                data-cert-src="assets/img/certs/cert-pcc.webp"
-                data-cert-title="Back-End Web Development Microcourse, Philippine Coding Camp"
-                data-cert-note="Completed 13 to 14 November 2025 &middot; at LPU Cavite">
-          <img src="assets/img/certs/cert-pcc.webp" width="1800" height="1365" loading="lazy"
-               alt="Philippine Coding Camp certificate of completion awarded to Francis Wilfred Santos Antiporda for the 2-day back-end web development microcourse, 13 to 14 November 2025, given at Lyceum of the Philippines University Cavite.">
-          <span class="cert-zoom" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M11 8v6M8 11h6"/></svg>
-          </span>
-        </button>
-        <div class="cert-body">
-          <span class="cert-issuer">Philippine Coding Camp, at LPU Cavite</span>
-          <h3>Back-End Web Development Microcourse</h3>
-          <p class="cert-meta">Completed 13 to 14 November 2025 &middot; two-day course</p>
-        </div>
-      </li>
-
-      <li class="cert reveal">
-        <button class="cert-shot" type="button"
-                data-cert-src="assets/img/certs/cert-sap.webp"
-                data-cert-title="SAP Business One Student Courseware"
-                data-cert-note="Given 24 May 2025 &middot; TB1000 Logistics and TB1100 Financials">
-          <img src="assets/img/certs/cert-sap.webp" width="1391" height="1800" loading="lazy"
-               alt="Certificate of completion awarded to Francis Wilfred S. Antiporda for the SAP Business One Student Courseware, dated 24 May 2025.">
-          <span class="cert-zoom" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M11 8v6M8 11h6"/></svg>
-          </span>
-        </button>
-        <div class="cert-body">
-          <span class="cert-issuer">SAP, through Erudite Academy and LPU Cavite</span>
-          <h3>SAP Business One Student Courseware</h3>
-          <p class="cert-meta">Given 24 May 2025 &middot; TB1000 Logistics, TB1100 Financials</p>
-        </div>
-      </li>
-
-      <li class="cert reveal">
-        <button class="cert-shot" type="button"
-                data-cert-src="assets/img/certs/cert-python.webp"
-                data-cert-title="Python Essentials 2, Cisco Networking Academy"
-                data-cert-note="Completed 19 May 2024 &middot; through LPU Cavite">
-          <img src="assets/img/certs/cert-python.webp" width="1800" height="1219" loading="lazy"
-               alt="Cisco Networking Academy certificate awarded to Francis Wilfred Antiporda for completing Python Essentials 2 through Lyceum of the Philippines University Cavite, dated 19 May 2024.">
-          <span class="cert-zoom" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M11 8v6M8 11h6"/></svg>
-          </span>
-        </button>
-        <div class="cert-body">
-          <span class="cert-issuer">Cisco Networking Academy with OpenEDG Python Institute</span>
-          <h3>Python Essentials 2</h3>
-          <p class="cert-meta">Completed 19 May 2024 &middot; multi-module Python 3, OOP, PCAP track</p>
-        </div>
-      </li>
-
-      <li class="cert reveal">
-        <button class="cert-shot" type="button"
-                data-cert-src="assets/img/certs/cert-aws.webp"
-                data-cert-title="Getting Started with Compute, AWS Educate"
-                data-cert-note="Trained level &middot; the badge itself carries no date">
-          <img class="is-badge" src="assets/img/certs/cert-aws.webp" width="601" height="601" loading="lazy"
-               alt="AWS Educate badge reading Getting Started with Compute, at Trained level.">
-          <span class="cert-zoom" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M11 8v6M8 11h6"/></svg>
-          </span>
-        </button>
-        <div class="cert-body">
-          <span class="cert-issuer">AWS Educate</span>
-          <h3>Getting Started with Compute</h3>
-          <p class="cert-meta">Trained level &middot; badge carries no date</p>
-        </div>
+        <div class="other-shot is-phones"><img src="assets/img/crs-report.webp" width="600" height="1298" loading="lazy" alt="Corruption Watch’s report form: name and contact number are both marked optional, then department, location and description."></div>
       </li>
     </ul>
-
-    <p class="certs-note">
-      Coursework behind them: SOC toolkit assembly, Linux server log analysis and
-      MITRE ATT&amp;CK mapping, from Information Assurance and Security.
-    </p>
   </div>
 </section>
 
-<section class="section" id="skills">
+<!-- ========================================================= skills ==== -->
+<section class="skills" id="skills" aria-labelledby="skills-h">
   <div class="wrap">
-    <div class="section-head reveal-head">
-      <span class="eyebrow">Beyond the stack</span>
-      <h2>Technical skills</h2>
+    <div class="skills-head">
+      <h2 id="skills-h">What I can do, and where to check it</h2>
+      <p>Every skill is matched to the projects whose own code uses it.<span class="js-only"> Paste a job post and the page compares the two.</span></p>
     </div>
-
-    <p class="prose reveal">The parts that decide whether any of it holds up.</p>
-
-    <div class="skills">
-        <div class="skill-group reveal">
-          <h3>testing &amp; tooling</h3>
-          <ul class="tags">
-            <li>Vitest</li><li>node:test</li><li>Firestore emulator</li>
-            <li>GitHub Actions</li><li>ESLint</li><li>Git</li>
-          </ul>
+    <div class="skills-in">
+      <form class="post" id="fit-form" novalidate>
+        <label for="fit-input">Your job post</label>
+        <textarea id="fit-input" rows="7" placeholder="Paste the requirements here" aria-describedby="fit-privacy"></textarea>
+        <div class="post-row">
+          <button class="btn btn-main" type="submit">Compare</button>
+          <button class="btn" type="button" id="fit-sample">Try a sample post</button>
         </div>
-
-        <div class="skill-group reveal">
-          <h3>architecture</h3>
-          <ul class="tags">
-            <li>Clean Architecture</li><li>Repository pattern</li><li>Riverpod</li>
-            <li>Server Actions</li><li>Role-based access control</li><li>i18n</li>
-          </ul>
-        </div>
-
-        <div class="skill-group reveal">
-          <h3>networking &amp; security</h3>
-          <ul class="tags">
-            <li>Cisco CCNA (ITN)</li><li>Networking Basics</li><li>Ethical Hacker</li>
-            <li>MITRE ATT&amp;CK mapping</li><li>Linux log analysis</li><li>SOC toolkit</li>
-          </ul>
-        </div>
-
-        <div class="skill-group reveal">
-          <h3>data &amp; analytics</h3>
-          <ul class="tags">
-            <li>SQL</li><li>Python</li><li>pandas</li><li>Exploratory analysis</li>
-            <li>Data cleaning</li><li>Data visualisation</li><li>Reporting</li>
-          </ul>
-        </div>
-
-        <div class="skill-group reveal">
-          <h3>game development</h3>
-          <ul class="tags">
-            <li>Unity 6</li><li>C#</li><li>QA reporting</li>
-          </ul>
-        </div>
-    </div>
-  </div>
-</section>
-
-<!-- ========================================================= fit check -- -->
-<!-- Needs JavaScript to do anything, so the stylesheet hides it without. -->
-<section class="section fit-section" id="fit" aria-labelledby="fit-h">
-  <div class="wrap">
-    <div class="section-head reveal-head">
-      <span class="eyebrow">For hiring</span>
-      <h2 id="fit-h">Check me against your job post</h2>
-      <p>runs in your browser</p>
-    </div>
-
-    <div class="fit reveal">
-      <form class="fit-post" id="fit-form" novalidate>
-        <div class="fit-post-head">
-          <label for="fit-input">Job post</label>
-          <button class="linkish" type="button" id="fit-sample">Use a sample post</button>
-        </div>
-        <textarea id="fit-input" name="post" rows="11" maxlength="20000" spellcheck="false"
-                  placeholder="Paste the job description, or just its requirements."
-                  aria-describedby="fit-privacy"></textarea>
-        <div class="fit-post-foot">
-          <p class="fit-privacy" id="fit-privacy">Checked in this page. What you paste is never stored or sent anywhere.</p>
-          <button class="btn btn-primary" type="submit">Check against my work</button>
-        </div>
-      </form>
-
-      <div class="fit-sheet">
-        <div class="fit-idle" id="fit-idle">
-          <p class="fit-idle-title">Every skill the post names, next to the project that shows it.</p>
-          <p>Skills my work here does not cover yet are listed too, so you see the whole picture, not just the good part.</p>
-        </div>
-        <div class="fit-result" id="fit-result" hidden></div>
+        <p class="quiet" id="fit-privacy">Compared inside this page. What you paste is never stored or sent anywhere.</p>
         <p class="sr-only" id="fit-status" role="status"></p>
+      </form>
+      <div class="skills-out">
+        <div id="fit-idle">
+          <table class="grid" id="skill-grid" data-in>
+            <caption class="sr-only">Skills, and the projects that use each one</caption>
+            <thead><tr><td></td><th scope="col"><a href="projects/floodguard.html"><span>FloodGuard</span></a></th><th scope="col"><a href="projects/flare.html"><span>Flare</span></a></th><th scope="col"><a href="projects/autocare.html"><span>AutoCare</span></a></th><th scope="col"><a href="projects/hiroshi-master-grill.html"><span>Hiroshi</span></a></th><th scope="col"><a href="projects/rallyready.html"><span>RallyReady</span></a></th><th scope="col"><a href="https://badminton-ph.web.app" target="_blank" rel="noopener"><span>BadmintonPH</span></a></th><th scope="col"><a href="projects/cyclemind-ai.html"><span>CycleMind</span></a></th><th scope="col"><a href="projects/bike-guide-ph.html"><span>Bike Guide</span></a></th><th scope="col"><a href="projects/corruption-watch-ph.html"><span>Corruption Watch</span></a></th><th scope="col"><a href="https://hiraya-online.vercel.app" target="_blank" rel="noopener"><span>Hiraya</span></a></th></tr></thead>
+            <tbody>
+    <tr class="grp"><th colspan="11" scope="rowgroup">Front end</th></tr>
+              <tr><th scope="row">React</th><td class="on" data-p="FloodGuard"><span class="sr-only">Yes</span></td><td class="on" data-p="Flare"><span class="sr-only">Yes</span></td><td class="on" data-p="AutoCare"><span class="sr-only">Yes</span></td><td class="on" data-p="Hiroshi"><span class="sr-only">Yes</span></td><td class="on" data-p="RallyReady"><span class="sr-only">Yes</span></td><td class="on" data-p="BadmintonPH"><span class="sr-only">Yes</span></td><td></td><td></td><td></td><td></td><td class="names">FloodGuard, Flare, AutoCare, Hiroshi, RallyReady, BadmintonPH</td></tr>
+              <tr><th scope="row">TypeScript</th><td></td><td class="on" data-p="Flare"><span class="sr-only">Yes</span></td><td class="on" data-p="AutoCare"><span class="sr-only">Yes</span></td><td class="on" data-p="Hiroshi"><span class="sr-only">Yes</span></td><td class="on" data-p="RallyReady"><span class="sr-only">Yes</span></td><td></td><td></td><td></td><td></td><td></td><td class="names">Flare, AutoCare, Hiroshi, RallyReady</td></tr>
+              <tr><th scope="row">Next.js</th><td></td><td class="on" data-p="Flare"><span class="sr-only">Yes</span></td><td class="on" data-p="AutoCare"><span class="sr-only">Yes</span></td><td class="on" data-p="Hiroshi"><span class="sr-only">Yes</span></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="names">Flare, AutoCare, Hiroshi</td></tr>
+              <tr><th scope="row">Tailwind CSS</th><td class="on" data-p="FloodGuard"><span class="sr-only">Yes</span></td><td class="on" data-p="Flare"><span class="sr-only">Yes</span></td><td class="on" data-p="AutoCare"><span class="sr-only">Yes</span></td><td class="on" data-p="Hiroshi"><span class="sr-only">Yes</span></td><td class="on" data-p="RallyReady"><span class="sr-only">Yes</span></td><td></td><td></td><td></td><td></td><td></td><td class="names">FloodGuard, Flare, AutoCare, Hiroshi, RallyReady</td></tr>
+              <tr><th scope="row">JavaScript, no framework</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="on" data-p="Bike Guide"><span class="sr-only">Yes</span></td><td class="on" data-p="Corruption Watch"><span class="sr-only">Yes</span></td><td></td><td class="names">Bike Guide, Corruption Watch</td></tr>
+              <tr><th scope="row">Flutter and Dart</th><td></td><td></td><td></td><td></td><td></td><td></td><td class="on" data-p="CycleMind"><span class="sr-only">Yes</span></td><td></td><td></td><td></td><td class="names">CycleMind</td></tr>
+              <tr><th scope="row">Forms and validation</th><td></td><td></td><td class="on" data-p="AutoCare"><span class="sr-only">Yes</span></td><td class="on" data-p="Hiroshi"><span class="sr-only">Yes</span></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="names">AutoCare, Hiroshi</td></tr>
+              <tr><th scope="row">Charts and maps</th><td class="on" data-p="FloodGuard"><span class="sr-only">Yes</span></td><td></td><td class="on" data-p="AutoCare"><span class="sr-only">Yes</span></td><td></td><td class="on" data-p="RallyReady"><span class="sr-only">Yes</span></td><td></td><td class="on" data-p="CycleMind"><span class="sr-only">Yes</span></td><td></td><td></td><td></td><td class="names">FloodGuard, AutoCare, RallyReady, CycleMind</td></tr>
+              <tr><th scope="row">Installable web apps</th><td></td><td></td><td class="on" data-p="AutoCare"><span class="sr-only">Yes</span></td><td></td><td class="on" data-p="RallyReady"><span class="sr-only">Yes</span></td><td></td><td></td><td class="on" data-p="Bike Guide"><span class="sr-only">Yes</span></td><td></td><td></td><td class="names">AutoCare, RallyReady, Bike Guide</td></tr>
+              <tr><th scope="row">More than one language</th><td></td><td></td><td class="on" data-p="AutoCare"><span class="sr-only">Yes</span></td><td></td><td class="on" data-p="RallyReady"><span class="sr-only">Yes</span></td><td></td><td></td><td class="on" data-p="Bike Guide"><span class="sr-only">Yes</span></td><td></td><td></td><td class="names">AutoCare, RallyReady, Bike Guide</td></tr>
+            </tbody>
+            <tbody>
+    <tr class="grp"><th colspan="11" scope="rowgroup">Back end and data</th></tr>
+              <tr><th scope="row">Node.js with Express</th><td class="on" data-p="FloodGuard"><span class="sr-only">Yes</span></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="names">FloodGuard</td></tr>
+              <tr><th scope="row">REST APIs</th><td class="on" data-p="FloodGuard"><span class="sr-only">Yes</span></td><td></td><td class="on" data-p="AutoCare"><span class="sr-only">Yes</span></td><td></td><td></td><td></td><td class="on" data-p="CycleMind"><span class="sr-only">Yes</span></td><td></td><td></td><td></td><td class="names">FloodGuard, AutoCare, CycleMind</td></tr>
+              <tr><th scope="row">PostgreSQL</th><td></td><td></td><td class="on" data-p="AutoCare"><span class="sr-only">Yes</span></td><td class="on" data-p="Hiroshi"><span class="sr-only">Yes</span></td><td class="on" data-p="RallyReady"><span class="sr-only">Yes</span></td><td></td><td></td><td></td><td></td><td></td><td class="names">AutoCare, Hiroshi, RallyReady</td></tr>
+              <tr><th scope="row">MySQL</th><td class="on" data-p="FloodGuard"><span class="sr-only">Yes</span></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="names">FloodGuard</td></tr>
+              <tr><th scope="row">Firebase</th><td></td><td class="on" data-p="Flare"><span class="sr-only">Yes</span></td><td></td><td></td><td></td><td class="on" data-p="BadmintonPH"><span class="sr-only">Yes</span></td><td class="on" data-p="CycleMind"><span class="sr-only">Yes</span></td><td class="on" data-p="Bike Guide"><span class="sr-only">Yes</span></td><td class="on" data-p="Corruption Watch"><span class="sr-only">Yes</span></td><td></td><td class="names">Flare, BadmintonPH, CycleMind, Bike Guide, Corruption Watch</td></tr>
+              <tr><th scope="row">Supabase</th><td></td><td></td><td></td><td class="on" data-p="Hiroshi"><span class="sr-only">Yes</span></td><td class="on" data-p="RallyReady"><span class="sr-only">Yes</span></td><td></td><td></td><td></td><td></td><td></td><td class="names">Hiroshi, RallyReady</td></tr>
+              <tr><th scope="row">Prisma</th><td></td><td></td><td class="on" data-p="AutoCare"><span class="sr-only">Yes</span></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="names">AutoCare</td></tr>
+              <tr><th scope="row">Python with OpenCV</th><td class="on" data-p="FloodGuard"><span class="sr-only">Yes</span></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="names">FloodGuard</td></tr>
+              <tr><th scope="row">AI services</th><td></td><td></td><td></td><td></td><td></td><td></td><td class="on" data-p="CycleMind"><span class="sr-only">Yes</span></td><td></td><td></td><td></td><td class="names">CycleMind</td></tr>
+            </tbody>
+            <tbody>
+    <tr class="grp"><th colspan="11" scope="rowgroup">Security and quality</th></tr>
+              <tr><th scope="row">Sign-in and user roles</th><td class="on" data-p="FloodGuard"><span class="sr-only">Yes</span></td><td class="on" data-p="Flare"><span class="sr-only">Yes</span></td><td class="on" data-p="AutoCare"><span class="sr-only">Yes</span></td><td class="on" data-p="Hiroshi"><span class="sr-only">Yes</span></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="names">FloodGuard, Flare, AutoCare, Hiroshi</td></tr>
+              <tr><th scope="row">Database access rules</th><td></td><td class="on" data-p="Flare"><span class="sr-only">Yes</span></td><td></td><td class="on" data-p="Hiroshi"><span class="sr-only">Yes</span></td><td></td><td></td><td></td><td></td><td class="on" data-p="Corruption Watch"><span class="sr-only">Yes</span></td><td></td><td class="names">Flare, Hiroshi, Corruption Watch</td></tr>
+              <tr><th scope="row">Audit logs</th><td class="on" data-p="FloodGuard"><span class="sr-only">Yes</span></td><td class="on" data-p="Flare"><span class="sr-only">Yes</span></td><td class="on" data-p="AutoCare"><span class="sr-only">Yes</span></td><td class="on" data-p="Hiroshi"><span class="sr-only">Yes</span></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="names">FloodGuard, Flare, AutoCare, Hiroshi</td></tr>
+              <tr><th scope="row">Automated tests</th><td class="on" data-p="FloodGuard"><span class="sr-only">Yes</span></td><td class="on" data-p="Flare"><span class="sr-only">Yes</span></td><td class="on" data-p="AutoCare"><span class="sr-only">Yes</span></td><td class="on" data-p="Hiroshi"><span class="sr-only">Yes</span></td><td class="on" data-p="RallyReady"><span class="sr-only">Yes</span></td><td></td><td></td><td></td><td class="on" data-p="Corruption Watch"><span class="sr-only">Yes</span></td><td></td><td class="names">FloodGuard, Flare, AutoCare, Hiroshi, RallyReady, Corruption Watch</td></tr>
+              <tr><th scope="row">GitHub Actions</th><td></td><td class="on" data-p="Flare"><span class="sr-only">Yes</span></td><td class="on" data-p="AutoCare"><span class="sr-only">Yes</span></td><td class="on" data-p="Hiroshi"><span class="sr-only">Yes</span></td><td class="on" data-p="RallyReady"><span class="sr-only">Yes</span></td><td></td><td class="on" data-p="CycleMind"><span class="sr-only">Yes</span></td><td class="on" data-p="Bike Guide"><span class="sr-only">Yes</span></td><td class="on" data-p="Corruption Watch"><span class="sr-only">Yes</span></td><td></td><td class="names">Flare, AutoCare, Hiroshi, RallyReady, CycleMind, Bike Guide, Corruption Watch</td></tr>
+            </tbody>
+            <tbody>
+    <tr class="grp"><th colspan="11" scope="rowgroup">Also</th></tr>
+              <tr><th scope="row">Unity and C#</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="on" data-p="Hiraya"><span class="sr-only">Yes</span></td><td class="names">Hiraya</td></tr>
+              <tr><th scope="row">Leading a team</th><td class="on" data-p="FloodGuard"><span class="sr-only">Yes</span></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="names">FloodGuard</td></tr>
+            </tbody>
+          </table>
+          <p class="learned"><strong>Certified, and not in a project here yet:</strong> networking, ethical hacking, data analysis, cloud systems and SAP Business One. <a href="#certificates">See the certificates</a>.</p>
+        </div>
+        <div id="fit-result" hidden></div>
       </div>
     </div>
   </div>
 </section>
 
-<section class="section" id="timeline">
+<!-- ===================================================== experience ==== -->
+<section class="exp" id="experience" aria-labelledby="exp-h">
   <div class="wrap">
-    <div class="section-head reveal-head">
-      <span class="eyebrow">In order</span>
-      <h2>How I got here</h2>
-      <p>first commit per project</p>
-    </div>
-
-    <ol class="timeline" data-scene="line">
-      <li><span class="tl-when">2025</span>
-          <span class="tl-what">Corruption Watch PH</span>
-          <span class="tl-note">Firebase, and the first time security rules mattered more than the interface</span></li>
-      <li><span class="tl-when">2026</span>
-          <span class="tl-what">Bike Guide PH</span>
-          <span class="tl-live">live</span>
-          <span class="tl-note">Sixteen pages, no framework, installs as an app and works offline</span></li>
-      <li><span class="tl-when">2026</span>
-          <span class="tl-what">CycleMind AI</span>
-          <span class="tl-live">live</span>
-          <span class="tl-note">First Flutter app. Clean Architecture, and the API key moved server-side</span></li>
-      <li><span class="tl-when">2026</span>
-          <span class="tl-what">AutoCare</span>
-          <span class="tl-live">live</span>
-          <span class="tl-note">Built to replace a car shop's paper notebook. Next.js, Prisma, Postgres</span></li>
-      <li><span class="tl-when">2026</span>
-          <span class="tl-what">RallyReady</span>
-          <span class="tl-live">live</span>
-          <span class="tl-note">Nineteen phases, 648 tests, and corner calls in Taglish</span></li>
-      <li><span class="tl-when">2026</span>
-          <span class="tl-what">Hiroshi Master Grill</span>
-          <span class="tl-live">live</span>
-          <span class="tl-note">Client work. Security at the start rather than the end, 43 policies proved</span></li>
-      <li><span class="tl-when">2026</span>
-          <span class="tl-what">Flare</span>
-          <span class="tl-note">Client work, mid-build. The backend is real, the learner screens are not yet</span></li>
+    <h2 id="exp-h">Work and study</h2>
+    <ol class="line" data-in>
+      <li>
+        <p class="when">September 2026 to now</p>
+        <div>
+          <h3>Front-End Developer Intern, Certicode</h3>
+          <p>A voluntary internship, taken for real work experience. It is separate from the school OJT placement I am still looking for.</p>
+        </div>
+      </li>
+      <li>
+        <p class="when">Graduating 2027</p>
+        <div>
+          <h3>BS Information Technology, Lyceum of the Philippines University, Cavite</h3>
+          <p>Fourth year. I lead the team behind our capstone, <a href="#floodguard">FloodGuard</a>.</p>
+        </div>
+      </li>
+      <li>
+        <p class="when">November 2025</p>
+        <div>
+          <h3>Philippine Coding Camp, at LPU Cavite</h3>
+          <p>Two days of back-end web development. Day two was building in the morning and presenting in the afternoon, and my team took Best Presentation with <a href="projects/corruption-watch-ph.html">Corruption Watch</a>.</p>
+          <ul class="strip" tabindex="0" aria-label="Seven photographs from the coding camp">
+            <li><img src="assets/img/pcc/01.webp" width="566" height="194" loading="lazy" decoding="async" alt="The whole bootcamp cohort standing together at the front of a classroom, several dozen students in rows."></li>
+            <li><img src="assets/img/pcc/02.webp" width="259" height="194" loading="lazy" decoding="async" alt="A student standing beside a wall-mounted screen, one hand raised to a dark-themed web app, talking to the room."></li>
+            <li><img src="assets/img/pcc/03.webp" width="255" height="194" loading="lazy" decoding="async" alt="A student pointing at a list view on a wall screen while presenting to the room."></li>
+            <li><img src="assets/img/pcc/04.webp" width="538" height="184" loading="lazy" decoding="async" alt="A group photo of bootcamp participants standing between classroom desks."></li>
+            <li><img src="assets/img/pcc/05.webp" width="542" height="184" loading="lazy" decoding="async" alt="A second group photo, with one row of participants crouched in front and the rest standing behind."></li>
+            <li><img src="assets/img/pcc/06.webp" width="584" height="234" loading="lazy" decoding="async" alt="Nine people standing in a line at the front of a classroom, faculty among them."></li>
+            <li><img src="assets/img/pcc/07.webp" width="496" height="234" loading="lazy" decoding="async" alt="Another nine people standing in a line at the front of the same classroom."></li>
+          </ul>
+          <p class="quiet">Photographs by the LPU Cavite CCS Student Government.</p>
+        </div>
+      </li>
     </ol>
   </div>
 </section>
 
-<section class="section" id="shell" aria-labelledby="shell-h">
+<!-- =================================================== certificates ==== -->
+<section class="certs" id="certificates" aria-labelledby="certs-h">
   <div class="wrap">
-    <div class="section-head reveal-head">
-      <span class="eyebrow">Optional</span>
-      <h2 id="shell-h">Or poke around yourself</h2>
-    </div>
-    <p class="shell-lead reveal">
-      Everything on this page is already above. This is here because it was fun to
-      build. Type <b>help</b>, or <b>ls</b> to list the projects.
-    </p>
-    <div class="term reveal" id="term">
-      <div class="term-bar">
-        <span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span>
-        <span class="term-title">francis@portfolio: ~</span>
-        <span class="term-hint" id="term-hint" hidden>type <b>help</b></span>
-      </div>
-      <div class="term-body" id="term-body">
-        <div class="term-out" id="term-out">
-          <span class="line"><span class="prompt">$</span><span class="cmdtext">whoami</span></span>
-          <span class="line out-strong">francis, full-stack developer in General Trias, Cavite</span>
-          <span class="line"><span class="prompt">$</span><span class="cmdtext">ls ~/projects</span></span>
-          <span class="line out">autocare/  rallyready/  cyclemind_ai/  bike-guide-app/  corruption-watch/</span>
-          <span class="line"><span class="prompt">$</span><span class="cmdtext">cat status.txt</span></span>
-          <span class="line out">4th-year BSIT at LPU Cavite, front-end intern at Certicode, looking for OJT and freelance work</span>
-          <span class="line"><span class="prompt">$</span><span class="cmdtext">cat capstone.txt</span></span>
-          <span class="line out">FloodGuard, IoT and AI flood early-warning for Noveleta, Cavite. Team leader.</span>
-        </div>
-
-        <span class="line" id="term-idle"><span class="prompt">$</span><span class="cursor" aria-hidden="true"></span></span>
-
-        <form class="term-form" id="term-form" hidden>
-          <label class="prompt" for="term-input">$</label>
-          <input id="term-input" name="command" type="text" autocomplete="off"
-                 autocapitalize="off" spellcheck="false"
-                 aria-label="Terminal command. Type help for a list of commands.">
-        </form>
-      </div>
-    </div>
+    <h2 id="certs-h">Nine certificates</h2>
+    <p>Open any one to read it at full size.</p>
+    <ul class="cert-list" data-set>
+      <li>
+        <a class="cert" href="assets/img/certs/cert-ccsa.webp" data-view data-title="Certified Cloud System Analyst (CCSA), East West International Educational Specialists" data-note="Certificate of completion, 12 October 2026, credential CVRTXOTGVX9DA">
+          <img src="assets/img/certs/cert-ccsa-sm.webp" width="480" height="360" loading="lazy" decoding="async" alt="Certificate of completion naming Francis Wilfred Antiporda a Certified Cloud System Analyst (CCSA), dated 12 October 2026, credential CVRTXOTGVX9DA, bearing the logos of East West International Educational Specialists, Lyceum of the Philippines University, ICTIC and EduExpert.">
+          <span class="cert-name">Certified Cloud System Analyst (CCSA)</span>
+          <span class="cert-by">East West International Educational Specialists</span>
+          <span class="cert-when">Completed 12 October 2026</span>
+        </a>
+      </li>
+      <li>
+        <a class="cert" href="assets/img/certs/cert-datacamp.webp" data-view data-title="Associate Data Analyst, DataCamp" data-note="Certified 9 September 2026, credential DAA0010897337178">
+          <img src="assets/img/certs/cert-datacamp-sm.webp" width="480" height="360" loading="lazy" decoding="async" alt="DataCamp certificate naming Francis Antiporda as a certified Associate Data Analyst, dated 9 September 2026.">
+          <span class="cert-name">Associate Data Analyst</span>
+          <span class="cert-by">DataCamp</span>
+          <span class="cert-when">Certified 9 September 2026</span>
+        </a>
+      </li>
+      <li>
+        <a class="cert" href="assets/img/certs/cert-ethicalhacker.webp" data-view data-title="Ethical Hacker, Cisco Networking Academy" data-note="Issued 19 July 2026, student level credential">
+          <img src="assets/img/certs/cert-ethicalhacker-sm.webp" width="480" height="360" loading="lazy" decoding="async" alt="Cisco Networking Academy certificate of course completion for the Ethical Hacker course, issued to Francis Wilfred Antiporda on 19 July 2026.">
+          <span class="cert-name">Ethical Hacker</span>
+          <span class="cert-by">Cisco Networking Academy</span>
+          <span class="cert-when">Issued 19 July 2026</span>
+        </a>
+      </li>
+      <li>
+        <a class="cert" href="assets/img/certs/cert-networking.webp" data-view data-title="Networking Basics, Cisco Networking Academy" data-note="Completed 4 February 2026, through LPU Cavite">
+          <img src="assets/img/certs/cert-networking-sm.webp" width="480" height="360" loading="lazy" decoding="async" alt="Cisco Networking Academy certificate awarded to Francis Wilfred Antiporda for completing Networking Basics on 4 February 2026.">
+          <span class="cert-name">Networking Basics</span>
+          <span class="cert-by">Cisco Networking Academy</span>
+          <span class="cert-when">Completed 4 February 2026</span>
+        </a>
+      </li>
+      <li>
+        <a class="cert" href="assets/img/certs/cert-ccna.webp" data-view data-title="CCNA: Introduction to Networks, Cisco Networking Academy" data-note="Completed 26 January 2026, through LPU Cavite">
+          <img src="assets/img/certs/cert-ccna-sm.webp" width="480" height="360" loading="lazy" decoding="async" alt="Cisco Networking Academy certificate awarded to Francis Wilfred Antiporda for completing CCNA: Introduction to Networks on 26 January 2026.">
+          <span class="cert-name">CCNA: Introduction to Networks</span>
+          <span class="cert-by">Cisco Networking Academy</span>
+          <span class="cert-when">Completed 26 January 2026</span>
+        </a>
+      </li>
+      <li>
+        <a class="cert" href="assets/img/certs/cert-pcc.webp" data-view data-title="Back-End Web Development Microcourse, Philippine Coding Camp" data-note="Completed 13 to 14 November 2025, at LPU Cavite">
+          <img src="assets/img/certs/cert-pcc-sm.webp" width="480" height="360" loading="lazy" decoding="async" alt="Philippine Coding Camp certificate of completion awarded to Francis Wilfred Santos Antiporda for the 2-day back-end web development microcourse, 13 to 14 November 2025, given at Lyceum of the Philippines University Cavite.">
+          <span class="cert-name">Back-End Web Development Microcourse</span>
+          <span class="cert-by">Philippine Coding Camp, at LPU Cavite</span>
+          <span class="cert-when">Completed 13 to 14 November 2025</span>
+        </a>
+      </li>
+      <li>
+        <a class="cert" href="assets/img/certs/cert-sap.webp" data-view data-title="SAP Business One Student Courseware" data-note="Given 24 May 2025, TB1000 Logistics and TB1100 Financials">
+          <img src="assets/img/certs/cert-sap-sm.webp" width="480" height="360" loading="lazy" decoding="async" alt="Certificate of completion awarded to Francis Wilfred S. Antiporda for the SAP Business One Student Courseware, dated 24 May 2025.">
+          <span class="cert-name">SAP Business One Student Courseware</span>
+          <span class="cert-by">SAP, through Erudite Academy and LPU Cavite</span>
+          <span class="cert-when">Given 24 May 2025</span>
+        </a>
+      </li>
+      <li>
+        <a class="cert" href="assets/img/certs/cert-python.webp" data-view data-title="Python Essentials 2, Cisco Networking Academy" data-note="Completed 19 May 2024, through LPU Cavite">
+          <img src="assets/img/certs/cert-python-sm.webp" width="480" height="360" loading="lazy" decoding="async" alt="Cisco Networking Academy certificate awarded to Francis Wilfred Antiporda for completing Python Essentials 2 through Lyceum of the Philippines University Cavite, dated 19 May 2024.">
+          <span class="cert-name">Python Essentials 2</span>
+          <span class="cert-by">Cisco Networking Academy with OpenEDG Python Institute</span>
+          <span class="cert-when">Completed 19 May 2024</span>
+        </a>
+      </li>
+      <li>
+        <a class="cert" href="assets/img/certs/cert-aws.webp" data-view data-title="Getting Started with Compute, AWS Educate" data-note="Trained level, the badge itself carries no date">
+          <img src="assets/img/certs/cert-aws-sm.webp" width="480" height="360" loading="lazy" decoding="async" alt="AWS Educate badge reading Getting Started with Compute, at Trained level.">
+          <span class="cert-name">Getting Started with Compute</span>
+          <span class="cert-by">AWS Educate</span>
+          <span class="cert-when">Trained level</span>
+        </a>
+      </li>
+    </ul>
   </div>
 </section>
 
-<section class="section" id="contact">
-  <div class="wrap">
-    <div class="contact-box reveal">
-      <span class="eyebrow">Contact</span>
-      <h2>Say hello</h2>
-      <p>
-        I am interning at Certicode, still looking for an
-        <strong>OJT placement</strong>, and open to <strong>freelance work</strong>. Email reaches me fastest and I answer
-        everything.
-      </p>
-      <div class="contact-actions">
-        <a class="btn btn-primary" href="mailto:frncishub@gmail.com">frncishub@gmail.com</a>
-        <button class="btn" type="button" data-copy="frncishub@gmail.com">Copy address</button>
-        <a class="btn" href="https://github.com/wilfredds" rel="me noopener">GitHub</a>
-        <a class="btn" href="https://www.linkedin.com/in/francis-wilfred-antiporda-530273345/" rel="me noopener" target="_blank">LinkedIn</a>
-        <a class="btn" href="https://www.facebook.com/share/1QZud4faCn/" rel="me noopener" target="_blank">Facebook</a>
-        <a class="btn" href="resume.html">Résumé</a>
-      </div>
+<!-- ======================================================== contact ==== -->
+<section class="contact" id="contact" aria-labelledby="contact-h" data-in>
+  <div class="here" aria-hidden="true">
+    <svg viewBox="322 262 380 380" preserveAspectRatio="xMaxYMid slice" focusable="false">
+      <use class="m-shoal" href="assets/map/cavite.svg#shoal"/>
+      <g class="m-waves"><use href="assets/map/cavite.svg#w1"/><use href="assets/map/cavite.svg#w2"/><use href="assets/map/cavite.svg#w3"/><use href="assets/map/cavite.svg#w4"/><use href="assets/map/cavite.svg#w5"/><use href="assets/map/cavite.svg#w6"/></g>
+      <use class="m-far" href="assets/map/cavite.svg#land"/><use class="m-land" href="assets/map/cavite.svg#cavite"/>
+      <use class="m-here" href="assets/map/cavite.svg#gentri"/>
+      <use class="m-road2" href="assets/map/cavite.svg#roads2"/><use class="m-road" href="assets/map/cavite.svg#roads"/>
+      <use class="m-river" href="assets/map/cavite.svg#rivers"/><use class="m-border" href="assets/map/cavite.svg#borders"/>
+      <circle class="here-ring" cx="591" cy="442" r="6"/><circle class="here-dot" cx="591" cy="442" r="6"/>
+      <text class="here-name" x="603" y="446">General Trias</text>
+    </svg>
+  </div>
+  <div class="wrap contact-in">
+    <img src="assets/img/portrait.webp" width="720" height="960" loading="lazy" alt="Francis Wilfred Antiporda, arms folded, standing beside a tall window.">
+    <div>
+      <h2 id="contact-h">Say hello</h2>
+      <p>I am interning at Certicode, looking for an OJT placement, and open to freelance work. Email reaches me fastest and I answer everything.</p>
+      <p class="quiet">General Trias, Cavite, Philippines.<span id="here-now"></span></p>
+      <p class="mail"><a href="mailto:frncishub@gmail.com">frncishub@gmail.com</a> <button class="btn" type="button" data-copy="frncishub@gmail.com" hidden>Copy address</button></p>
+      <ul class="reach">
+        <li><a href="assets/francis-wilfred-antiporda-cv.pdf" download>Résumé, PDF</a></li>
+        <li><a href="https://github.com/wilfredds" target="_blank" rel="me noopener">GitHub</a></li>
+        <li><a href="https://www.linkedin.com/in/francis-wilfred-antiporda-530273345/" target="_blank" rel="me noopener">LinkedIn</a></li>
+        <li><a href="https://www.facebook.com/share/1QZud4faCn/" target="_blank" rel="noopener">Facebook</a></li>
+      </ul>
     </div>
   </div>
 </section>
-
 </main>
 
-<footer class="footer wrap">
-  <span>&copy; <span id="year">2026</span> Francis Wilfred Antiporda</span>
-  <span>Built by hand. No framework, no build step.</span>
+<footer class="foot">
+  <div class="wrap">
+    <p>© <span data-year>2026</span> Francis Wilfred Antiporda</p>
+    <p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, by way of OpenFreeMap and OpenMapTiles. No framework, no build step.</p>
+  </div>
 </footer>
-
-<button class="to-top" id="to-top" type="button" aria-label="Back to top" hidden>
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
-</button>
-
-<!-- One lightbox serves every certificate. site.js fills it from the button
-     that opened it, so adding a certificate needs no markup here. -->
-<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
-  <div class="lightbox-bar">
-    <p class="lightbox-caption">
-      <b id="lightbox-title"></b>
-      <span id="lightbox-note"></span>
-    </p>
-    <button class="lightbox-close" id="lightbox-close" type="button" aria-label="Close certificate">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-    </button>
-  </div>
-  <div class="lightbox-stage">
-    <img id="lightbox-img" alt="">
-  </div>
-  <p class="lightbox-hint">Press <kbd>Esc</kbd> to close</p>
-</div>
 
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "Person",
   "name": "Francis Wilfred Antiporda",
-  "jobTitle": "Full-stack Developer",
+  "url": "https://wilfred-website.vercel.app/",
+  "jobTitle": "Front-End Developer Intern",
   "worksFor": { "@type": "Organization", "name": "Certicode" },
-  "email": "mailto:frncishub@gmail.com",
   "address": { "@type": "PostalAddress", "addressLocality": "General Trias", "addressRegion": "Cavite", "addressCountry": "PH" },
-  "alumniOf": { "@type": "CollegeOrUniversity", "name": "Lyceum of the Philippines University, Cavite" },
-  "knowsAbout": ["TypeScript", "React", "Next.js", "Flutter", "Firebase", "PostgreSQL", "Prisma"],
+  "affiliation": { "@type": "CollegeOrUniversity", "name": "Lyceum of the Philippines University, Cavite" },
+  "knowsAbout": ["React", "TypeScript", "Next.js", "Tailwind CSS", "Node.js", "PostgreSQL", "MySQL", "Firebase", "Flutter"],
   "sameAs": [
     "https://github.com/wilfredds",
     "https://www.linkedin.com/in/francis-wilfred-antiporda-530273345/"
   ]
 }
 </script>
-
 <script src="js/site.js" defer></script>
+<script src="js/home.js" defer></script>
 <script src="js/fit.js" defer></script>
 </body>
 </html>

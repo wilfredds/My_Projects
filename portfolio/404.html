@@ -3,43 +3,70 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>404 | Francis Wilfred Antiporda</title>
+<title>Page not found | Francis Wilfred Antiporda</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0C1110" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#E9EDE8" media="(prefers-color-scheme: light)">
-<meta name="color-scheme" content="dark light">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%230C1110'/><text x='50' y='73' font-size='60' font-family='Arial,Helvetica,sans-serif' font-weight='700' fill='%237FC9BC' text-anchor='middle' letter-spacing='-3'>FA</text></svg>">
-<link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="theme-color" content="#F4F8FA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B151C" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+
+<!-- Absolute paths on purpose: this page is served at whatever address was
+     asked for, so a relative path would look in the wrong folder. -->
+<link rel="icon" href="/assets/img/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/overpass-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/style.css">
 <script src="/js/boot.js"></script>
 </head>
 <body>
-<main id="main" class="wrap notfound">
-  <p class="hero-kicker">Error 404</p>
-  <h1>That page is <em>not here.</em></h1>
-  <p>
-    Either the link is wrong or I moved something. Both are fixable, and the rest
-    of the site is where it was.
-  </p>
+<a class="skip" href="#main">Skip to content</a>
 
-  <div class="ledger">
-    <div class="ledger-row">
-      <p>You asked for <span class="notfound-path" id="wanted">that page</span></p>
-      <b><i>not found</i></b>
-    </div>
+<header class="top" id="top">
+  <div class="top-in">
+    <a class="brand" href="/">Francis Wilfred Antiporda</a>
+    <nav class="menu" id="menu" aria-label="Main">
+      <ul>
+        <li><a href="/#work">Work</a></li>
+        <li><a href="/#skills">Skills</a></li>
+        <li><a href="/#experience">Experience</a></li>
+        <li><a href="/#certificates">Certificates</a></li>
+        <li><a href="/#contact">Contact</a></li>
+        <li><a href="/resume.html">Résumé</a></li>
+      </ul>
+    </nav>
+    <div class="tools"></div>
   </div>
+</header>
 
-  <div class="hero-actions">
-    <a class="btn btn-primary" href="/">Go home</a>
-    <a class="btn" href="/index.html#projects">See the projects</a>
-    <a class="btn" href="/resume.html">Résumé</a>
+<main id="main" class="lost">
+  <div class="here" aria-hidden="true">
+    <svg viewBox="130 4 760 440" preserveAspectRatio="xMidYMid slice" focusable="false">
+      <use class="m-shoal" href="/assets/map/cavite.svg#shoal"/>
+      <g class="m-waves"><use href="/assets/map/cavite.svg#w1"/><use href="/assets/map/cavite.svg#w2"/><use href="/assets/map/cavite.svg#w3"/><use href="/assets/map/cavite.svg#w4"/><use href="/assets/map/cavite.svg#w5"/><use href="/assets/map/cavite.svg#w6"/></g>
+      <use class="m-far" href="/assets/map/cavite.svg#land"/><use class="m-land" href="/assets/map/cavite.svg#cavite"/>
+      <use class="m-road2" href="/assets/map/cavite.svg#roads2"/><use class="m-road" href="/assets/map/cavite.svg#roads"/>
+      <use class="m-river" href="/assets/map/cavite.svg#rivers"/><use class="m-border" href="/assets/map/cavite.svg#borders"/>
+      <circle class="here-ring" cx="505" cy="138" r="5"/><circle class="here-dot" cx="505" cy="138" r="5"/>
+      <text class="here-name" x="515" y="141.5">You are here</text>
+    </svg>
+  </div>
+  <div class="wrap lost-in">
+    <h1>That page is not on the map</h1>
+    <p>There is nothing at <span class="lost-path" id="wanted">this address</span>. The link may be old, or it may have a typing mistake.</p>
+    <p id="near" hidden></p>
+    <div class="actions">
+      <a class="btn btn-main" href="/">Go to the home page</a>
+      <a class="btn" href="/#work">See the work</a>
+      <a class="btn" href="/resume.html">Résumé</a>
+    </div>
   </div>
 </main>
 
-<footer class="footer wrap">
-  <span>&copy; 2026 Francis Wilfred Antiporda</span>
-  <span>frncishub@gmail.com</span>
+<footer class="foot">
+  <div class="wrap">
+    <p>© <span data-year>2026</span> Francis Wilfred Antiporda</p>
+    <p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, by way of OpenFreeMap and OpenMapTiles.</p>
+  </div>
 </footer>
+<script src="/js/site.js" defer></script>
 <script src="/js/notfound.js" defer></script>
 </body>
 </html>

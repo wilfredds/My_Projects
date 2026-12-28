@@ -4,171 +4,186 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FloodGuard | Francis Wilfred Antiporda</title>
-<meta name="description" content="FloodGuard, an IoT flood early-warning capstone for Noveleta, Cavite: a NodeMCU and SIM800L prototype that has sent its first SMS alerts over a live cellular network.">
-<meta name="theme-color" content="#0C1110" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#E9EDE8" media="(prefers-color-scheme: light)">
-<meta name="color-scheme" content="dark light">
+<meta name="description" content="FloodGuard reads the river gauge in Noveleta, Cavite through a CCTV camera, and texts registered residents when the water crosses a warning line.">
+<meta name="author" content="Francis Wilfred Antiporda">
+<meta name="theme-color" content="#F4F8FA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B151C" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+
 <meta property="og:url" content="https://wilfred-website.vercel.app/projects/floodguard">
 <meta property="og:type" content="article">
 <meta property="og:title" content="FloodGuard | Francis Wilfred Antiporda">
-<meta property="og:description" content="FloodGuard, an IoT flood early-warning capstone for Noveleta, Cavite: a NodeMCU and SIM800L prototype that has sent its first SMS alerts over a live cellular network.">
+<meta property="og:description" content="FloodGuard reads the river gauge in Noveleta, Cavite through a CCTV camera, and texts registered residents when the water crosses a warning line.">
 <meta property="og:image" content="https://wilfred-website.vercel.app/assets/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://wilfred-website.vercel.app/assets/img/og.jpg">
+
 <link rel="canonical" href="https://wilfred-website.vercel.app/projects/floodguard">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%230C1110'/><text x='50' y='73' font-size='60' font-family='Arial,Helvetica,sans-serif' font-weight='700' fill='%237FC9BC' text-anchor='middle' letter-spacing='-3'>FA</text></svg>">
-<link rel="preload" href="../assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="../assets/img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/img/avatar-sm.jpg">
+
+<link rel="preload" href="../assets/fonts/overpass-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../css/style.css">
 <script src="../js/boot.js"></script>
 </head>
-<body>
+<body class="case" data-case="floodguard">
 <a class="skip" href="#main">Skip to content</a>
 
-<nav class="nav" aria-label="Primary">
-  <div class="wrap nav-inner">
-    <a class="nav-brand" href="../index.html">Francis W. Antiporda</a>
-    <ul class="nav-links">
-      <li><a href="../index.html#projects">projects</a></li>
-      <li><a href="../index.html#stack">stack</a></li>
-      <li><a href="../index.html#education">experience</a></li>
-      <li><a href="../index.html#certs">certs</a></li>
-      <li><a href="../index.html#contact">contact</a></li>
-    </ul>
-      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to light theme">
-        <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-        <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-      </button>
+<header class="top" id="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html">Francis Wilfred Antiporda</a>
+    <nav class="menu" id="menu" aria-label="Main">
+      <ul>
+        <li><a href="../index.html#work">Work</a></li>
+        <li><a href="../index.html#skills">Skills</a></li>
+        <li><a href="../index.html#experience">Experience</a></li>
+        <li><a href="../index.html#certificates">Certificates</a></li>
+        <li><a href="../index.html#contact">Contact</a></li>
+        <li><a href="../resume.html">Résumé</a></li>
+      </ul>
+    </nav>
+    <div class="tools"></div>
+  </div>
+</header>
+
+<main id="main">
+<div class="case-head on-map" data-in>
+  <div class="here" aria-hidden="true">
+    <svg viewBox="392 236 300 240" preserveAspectRatio="xMidYMid slice" focusable="false">
+      <use class="m-shoal" href="../assets/map/cavite.svg#shoal"/>
+      <g class="m-waves"><use href="../assets/map/cavite.svg#w1"/><use href="../assets/map/cavite.svg#w2"/><use href="../assets/map/cavite.svg#w3"/><use href="../assets/map/cavite.svg#w4"/><use href="../assets/map/cavite.svg#w5"/><use href="../assets/map/cavite.svg#w6"/></g>
+      <use class="m-far" href="../assets/map/cavite.svg#land"/><use class="m-land" href="../assets/map/cavite.svg#cavite"/>
+      <use class="m-here" href="../assets/map/cavite.svg#noveleta"/>
+      <use class="m-street" href="../assets/map/cavite.svg#streets"/><use class="m-road2" href="../assets/map/cavite.svg#roads2"/><use class="m-road" href="../assets/map/cavite.svg#roads"/>
+      <use class="m-river" href="../assets/map/cavite.svg#rivers"/><use class="m-border" href="../assets/map/cavite.svg#borders"/><use class="m-ylang" href="../assets/map/cavite.svg#ylang"/>
+      <circle class="here-ring" cx="592" cy="356" r="5"/><circle class="here-dot" cx="592" cy="356" r="5"/>
+      <text class="here-name" x="602" y="359.6">Noveleta</text>
+    </svg>
+  </div>
+  <div class="wrap case-head-in">
+    <div class="case-intro">
+      <p class="back"><a href="../index.html#floodguard">Back to the map</a></p>
+      <p class="place">Noveleta</p>
+      <h1>FloodGuard</h1>
+      <p class="say">When the Ylang-Ylang River rises, the people beside it get a text.</p>
+      <p class="lede">A flood warning system for Noveleta, Cavite. It reads the town’s river gauge through a CCTV camera, shows the level on a public page, and texts registered residents when the water crosses a warning line. It is our capstone, made with the town’s disaster office, the MDRRMO.</p>
+      <div class="actions"><a class="btn btn-main" href="https://floodguard-mu.vercel.app/" target="_blank" rel="noopener">Open the residents’ page</a></div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap case-body">
+  <div class="case-side">
+    <dl class="facts">
+      <div><dt>My part</dt><dd>Team leader of five, responsible for the code. A teammate designs the interface.</dd></div>
+      <div><dt>For</dt><dd>The MDRRMO of Noveleta, as our capstone at LPU Cavite</dd></div>
+      <div><dt>Built with</dt><dd>React, Leaflet, Tailwind CSS, Node.js, Express, MySQL, Python and OpenCV</dd></div>
+      <div><dt>Tested</dt><dd>More than 2,000 automated checks, all passing in December 2026</dd></div>
+      <div><dt>Status</dt><dd>Residents’ page is live. The capstone is due in 2027.</dd></div>
+    </dl>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#why">Someone has to watch the river at night</a></li>
+        <li><a href="#how">From the gauge to a phone</a></li>
+        <li><a href="#residents">What a resident can do</a></li>
+        <li><a href="#bench">It began as a sensor on a bench</a></li>
+        <li><a href="#town">Presented to the town, 7 October 2026</a></li>
+        <li><a href="#now">Where it stands</a></li>
+      </ul>
+    </nav>
+  </div>
+  <article class="case-text">
+      <section id="why">
+        <h2>Someone has to watch the river at night</h2>
+        <p>Noveleta is low and sits on Manila Bay. When heavy rain meets a high tide the river cannot empty into the sea, and the low places flood. Somebody has to watch the level through the night, while the people who most need the news are asleep, away from home or out of mobile data.</p>
+        <p>So the main thing FloodGuard sends is a text message. It needs no app and no internet, and it reaches the most basic phone.</p>
+      </section>
+
+      <section id="how">
+        <h2>From the gauge to a phone</h2>
+        <ol data-in class="flow">
+          <li><h3>Camera</h3><p>The MDRRMO’s CCTV looks at the staff gauge, the painted board that shows the water’s height in metres.</p></li>
+          <li><h3>Reader</h3><p>A Python program finds the waterline in the picture with OpenCV and turns it into a level.</p></li>
+          <li><h3>Server</h3><p>Node.js and Express keep each reading in MySQL and compare it with the lines the MDRRMO set.</p></li>
+          <li><h3>Warning</h3><p>The public page updates, and registered residents get a text that says what to do.</p></li>
+        </ol>
+        <table class="levels">
+          <caption>The four levels, in the words residents see</caption>
+          <thead><tr><th scope="col">Level</th><th scope="col">Gauge</th><th scope="col">Message</th></tr></thead>
+          <tbody>
+            <tr class="lv-pula"><th scope="row">Pula</th><td>4 m and up</td><td><span lang="fil">Lumikas na. Pumunta sa evacuation center.</span> <span class="quiet">Evacuate now. Go to the evacuation centre.</span></td></tr>
+            <tr class="lv-orange"><th scope="row">Orange</th><td>3 to 4 m</td><td><span lang="fil">Maghanda nang lumikas.</span> <span class="quiet">Get ready to evacuate.</span></td></tr>
+            <tr class="lv-dilaw"><th scope="row">Dilaw</th><td>1 to 3 m</td><td><span lang="fil">Maghanda ang nasa mababang lugar.</span> <span class="quiet">People in low-lying places should get ready.</span></td></tr>
+            <tr class="lv-normal"><th scope="row">Normal</th><td>under 1 m</td><td><span lang="fil">Walang kailangang gawin.</span> <span class="quiet">Nothing to do.</span></td></tr>
+          </tbody>
+        </table>
+        <p>You can <a href="../index.html#floodguard">raise the river yourself</a> on the home page.</p>
+      </section>
+
+      <section id="residents">
+        <h2>What a resident can do</h2>
+        <div class="beside">
+          <ul class="list">
+            <li><strong>Register with a phone.</strong> A code arrives by text to confirm the number. With no internet, one text message does the same.</li>
+            <li><strong>Answer a warning with one letter.</strong> S for safe, E for evacuated, T for trapped, F for no flood here.</li>
+            <li><strong>Find the nearest evacuation centre.</strong> The location is used on the phone only and is never sent.</li>
+            <li><strong>Read what to do</strong> before, during and after a flood, in Filipino.</li>
+            <li><strong>Leave at any time.</strong> Texting STOP ends the messages and deletes the details.</li>
+          </ul>
+          <figure class="phone-shot"><a href="../assets/img/fg-residents.webp" data-view data-title="The residents’ page" data-note="Free texts from the MDRRMO when the Ylang-Ylang River rises"><img src="../assets/img/fg-residents.webp" width="600" height="1298" loading="lazy" alt="The FloodGuard residents’ page on a phone, in Filipino: free text warnings from the MDRRMO when the Ylang-Ylang River rises, a register button, and the time of the last gauge reading."></a></figure>
+        </div>
+      </section>
+
+      <section id="bench">
+        <h2>It began as a sensor on a bench</h2>
+        <p>The first prototype, in July 2026, was a NodeMCU board, a water-level sensor and a GSM module. On 13 July it sent its first text to a phone over the Smart network, then did it again five minutes later.</p>
+        <div class="pair" data-set>
+          <figure><a href="../assets/img/floodguard/bench.webp" data-view data-title="Version 3.1 on the bench" data-note="A test value, not a river reading"><img src="../assets/img/floodguard/bench.webp" width="1200" height="750" loading="lazy" alt="The first FloodGuard prototype on a tiled floor: a NodeMCU board and a breadboard wired to a water-level sensor, a GSM module with its antenna, and a green LCD reading FloodGuard v3.1, Water: 135 cm."></a><figcaption>Version 3.1 on the bench, showing a test value.</figcaption></figure>
+          <figure><a href="../assets/img/floodguard/sms.webp" data-view data-title="The first text it sent" data-note="13 July 2026"><img src="../assets/img/floodguard/sms.webp" width="924" height="820" loading="lazy" alt="A phone lock screen on Monday 13 July at 4:28 with a text message: FloodGuard v3.1 bench test, SMS pipeline verified, water level 135 cm, sent via SIM800L over Smart cellular network, alert system operational."></a><figcaption>The first text, on an ordinary phone.</figcaption></figure>
+        </div>
+        <p>The current version reads the gauge with a camera, so the number residents get is the one painted on the board in the river. The bench board is no longer part of the system.</p>
+      </section>
+
+      <section id="town">
+        <h2>Presented to the town, 7 October 2026</h2>
+        <p>We took FloodGuard to Noveleta’s town hall and presented it to the MDRRMO and Mayor Davey R. Chua: the problem, what works, and what is still to come. Municipal staff and uniformed officers were in the room.</p>
+        <ul class="gallery" data-set>
+          <li><a href="../assets/img/floodguard/present-team.webp" data-view data-title="The team at the title slide" data-note="Noveleta town hall, 7 October 2026"><img src="../assets/img/floodguard/present-team.webp" width="1400" height="1050" loading="lazy" alt="Five LPU students in front of a screen with the FloodGuard title slide, addressed to Mayor Davey R. Chua and the MDRRMO of Noveleta, 7 October 2026. The student in the middle is speaking. ID cards blurred."></a></li>
+          <li><a href="../assets/img/floodguard/present-problem.webp" data-view data-title="The problem: someone must watch the river, all night" data-note="Noveleta town hall, 7 October 2026"><img src="../assets/img/floodguard/present-problem.webp" width="1400" height="1050" loading="lazy" alt="A student presenting beside a screen that reads: The problem. Someone must watch the river, all night. Rain plus high tide. Watched by hand. Slow to warn. ID card blurred."></a></li>
+          <li><a href="../assets/img/floodguard/present-room.webp" data-view data-title="Municipal staff and uniformed officers listening" data-note="Noveleta town hall, 7 October 2026"><img src="../assets/img/floodguard/present-room.webp" width="1400" height="1050" loading="lazy" alt="A view along a long conference table of municipal staff listening, some in police and coast guard uniforms, with the problem slide on the screen at the far end of the room."></a></li>
+          <li><a href="../assets/img/floodguard/present-qa.webp" data-view data-title="The whole room" data-note="Noveleta town hall, 7 October 2026"><img src="../assets/img/floodguard/present-qa.webp" width="1400" height="1050" loading="lazy" alt="A wide view of the meeting room: officials seated at tables arranged in a U, framed portraits on the wall, and a student at the right speaking to them. ID cards blurred."></a></li>
+          <li><a href="../assets/img/floodguard/ldrrmo.webp" data-view data-title="At the disaster office" data-note="Noveleta local disaster risk reduction and management office"><img src="../assets/img/floodguard/ldrrmo.webp" width="1400" height="788" loading="lazy" alt="Two LPU students standing with two staff of the Noveleta local disaster risk reduction and management office in their office, a portrait of the municipal mayor on the wall behind them. ID cards blurred."></a></li>
+        </ul>
+        <p class="quiet">ID cards are blurred. The last photograph was taken at the disaster office.</p>
+      </section>
+
+      <section id="now">
+        <h2>Where it stands</h2>
+        <p>The residents’ page is live. The code is covered by 1,623 checks on the server, 412 on the interface and 102 on the gauge reader, all passing in December 2026. The capstone is due in 2027 and the team keeps testing until then. FloodGuard does not replace the advisories of the MDRRMO or PAGASA.</p>
+        <p>The source code is private, but I can walk you through it in an interview.</p>
+        <p class="quiet">The residents’ page is a real public service. Please register only if you live in Noveleta.</p>
+      </section>
+  </article>
+</div>
+
+<nav class="pager" aria-label="More projects">
+  <div class="wrap">
+    <p class="quiet">Next project</p>
+    <a class="pager-next" href="flare.html"><span class="pager-name">Flare</span><span class="pager-say">Training for the firefighters of Imus, one lesson at a time.</span></a>
+    <p class="links"><a href="../index.html#work">All projects</a> <a href="../index.html#contact">Ask me about FloodGuard</a></p>
   </div>
 </nav>
-
-<div class="progress" id="progress" hidden><span id="progress-bar"></span></div>
-
-<main id="main" class="wrap detail" data-project="floodguard">
-  <header class="page-head">
-    <a class="back" href="../index.html#projects">&larr; All projects</a>
-    <h1>floodguard<span class='slash'>/</span></h1>
-    <p class="lede">Our capstone: a flood early-warning system for the Ilang-Ilang River in Noveleta, Cavite. A sensor watches the water level, and when it rises past a threshold the warning goes out by SMS, because a text message reaches people who are not watching a dashboard. I lead the team.</p>
-  </header>
-
-  <dl class="meta">
-    <div><dt>role</dt><dd>Team leader</dd></div>
-    <div><dt>hardware</dt><dd>NodeMCU (ESP8266) &middot; SIM800L GSM module &middot; 16x2 LCD</dd></div>
-    <div><dt>for</dt><dd>MDRRMO and Municipality of Noveleta, Cavite</dd></div>
-    <div><dt>status</dt><dd>Prototype, bench-tested, presented to the client 7 October 2026. Capstone due 2027</dd></div>
-  </dl>
-
-  <figure class="shot-full reveal">
-    <img src="../assets/img/floodguard/bench.webp" width="1200" height="750" loading="lazy"
-         alt="The FloodGuard prototype on a tiled floor: a NodeMCU board and a breadboard wired to a water-level sensor, a GSM module with its antenna, and a green LCD reading FloodGuard v3.1, Water: 135 cm.">
-    <figcaption>Version 3.1 on the bench. The LCD shows the reading the text message below was sent with.</figcaption>
-  </figure>
-
-  <div class="detail-head">
-    <span class="eyebrow">The problem</span>
-    <h2>A warning nobody sees is not a warning</h2>
-  </div>
-  <p>
-    Noveleta floods. A monitoring dashboard is useful to the office that watches it,
-    but the people who most need to know the water is rising are the ones asleep, out,
-    or without data. So the output of this system is not a chart. It is a text
-    message, sent over the ordinary cellular network, to a phone that does not need an
-    app or an internet connection to receive it.
-  </p>
-
-  <div class="detail-head">
-    <span class="eyebrow">What works today</span>
-    <h2>Sensor to LCD to a real phone</h2>
-  </div>
-  <ul>
-    <li>A NodeMCU board reads the water level and shows it on a 16x2 LCD.</li>
-    <li>A SIM800L GSM module sends the alert as an SMS over the Smart cellular network. On 13 July 2026 the bench test delivered to a real phone, then sent again five minutes later to show the pipeline holds up on repeat.</li>
-    <li>A web dashboard shows the live reading against a critical threshold, turns red when the level crosses it with an instruction to evacuate, and plots the recent trend. It sits behind a login, with a barangay administrator role.</li>
-  </ul>
-
-  <div class="shot-pair reveal">
-    <figure>
-      <img src="../assets/img/floodguard/sms.webp" width="924" height="820" loading="lazy"
-           alt="A phone lock screen on Monday 13 July at 4:28 showing a text message: FloodGuard v3.1 bench test, SMS pipeline verified, water level 135 cm, sent via SIM800L over Smart cellular network, alert system operational.">
-      <figcaption>The first alert, received on an ordinary phone.</figcaption>
-    </figure>
-    <figure>
-      <img src="../assets/img/floodguard/dashboard.webp" width="900" height="1520" loading="lazy"
-           alt="The FloodGuard monitoring dashboard on a phone, signed in as a barangay admin with the sensor online. Current status RED: 18.2 cm, 114 percent of critical, with the message evacuate now and follow barangay evacuation routes,">
-      <figcaption>The dashboard in its red state. Thresholds set for a bench test, not a river.</figcaption>
-    </figure>
-  </div>
-
-  <div class="detail-head">
-    <span class="eyebrow">Taken to the client</span>
-    <h2>Presented to the people who would use it</h2>
-  </div>
-  <p>
-    Before building, we visited Noveleta's disaster risk reduction office to hear
-    how flood watch is done now. On 7 October 2026 we took the prototype back to
-    them: a presentation at Noveleta's town hall to the Municipal Disaster Risk
-    Reduction and Management Office (MDRRMO) and Mayor Davey R. Chua, covering the
-    problem as the office described it, what already works, and what is still to
-    come.
-  </p>
-
-  <figure class="shot-full reveal">
-    <img src="../assets/img/floodguard/ldrrmo.webp" width="1400" height="788" loading="lazy"
-         alt="Two LPU students standing with two staff of the Noveleta local disaster risk reduction and management office in their office, a portrait of the municipal mayor on the wall behind them. The ID cards are blurred.">
-    <figcaption>At the Noveleta local disaster risk reduction and management office (LDRRMO), the office a warning system for the town has to work with. ID cards blurred.</figcaption>
-  </figure>
-
-  <figure class="shot-full reveal">
-    <img src="../assets/img/floodguard/present-team.webp" width="1400" height="1050" loading="lazy"
-         alt="Five LPU students standing in front of a screen with the FloodGuard title slide: Flood warning for the Ilang-Ilang River, for Hon. Davey R. Chua, Municipal Mayor, and the MDRRMO Noveleta, 7 October 2026. The student in the middle is speaking. ID cards blurred.">
-    <figcaption>The team at the title slide, 7 October 2026. ID cards blurred.</figcaption>
-  </figure>
-
-  <div class="shot-pair is-even reveal">
-    <figure>
-      <img src="../assets/img/floodguard/present-problem.webp" width="1400" height="1050" loading="lazy"
-           alt="A student presenting beside a screen that reads: The problem. Someone must watch the river, all night. Rain plus high tide. Watched by hand. Slow to warn. ID card blurred.">
-      <figcaption>The problem: someone must watch the river all night, by hand.</figcaption>
-    </figure>
-    <figure>
-      <img src="../assets/img/floodguard/present-room.webp" width="1400" height="1050" loading="lazy"
-           alt="A view along a long conference table of municipal staff listening, some in police and coast guard uniforms, with the problem slide on the screen at the far end of the room.">
-      <figcaption>Municipal staff and uniformed officers following along.</figcaption>
-    </figure>
-  </div>
-
-  <figure class="shot-full reveal">
-    <img src="../assets/img/floodguard/present-qa.webp" width="1400" height="1050" loading="lazy"
-         alt="A wide view of the meeting room: officials seated at tables arranged in a U, framed portraits on the wall, and a presenter standing at the right, mid-answer. ID cards blurred.">
-    <figcaption>Questions from the room afterwards.</figcaption>
-  </figure>
-
-  <div class="detail-head">
-    <span class="eyebrow">Honest notes</span>
-    <h2>Where it actually stands</h2>
-  </div>
-  <p>
-    This is a prototype on a bench, not a deployed system. The readings in these
-    pictures are test values, the dashboard is running on a local network rather than
-    the internet, and nothing is installed at the Ilang-Ilang River yet. The prediction half of the
-    capstone is part of the plan and is not shown here, so this page makes no claim
-    about it. What has been shown is the part that has to work before anything else
-    matters: a reading becomes a text message on a real phone, over a real network.
-  </p>
-
-  <nav class="pager" aria-label="Project navigation">
-    <a href="corruption-watch-ph.html">&larr; Corruption Watch PH</a>
-    <a href="autocare.html">AutoCare &rarr;</a>
-  </nav>
 </main>
 
-<footer class="footer wrap">
-  <span>&copy; <span id="year">2026</span> Francis Wilfred Antiporda</span>
-  <span>Built by hand. No framework, no build step.</span>
+<footer class="foot">
+  <div class="wrap">
+    <p>© <span data-year>2026</span> Francis Wilfred Antiporda</p>
+    <p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, by way of OpenFreeMap and OpenMapTiles. No framework, no build step.</p>
+  </div>
 </footer>
-
-<button class="to-top" id="to-top" type="button" aria-label="Back to top" hidden>
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
-</button>
-
 <script src="../js/site.js" defer></script>
 </body>
 </html>

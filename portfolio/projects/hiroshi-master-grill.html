@@ -4,209 +4,175 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hiroshi Master Grill | Francis Wilfred Antiporda</title>
-<meta name="description" content="A reservation web app for an unli samgyupsal restaurant: Next.js 16, Supabase and Row Level Security, with a nonce-based CSP and rate limiting done in Postgres.">
-<meta name="theme-color" content="#0C1110" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#E9EDE8" media="(prefers-color-scheme: light)">
-<meta name="color-scheme" content="dark light">
+<meta name="description" content="A booking site and staff portal for a restaurant in General Trias, Cavite. Who may read, confirm or cancel a booking is enforced in the database.">
+<meta name="author" content="Francis Wilfred Antiporda">
+<meta name="theme-color" content="#F4F8FA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B151C" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+
 <meta property="og:url" content="https://wilfred-website.vercel.app/projects/hiroshi-master-grill">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Hiroshi Master Grill | Francis Wilfred Antiporda">
-<meta property="og:description" content="A reservation web app for an unli samgyupsal restaurant: Next.js 16, Supabase and Row Level Security.">
+<meta property="og:description" content="A booking site and staff portal for a restaurant in General Trias, Cavite. Who may read, confirm or cancel a booking is enforced in the database.">
 <meta property="og:image" content="https://wilfred-website.vercel.app/assets/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://wilfred-website.vercel.app/assets/img/og.jpg">
+
 <link rel="canonical" href="https://wilfred-website.vercel.app/projects/hiroshi-master-grill">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%230C1110'/><text x='50' y='73' font-size='60' font-family='Arial,Helvetica,sans-serif' font-weight='700' fill='%237FC9BC' text-anchor='middle' letter-spacing='-3'>FA</text></svg>">
-<link rel="preload" href="../assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="../assets/img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/img/avatar-sm.jpg">
+
+<link rel="preload" href="../assets/fonts/overpass-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../css/style.css">
 <script src="../js/boot.js"></script>
 </head>
-<body>
+<body class="case" data-case="hiroshi">
 <a class="skip" href="#main">Skip to content</a>
 
-<nav class="nav" aria-label="Primary">
-  <div class="wrap nav-inner">
-    <a class="nav-brand" href="../index.html">Francis W. Antiporda</a>
-    <ul class="nav-links">
-      <li><a href="../index.html#projects">projects</a></li>
-      <li><a href="../index.html#stack">stack</a></li>
-      <li><a href="../index.html#education">experience</a></li>
-      <li><a href="../index.html#certs">certs</a></li>
-      <li><a href="../index.html#contact">contact</a></li>
-    </ul>
-      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to light theme">
-        <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-        <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-      </button>
+<header class="top" id="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html">Francis Wilfred Antiporda</a>
+    <nav class="menu" id="menu" aria-label="Main">
+      <ul>
+        <li><a href="../index.html#work">Work</a></li>
+        <li><a href="../index.html#skills">Skills</a></li>
+        <li><a href="../index.html#experience">Experience</a></li>
+        <li><a href="../index.html#certificates">Certificates</a></li>
+        <li><a href="../index.html#contact">Contact</a></li>
+        <li><a href="../resume.html">Résumé</a></li>
+      </ul>
+    </nav>
+    <div class="tools"></div>
+  </div>
+</header>
+
+<main id="main">
+<div class="case-head on-map" data-in>
+  <div class="here" aria-hidden="true">
+    <svg viewBox="391 322 300 240" preserveAspectRatio="xMidYMid slice" focusable="false">
+      <use class="m-shoal" href="../assets/map/cavite.svg#shoal"/>
+      <g class="m-waves"><use href="../assets/map/cavite.svg#w1"/><use href="../assets/map/cavite.svg#w2"/><use href="../assets/map/cavite.svg#w3"/><use href="../assets/map/cavite.svg#w4"/><use href="../assets/map/cavite.svg#w5"/><use href="../assets/map/cavite.svg#w6"/></g>
+      <use class="m-far" href="../assets/map/cavite.svg#land"/><use class="m-land" href="../assets/map/cavite.svg#cavite"/>
+      <use class="m-here" href="../assets/map/cavite.svg#gentri"/>
+      <use class="m-street" href="../assets/map/cavite.svg#streets"/><use class="m-road2" href="../assets/map/cavite.svg#roads2"/><use class="m-road" href="../assets/map/cavite.svg#roads"/>
+      <use class="m-river" href="../assets/map/cavite.svg#rivers"/><use class="m-border" href="../assets/map/cavite.svg#borders"/>
+      <circle class="here-ring" cx="591" cy="442" r="5"/><circle class="here-dot" cx="591" cy="442" r="5"/>
+      <text class="here-name" x="601" y="445.6">General Trias</text>
+    </svg>
+  </div>
+  <div class="wrap case-head-in">
+    <div class="case-intro">
+      <p class="back"><a href="../index.html#hiroshi">Back to the map</a></p>
+      <p class="place">General Trias</p>
+      <h1>Hiroshi Master Grill</h1>
+      <p class="say"><span>Guests ask for a table.</span> <span>The database decides who may see it.</span></p>
+      <p class="lede">A booking site and staff portal for an unlimited samgyupsal restaurant in General Trias. It is my first paying client.</p>
+      <div class="actions"><a class="btn btn-main" href="https://hiroshi-grill.vercel.app/" target="_blank" rel="noopener">Open the live site</a> <a class="btn" href="https://github.com/wilfredds/My_Projects/tree/main/hiroshi-grill" target="_blank" rel="noopener">Source code</a></div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap case-body">
+  <div class="case-side">
+    <dl class="facts">
+      <div><dt>My part</dt><dd>Sole developer, as a paid freelance project</dd></div>
+      <div><dt>For</dt><dd>Hiroshi Master Grill Samgyupsal, General Trias</dd></div>
+      <div><dt>Built with</dt><dd>Next.js 16, TypeScript, Tailwind CSS 4, Zod, Supabase and PostgreSQL</dd></div>
+      <div><dt>Tested</dt><dd>132 tests, plus 43 checks on the access rules on every push</dd></div>
+      <div><dt>Status</dt><dd>Live. The restaurant has not started taking bookings through it yet.</dd></div>
+    </dl>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#thread">Friday’s booking was in a chat thread</a></li>
+        <li><a href="#two">A public site and a staff portal</a></li>
+        <li><a href="#roles">Who may do what</a></li>
+        <li><a href="#costs">Security decisions, and what they cost</a></li>
+        <li><a href="#now">What is still open</a></li>
+      </ul>
+    </nav>
+  </div>
+  <article class="case-text">
+      <section id="thread">
+        <h2>Friday’s booking was in a chat thread</h2>
+        <p>The restaurant takes bookings over Facebook Messenger. The reservation for Friday evening sits in a thread somewhere, and the crew on shift cannot see it. The owner needed a page guests could book from, and a screen the people working that night could open.</p>
+      </section>
+
+      <section id="two">
+        <h2>A public site and a staff portal</h2>
+        <figure class="shot"><a href="../assets/img/hi-home.webp" data-view data-title="The public site" data-note="No account needed to request a table"><img src="../assets/img/hi-home.webp" width="1280" height="800" loading="lazy" alt="The Hiroshi Master Grill home page: a dark, warm header with the restaurant’s name in gold, buttons to request a table and see the unli sets, and four facts about the sets."></a></figure>
+        <div class="beside">
+          <div class="beside-text">
+          <ul class="list">
+            <li><strong>For guests:</strong> the unli sets, the rice and ramen menu, the house rules, the location and a form to request a table. There is no login, because asking a hungry stranger to make an account loses the booking.</li>
+            <li><strong>For staff:</strong> a sign-in, then a list of each day’s bookings with only the buttons that person may use. The owner creates the accounts, so there is no sign-up page to attack.</li>
+            <li><strong>One set of checks, run twice.</strong> The browser checks the form as the guest types, to be helpful. The server runs the same Zod schema on what arrives, and that run protects the database.</li>
+          </ul>
+          <p>When I showed it to the owner, the part they singled out was the staff portal, where each person signs in to their own account.</p>
+          </div>
+          <figure class="phone-shot"><a href="../assets/img/hi-reserve.webp" data-view data-title="Requesting a table, on a phone" data-note="The same form is checked again on the server"><img src="../assets/img/hi-reserve.webp" width="600" height="1298" loading="lazy" alt="The Hiroshi reservation form on a phone, asking for a name, contact number, party size, date and time."></a></figure>
+        </div>
+      </section>
+
+      <section id="roles">
+        <h2>Who may do what</h2>
+        <p>These rules live in the database as PostgreSQL row-level security policies. Every table refuses everyone by default, so a person can do what a policy names and nothing else. Someone with the public key and the browser’s developer tools open still cannot read one reservation.</p>
+        <div class="scroll-x" tabindex="0" role="region" aria-label="What each role may do">
+          <table class="matrix">
+            <thead><tr><td></td><th scope="col">Guest</th><th scope="col">Crew</th><th scope="col">Host</th><th scope="col">Owner</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Request a table</th><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+              <tr><th scope="row">See the day’s bookings</th><td class="n">No</td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+              <tr><th scope="row">Confirm a booking</th><td class="n">No</td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+              <tr><th scope="row">Cancel a booking</th><td class="n">No</td><td class="n">No</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+              <tr><th scope="row">See the staff list</th><td class="n">No</td><td class="n">No</td><td class="n">No</td><td class="y">Yes</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Whoever sends it, a request always starts as pending. On the crew’s screen the portal also masks guests’ phone numbers. The host and the owner see them in full.</p>
+        <p>43 tests act as each of these people against a real PostgreSQL database, on every push. They exist because a policy loosened by a later change would not make any other test fail.</p>
+      </section>
+
+      <section id="costs">
+        <h2>Security decisions, and what they cost</h2>
+        <dl class="terms">
+          <dt>A new nonce on every page</dt>
+          <dd>A plain <code>script-src 'self'</code> policy looks strict and breaks Next.js, which starts from inline scripts. The reservation form turned into dead HTML. A random nonce per response fixes it without allowing every inline script. The cost: those pages are built per request and cannot come from a cache.</dd>
+          <dt>Rate limits kept in the database</dt>
+          <dd>On Vercel each server instance has its own memory, so a limit kept in memory is no limit. The counter is one atomic statement in PostgreSQL. I tested it with 30 connections at once against a limit of 10, and exactly 10 got through.</dd>
+          <dt>No visitor addresses stored</dt>
+          <dd>The limiter only has to know whether a caller is the same as before. It keeps a salted hash of the address, so the database holds no record of who visited.</dd>
+          <dt>A trap for bots that says thank you</dt>
+          <dd>A hidden field no guest sees. When a bot fills it in, it gets the same cheerful reply as a real booking, and nothing is saved. An error message would only teach it to skip the field next time.</dd>
+          <dt>Dates in Manila time</dt>
+          <dd>The server runs in UTC. Checked there, a booking made at nine in the evening in Manila would be refused for being yesterday.</dd>
+        </dl>
+      </section>
+
+      <section id="now">
+        <h2>What is still open</h2>
+        <p>The site is live, and the restaurant has not started taking bookings through it yet. The address, phone number, hours and menu are still placeholders. They sit in two files, with a go-live list of what each one feeds, because the same details go to Google as structured data and wrong ones there are worse than none.</p>
+      </section>
+  </article>
+</div>
+
+<nav class="pager" aria-label="More projects">
+  <div class="wrap">
+    <p class="quiet">Next project</p>
+    <a class="pager-next" href="rallyready.html"><span class="pager-name">RallyReady</span><span class="pager-say">Badminton training when you have no coach and no partner.</span></a>
+    <p class="links"><a href="../index.html#work">All projects</a> <a href="../index.html#contact">Ask me about Hiroshi Master Grill</a></p>
   </div>
 </nav>
-
-<div class="progress" id="progress" hidden><span id="progress-bar"></span></div>
-
-<main id="main" class="wrap detail" data-project="hiroshi">
-  <header class="page-head">
-    <a class="back" href="../index.html#projects">&larr; All projects</a>
-    <h1>hiroshi-grill<span class="slash">/</span></h1>
-    <p class="lede">A reservation web app for Hiroshi Master Grill Samgyupsal, an unli samgyupsal restaurant in General Trias, Cavite. My first paying client. Two faces on one codebase: a public site anyone can browse and book from, and a staff portal behind a login.</p>
-  </header>
-
-  <dl class="meta">
-    <div><dt>role</dt><dd>Sole developer. Schema, policies, API, interface</dd></div>
-    <div><dt>stack</dt><dd>Next.js 16 &middot; TypeScript &middot; Supabase &middot; Tailwind v4 &middot; Zod</dd></div>
-    <div><dt>tests</dt><dd>132, plus 43 policy tests</dd></div>
-    <div><dt>status</dt><dd>Live on Vercel, not yet taking real bookings</dd></div>
-  </dl>
-
-
-  <figure class="shot-full reveal">
-    <img src="../assets/img/shot-hiroshi.webp" width="1200" height="750" alt="The Hiroshi Master Grill public site, showing the unli sets and a reserve button." loading="lazy">
-    <figcaption>The public site. No login, because asking a hungry stranger to make an account loses the booking.</figcaption>
-  </figure>
-
-  <div class="detail-head">
-    <span class="eyebrow">The problem</span>
-    <h2>Friday's booking lives in a Messenger thread</h2>
-  </div>
-  <p>
-    An unli samgyupsal place takes bookings over Facebook Messenger, which means
-    the reservation for Friday evening lives in a chat thread somewhere and the
-    staff on shift cannot see it. The restaurant needed a page a guest could book
-    from, and a screen the people working that night could actually open.
-  </p>
-
-  <div class="detail-head">
-    <span class="eyebrow">The build</span>
-    <h2>A public site, a staff portal, one schema run twice</h2>
-  </div>
-  <ul>
-    <li><strong>Public site.</strong> Branding, the unli sets, the rice and ramen menu, house rules, location, and a reservation request form. No login, because asking a hungry stranger to make an account loses the booking.</li>
-    <li><strong>Staff portal.</strong> Sign-in at <code>/portal</code>, then a dashboard listing each day's bookings with only the controls that role is allowed to use.</li>
-    <li><strong>One schema, two runs.</strong> The browser validates as the guest types, for friendly errors. The API re-runs the <em>same</em> Zod schema on what actually arrived, and that is the run that protects the database.</li>
-  </ul>
-
-
-  <figure class="shot-full reveal">
-    <img src="../assets/img/shot-hiroshi-portal.webp" width="1200" height="750" alt="The staff portal sign-in screen, and the public site on a phone." loading="lazy">
-    <figcaption>The staff portal, and the same site on a phone. Staff accounts are created by the owner: there is no sign-up to attack.</figcaption>
-  </figure>
-
-  <p class="card-quote card-quote-reported page-quote reveal">
-    What the owner singled out: the staff portal, where the staff and the owner each
-    sign in to their own account. The site is live, but the restaurant has not started
-    taking bookings through it yet.
-  </p>
-
-  <div class="detail-head">
-    <span class="eyebrow">Security</span>
-    <h2>Where the strict answer costs something</h2>
-  </div>
-  <p>
-    This is the project where the security work went in at the start rather than
-    at the end, and where several decisions came with a cost worth stating.
-  </p>
-  <ul>
-    <li>
-      <strong>A nonce-based Content-Security-Policy.</strong> A flat
-      <code>script-src 'self'</code> looks strict and quietly breaks the App
-      Router, because Next boots React from inline scripts: the browser blocks
-      them, hydration never runs, and the reservation form becomes dead HTML.
-      This project hit exactly that. The tempting fix, <code>unsafe-inline</code>,
-      throws away the thing a CSP is for. A per-response random nonce, stamped
-      on the scripts we trust, is the real one. The cost is written down in the
-      file: a nonce is per-response, so those pages render per request instead
-      of coming from a build-time cache.
-    </li>
-    <li>
-      <strong>The endpoint stores the schema's output, not the body it was
-      sent.</strong> Trimmed, coerced, unknown keys dropped. Passing the raw
-      body onward after validating it is a quiet way to undo the validation you
-      just did.
-    </li>
-    <li>
-      <strong>Rate limiting in Postgres, not in a JavaScript variable.</strong>
-      On Vercel each serverless instance has its own memory, so a bot that trips
-      an in-memory limit just lands on a fresh instance. The counter is one
-      atomic <code>INSERT … ON CONFLICT DO UPDATE</code>, because the obvious
-      read-then-write races under exactly the burst it exists to stop. Verified
-      with 30 concurrent connections against a limit of 10, and exactly 10 got
-      through.
-    </li>
-    <li>
-      <strong>IPs are salted and hashed, never stored.</strong> The limiter only
-      needs to answer "same caller as before?" and a hash does that while
-      leaving the database holding no record of who visited. Unsalted would be
-      pointless: there are about four billion IPv4 addresses, so a plain
-      SHA-256 is reversible in seconds.
-    </li>
-    <li>
-      <strong>Trusting the right header.</strong> <code>x-forwarded-for</code> is
-      client-supplied and can say anything, so taking its leftmost value lets an
-      attacker use a fresh fake address per request and never hit the cap. On
-      Vercel, <code>x-vercel-forwarded-for</code> is set by the platform, so that
-      is the one to prefer.
-    </li>
-    <li>
-      <strong>A honeypot that lies politely.</strong> A hidden field a real guest
-      never sees. When it is filled, the response is the same cheerful
-      <code>201</code> a real booking gets, and the record is dropped without
-      touching the database. Telling a bot it was caught teaches whoever wrote it
-      to stop filling the field.
-    </li>
-    <li>
-      <strong>Row Level Security is what makes the rest real.</strong> Every table
-      denies by default, so what a role can do is exactly what a policy says. A
-      customer holding the public key with dev tools open still cannot read one
-      reservation, because the database refuses before any of our code runs.
-      43 policy tests cover it, run against a real Postgres in CI.
-    </li>
-  </ul>
-
-  <div class="callout">
-    Dates are judged in <code>Asia/Manila</code>, not in the server's UTC.
-    Otherwise a 9pm booking made in Manila gets rejected for being yesterday.
-  </div>
-
-  <div class="detail-head">
-    <span class="eyebrow">Honest notes</span>
-    <h2>Placeholders, and what the tests actually cover</h2>
-  </div>
-  <p>
-    Every business detail on the site is still a placeholder, and they live in two
-    files so they can be corrected in one place. That matters more than it sounds:
-    the address, phone and hours are also fed to Google as structured data, and
-    publishing wrong ones there is worse than publishing none. The repo has a
-    go-live document listing every placeholder field and what each one feeds, so
-    none of them get missed.
-  </p>
-  <p>
-    The 132 tests run with no server and no database. The 43 policy tests need a
-    scratch Postgres, which CI now provides as a service container, so both
-    suites run on every push that touches this project. The policy tests are the
-    ones worth having there: a policy loosened by a later migration would not
-    fail any of the others.
-  </p>
-
-  <div class="card-links card-links-end">
-    <a class="btn btn-primary" href="https://github.com/wilfredds/My_Projects/tree/main/hiroshi-grill">View source on GitHub</a>
-    <a class="btn" href="https://hiroshi-grill.vercel.app/" rel="noopener" target="_blank">Live site</a>
-    <a class="btn" href="../index.html#projects">All projects</a>
-    <a class="btn" href="mailto:frncishub@gmail.com">Ask me about it</a>
-  </div>
-
-  <nav class="pager" aria-label="Project navigation">
-    <a href="rallyready.html">&larr; RallyReady</a>
-    <a href="cyclemind-ai.html">CycleMind AI &rarr;</a>
-  </nav>
 </main>
 
-<footer class="footer wrap">
-  <span>&copy; <span id="year">2026</span> Francis Wilfred Antiporda</span>
-  <span>Built by hand. No framework, no build step.</span>
+<footer class="foot">
+  <div class="wrap">
+    <p>© <span data-year>2026</span> Francis Wilfred Antiporda</p>
+    <p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, by way of OpenFreeMap and OpenMapTiles. No framework, no build step.</p>
+  </div>
 </footer>
-
-<button class="to-top" id="to-top" type="button" aria-label="Back to top" hidden>
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
-</button>
-
 <script src="../js/site.js" defer></script>
 </body>
 </html>

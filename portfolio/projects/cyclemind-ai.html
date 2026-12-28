@@ -4,175 +4,138 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CycleMind AI | Francis Wilfred Antiporda</title>
-<meta name="description" content="A Flutter app pairing an AI cycling coach with an AI bike doctor, built on Clean Architecture with Riverpod and Firebase.">
-<meta name="theme-color" content="#0C1110" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#E9EDE8" media="(prefers-color-scheme: light)">
-<meta name="color-scheme" content="dark light">
+<meta name="description" content="CycleMind AI tracks how worn each part of a bike is and writes a health report from a photograph. A Flutter app whose AI key stays on the server.">
+<meta name="author" content="Francis Wilfred Antiporda">
+<meta name="theme-color" content="#F4F8FA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B151C" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+
 <meta property="og:url" content="https://wilfred-website.vercel.app/projects/cyclemind-ai">
 <meta property="og:type" content="article">
 <meta property="og:title" content="CycleMind AI | Francis Wilfred Antiporda">
-<meta property="og:description" content="A Flutter app pairing an AI cycling coach with an AI bike doctor, built on Clean Architecture with Riverpod and Firebase.">
+<meta property="og:description" content="CycleMind AI tracks how worn each part of a bike is and writes a health report from a photograph. A Flutter app whose AI key stays on the server.">
 <meta property="og:image" content="https://wilfred-website.vercel.app/assets/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://wilfred-website.vercel.app/assets/img/og.jpg">
+
 <link rel="canonical" href="https://wilfred-website.vercel.app/projects/cyclemind-ai">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%230C1110'/><text x='50' y='73' font-size='60' font-family='Arial,Helvetica,sans-serif' font-weight='700' fill='%237FC9BC' text-anchor='middle' letter-spacing='-3'>FA</text></svg>">
-<link rel="preload" href="../assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="../assets/img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/img/avatar-sm.jpg">
+
+<link rel="preload" href="../assets/fonts/overpass-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../css/style.css">
 <script src="../js/boot.js"></script>
 </head>
-<body>
+<body class="case" data-case="cyclemind-ai">
 <a class="skip" href="#main">Skip to content</a>
 
-<nav class="nav" aria-label="Primary">
-  <div class="wrap nav-inner">
-    <a class="nav-brand" href="../index.html">Francis W. Antiporda</a>
-    <ul class="nav-links">
-      <li><a href="../index.html#projects">projects</a></li>
-      <li><a href="../index.html#stack">stack</a></li>
-      <li><a href="../index.html#education">experience</a></li>
-      <li><a href="../index.html#certs">certs</a></li>
-      <li><a href="../index.html#contact">contact</a></li>
-    </ul>
-      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to light theme">
-        <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-        <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-      </button>
+<header class="top" id="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html">Francis Wilfred Antiporda</a>
+    <nav class="menu" id="menu" aria-label="Main">
+      <ul>
+        <li><a href="../index.html#work">Work</a></li>
+        <li><a href="../index.html#skills">Skills</a></li>
+        <li><a href="../index.html#experience">Experience</a></li>
+        <li><a href="../index.html#certificates">Certificates</a></li>
+        <li><a href="../index.html#contact">Contact</a></li>
+        <li><a href="../resume.html">Résumé</a></li>
+      </ul>
+    </nav>
+    <div class="tools"></div>
+  </div>
+</header>
+
+<main id="main">
+<div class="case-head with-phones" data-in>
+  <div class="wrap case-head-in">
+    <div class="case-intro">
+      <p class="back"><a href="../index.html#others">Back to the projects</a></p>
+      <h1>CycleMind AI</h1>
+      <p class="say">A bike doctor that works from a photograph.</p>
+      <p class="lede">Log your rides and CycleMind keeps track of how worn each part of the bike is. Photograph a part and a vision model writes a health report. The demo runs on sample data with no keys, so anyone can try it.</p>
+      <div class="actions"><a class="btn btn-main" href="https://wilfredds.github.io/My_Projects/" target="_blank" rel="noopener">Open the demo</a> <a class="btn" href="https://github.com/wilfredds/My_Projects/tree/main/cyclemind_ai" target="_blank" rel="noopener">Source code</a></div>
+    </div>
+    <div class="other-shot is-phones is-night" data-set><a href="../assets/img/cm-home.webp" data-view data-title="The home screen" data-note="Sample data"><img src="../assets/img/cm-home.webp" width="321" height="698" alt="CycleMind’s home screen: 144 km this week, 2,000 m climbed, and all bike components healthy."></a><a href="../assets/img/cm-doctor.webp" data-view data-title="The bike doctor" data-note="Choose a part, take a photo, run the scan"><img src="../assets/img/cm-doctor.webp" width="321" height="412" alt="CycleMind’s bike doctor: choose a part of the bike, take a photo, run the scan."></a></div>
+  </div>
+</div>
+
+<div class="wrap case-body">
+  <div class="case-side">
+    <dl class="facts">
+      <div><dt>My part</dt><dd>Sole developer: the app, its structure and the cloud functions</dd></div>
+      <div><dt>Built with</dt><dd>Flutter, Dart, Riverpod, Firebase, Cloud Functions and the Claude API</dd></div>
+      <div><dt>Started</dt><dd>June 2026</dd></div>
+      <div><dt>Status</dt><dd>Demo is live, on sample data</dd></div>
+    </dl>
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ul>
+        <li><a href="#bike">Nobody checks the bike until something snaps</a></li>
+        <li><a href="#photo">Photograph it, get a report</a></li>
+        <li><a href="#decisions">Three decisions the app rests on</a></li>
+        <li><a href="#coach">The coach I took out</a></li>
+        <li><a href="#now">Where it stands</a></li>
+      </ul>
+    </nav>
+  </div>
+  <article class="case-text">
+      <section id="bike">
+        <h2>Nobody checks the bike until something snaps</h2>
+        <p>A worn chain is easy to miss until it slips, and brake pads until they squeal. CycleMind keeps count of how far each part has gone, and gives you a first opinion from a photograph.</p>
+      </section>
+
+      <section id="photo">
+        <h2>Photograph it, get a report</h2>
+        <ul class="list">
+          <li><strong>Bike Doctor.</strong> Choose a part, take a photo, and a vision model writes a report: a health score, a risk level, what it found and how to fix it. You can then ask questions in a chat.</li>
+          <li><strong>Rides and wear.</strong> Every ride you log adds its distance to the parts on that bike, and each part shows how worn it is.</li>
+          <li><strong>Reminders.</strong> When a part is due, the app says so. Mark it replaced and its count starts again, with the change kept in the bike’s service history.</li>
+        </ul>
+      </section>
+
+      <section id="decisions">
+        <h2>Three decisions the app rests on</h2>
+        <dl class="terms">
+          <dt>Everything outside the app sits behind an interface</dt>
+          <dd>Sign-in, the database, file storage, the text model and the vision model are each reached through a Dart interface with two versions: a real one, and one with sample data. One setting picks between them. That is why the demo runs with no keys and no setup.</dd>
+          <dt>The AI key never leaves the server</dt>
+          <dd>Anyone can take an app apart, so a key inside one is public. The app calls a Cloud Function, and only the function knows the key. My first version of those functions would have answered anybody who had their address. On the newer branch each call has to come from the app and from a signed-in person, and each person has a daily limit.</dd>
+          <dt>Errors stop at the layer that caused them</dt>
+          <dd>The data layer catches a failure and hands back a <code>Result</code> that is either a value or a typed error. The screen has to deal with both, so it never has to guess what went wrong.</dd>
+        </dl>
+      </section>
+
+      <section id="coach">
+        <h2>The coach I took out</h2>
+        <p>The first version also had a cycling coach, with training plans and a readiness score. In September 2026 I removed it. It was competing with Strava and Garmin over ride data this app never had, because rides here are typed in and not recorded. The ride log stayed, and its job now is to tell the bike how far it has gone.</p>
+        <p>The live demo is built from that newer branch. The main branch on GitHub still has the coach, so the two will not match until I merge them.</p>
+      </section>
+
+      <section id="now">
+        <h2>Where it stands</h2>
+        <p>The demo is live on GitHub Pages, built by GitHub Actions. Everything in it is sample data, including the scan results.</p>
+      </section>
+  </article>
+</div>
+
+<nav class="pager" aria-label="More projects">
+  <div class="wrap">
+    <p class="quiet">Next project</p>
+    <a class="pager-next" href="bike-guide-ph.html"><span class="pager-name">Bike Guide PH</span><span class="pager-say">Which gear to be in, for riders nobody ever told.</span></a>
+    <p class="links"><a href="../index.html#work">All projects</a> <a href="../index.html#contact">Ask me about CycleMind AI</a></p>
   </div>
 </nav>
-
-<div class="progress" id="progress" hidden><span id="progress-bar"></span></div>
-
-<main id="main" class="wrap detail" data-project="cyclemind">
-  <header class="page-head">
-    <a class="back" href="../index.html#projects">&larr; All projects</a>
-    <h1>cyclemind_ai<span class='slash'>/</span></h1>
-    <p class="lede">An AI cycling companion that puts a coach and a bike doctor in the same Flutter app. Photograph a bike and a vision model returns a health report. The coach reads your rides and plans the next one.</p>
-  </header>
-
-  <dl class="meta">
-    <div><dt>role</dt><dd>Sole developer. Architecture, Flutter app, Cloud Functions</dd></div>
-    <div><dt>stack</dt><dd>Flutter &middot; Dart &middot; Riverpod &middot; Firebase &middot; Cloud Functions</dd></div>
-    <div><dt>started</dt><dd>June 2026</dd></div>
-    <div><dt>status</dt><dd>Runs on mocks with zero config</dd></div>
-  </dl>
-
-  <div class="detail-head">
-    <span class="eyebrow">The problem</span>
-    <h2>Nobody reads your ride data, and nobody checks the bike</h2>
-  </div>
-  <p>
-    Two things stop a self-coached cyclist from improving. Nobody is reading their
-    ride data and telling them what to do next, and nobody looks at the bike until
-    something snaps. Both are judgement calls, and both are the sort of thing a model
-    with the right context can help with.
-  </p>
-
-  <div class="detail-head">
-    <span class="eyebrow">Architecture</span>
-    <h2>Three decisions the whole app hangs on</h2>
-  </div>
-  <p>
-    This is the project where I took architecture seriously. It follows
-    <strong>Clean Architecture</strong> with a feature-first layout and the repository
-    pattern, and three decisions drive everything else.
-  </p>
-  <ul>
-    <li>
-      <strong>Every external dependency sits behind an interface.</strong> Auth,
-      Firestore, Storage, text AI and vision are each reached through a Dart
-      <code>abstract interface class</code>. Mock or real gets chosen in one place per
-      dependency, by a Riverpod provider reading a single flag. That is dependency
-      inversion doing something useful: the entire app runs offline, on mock data,
-      with no API keys and no setup.
-    </li>
-    <li>
-      <strong>The API key never ships in the app.</strong> Real AI and vision calls
-      are made by Cloud Functions that hold the key server-side, and the Flutter
-      client only POSTs to those endpoints. A mobile binary is not a place you can
-      keep a secret.
-    </li>
-    <li>
-      <strong>Errors never leak across layers.</strong> Data sources throw.
-      Repositories catch and return a <code>Result&lt;T&gt;</code> wrapping a typed
-      failure. The interface folds over the result. No exception crosses a layer
-      boundary, so no screen has to guess what went wrong.
-    </li>
-  </ul>
-  <p>
-    There is no code generation either. Hand-written immutable models and hand-written
-    providers, instead of freezed, json_serializable and riverpod_generator. It
-    compiles with a plain <code>flutter pub get</code>, with no build_runner step to
-    go stale.
-  </p>
-
-  <div class="detail-head">
-    <span class="eyebrow">Inside lib/</span>
-    <h2>Six features, each behind its own interface</h2>
-  </div>
-  <p>On <code>main</code>, the branch the source link below points at:</p>
-  <ul>
-    <li><strong>auth</strong>: email and password sign-in, Google sign-in, profile creation.</li>
-    <li><strong>dashboard</strong>: readiness, weekly stats, AI recommendations and bike health at a glance.</li>
-    <li><strong>coach</strong>: rides, trends, goals, a training plan and a readiness score.</li>
-    <li><strong>bike_doctor</strong>: photo, vision analysis, health report, then a chat with a virtual mechanic.</li>
-    <li><strong>bikes</strong>: multiple bikes, components, mileage and maintenance reminders.</li>
-    <li><strong>profile</strong>: goals and preferences.</li>
-  </ul>
-
-  <figure class="shot-full reveal">
-    <img src="../assets/img/shot-cyclemind.webp" width="1200" height="750" loading="lazy"
-         alt="CycleMind AI running on a phone: the weekly dashboard, the Bike Doctor scan screen, and the bike list, all on mock data.">
-    <figcaption>Three screens from the published demo, running on mock data.</figcaption>
-  </figure>
-
-  <div class="callout">
-    <p>
-      These are captured from the build its own GitHub Actions workflow publishes,
-      not from a simulator. There is no Flutter SDK where I write from, so the way
-      to see the app is to run the artefact CI produced. That is the mock-first rule
-      paying for itself: no keys, no backend, no setup, and the app still runs.
-    </p>
-    <p>
-      One mismatch worth naming rather than hiding: the demo is published from a
-      branch ahead of <code>main</code>, where <code>features/coach</code> has been
-      replaced by <code>features/rides</code>. So the screenshot shows four tabs and
-      no Coach, while the list above, and the source link, still describe
-      <code>main</code>.
-    </p>
-  </div>
-
-  <div class="detail-head">
-    <span class="eyebrow">Takeaway</span>
-    <h2>Mock-first, or the architecture is wrong</h2>
-  </div>
-  <p>
-    Material 3, go_router and Riverpod throughout. The rule I want to carry into every
-    future project is the mock-first one: if somebody cannot clone the repo and see
-    the app work in a single command, the architecture is wrong.
-  </p>
-
-  <div class="card-links card-links-end">
-    <a class="btn btn-primary" href="https://github.com/wilfredds/My_Projects/tree/main/cyclemind_ai">View source on GitHub</a>
-    <a class="btn" href="https://wilfredds.github.io/My_Projects/" rel="noopener" target="_blank">Live demo</a>
-    <a class="btn" href="../index.html#projects">All projects</a>
-    <a class="btn" href="mailto:frncishub@gmail.com">Ask me about it</a>
-  </div>
-
-  <nav class="pager" aria-label="Project navigation">
-    <a href="hiroshi-master-grill.html">&larr; Hiroshi Master Grill</a>
-    <a href="bike-guide-ph.html">Bike Guide PH &rarr;</a>
-  </nav>
 </main>
 
-<footer class="footer wrap">
-  <span>&copy; <span id="year">2026</span> Francis Wilfred Antiporda</span>
-  <span>Built by hand. No framework, no build step.</span>
+<footer class="foot">
+  <div class="wrap">
+    <p>© <span data-year>2026</span> Francis Wilfred Antiporda</p>
+    <p>No framework, no build step.</p>
+  </div>
 </footer>
-
-<button class="to-top" id="to-top" type="button" aria-label="Back to top" hidden>
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
-</button>
-
 <script src="../js/site.js" defer></script>
 </body>
 </html>
