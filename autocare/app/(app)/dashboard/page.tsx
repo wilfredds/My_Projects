@@ -20,6 +20,7 @@ import { EmptyState } from '@/components/ui/misc';
 import { JobList, JobRow } from '@/components/jobs/job-row';
 import { MonthlyIncomeChart } from './monthly-chart';
 import { DeniedNotice } from './denied-notice';
+import { SavedNotice } from '@/components/ui/saved-notice';
 
 export const metadata = { title: 'Home — AutoCare' };
 export const dynamic = 'force-dynamic';
@@ -27,11 +28,12 @@ export const dynamic = 'force-dynamic';
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ denied?: string }>;
+  searchParams: Promise<{ denied?: string; notice?: string }>;
 }) {
   const user = await requirePageUser();
   const params = await searchParams;
-  const [t, tj, tcom, tc, locale] = await Promise.all([
+  const [troot, t, tj, tcom, tc, locale] = await Promise.all([
+    getTranslations(),
     getTranslations('dashboard'),
     getTranslations('job'),
     getTranslations('common'),
@@ -98,6 +100,13 @@ export default async function DashboardPage({
   return (
     <div className="space-y-8">
       {params.denied === '1' ? <DeniedNotice /> : null}
+      {/* Said here because the page that did it is gone (lib/leave-page.ts). */}
+      {params.notice === 'password-changed' ? (
+        <SavedNotice>{troot('account.passwordChanged')}</SavedNotice>
+      ) : null}
+      {params.notice === 'welcome' ? (
+        <SavedNotice>{troot('policy.acknowledged')}</SavedNotice>
+      ) : null}
 
       <PageHeader
         className="animate-rise"

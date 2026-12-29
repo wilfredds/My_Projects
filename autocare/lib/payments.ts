@@ -55,7 +55,9 @@ export async function recordPaymentForNewJob(
  *   correction — either way it happened today);
  * - a changed job date moves the WITH_JOB payment with it, since that money
  *   came in with the job;
- * - a changed payment method is carried to the WITH_JOB payment.
+ * - a changed payment method is carried to the WITH_JOB payment. Not when the
+ *   edit takes everything paid back: that corrects the money that came in, so
+ *   it keeps the method it came in by, and that day's closing still adds up.
  */
 export async function syncPaymentsAfterEdit(
   tx: Tx,
@@ -67,7 +69,11 @@ export async function syncPaymentsAfterEdit(
     today?: string;
   },
 ): Promise<void> {
-  const { before, after } = input;
+  const { before } = input;
+  const after =
+    toCentavos(input.after.amountPaid) === 0
+      ? { ...input.after, method: before.method }
+      : input.after;
 
   const movedDay = shopDayOf(before.date) !== shopDayOf(after.date);
   if (movedDay || before.method !== after.method) {
@@ -96,7 +102,14 @@ export async function syncPaymentsAfterEdit(
 }
 
 export type ReceivePaymentResult =
-  | { ok: true; jobNumber: string; before: JobTotals; after: JobTotals }
+  | {
+      ok: true;
+      jobNumber: string;
+      before: JobTotals;
+      after: JobTotals;
+      /** True when this exact payment had already been taken (lib/request-id.ts). */
+      repeated: boolean;
+    }
   | { ok: false; reason: 'notFound' | 'invalidAmount' | 'tooMuch' };
 
 /**
@@ -107,6 +120,9 @@ export type ReceivePaymentResult =
  * the job past its total. The totals are recomputed from the line items with
  * lib/calc.ts — the same function as everywhere else — never taken from the
  * request.
+ *
+ * With a `requestId`, sending the same payment again (the signal dropped before
+ * the phone heard it was saved) takes nothing more: it reports the job as it is.
  */
 export async function receivePayment(
   db: PrismaClient,
@@ -115,6 +131,7 @@ export async function receivePayment(
     amount: number;
     method: PaymentMethod | null;
     userId: string;
+    requestId?: string | null;
     today?: string;
   },
 ): Promise<ReceivePaymentResult> {
@@ -137,6 +154,24 @@ export async function receivePayment(
       services: job.services,
     };
     const before = computeJobTotals({ ...base, amountPaid: job.amountPaid });
+
+    // The job is locked, so two copies of one payment are looked at in turn.
+    if (input.requestId) {
+      const already = await tx.payment.findUnique({
+        where: { requestId: input.requestId },
+        select: { jobId: true, receivedById: true },
+      });
+      if (already && already.jobId === job.id && already.receivedById === input.userId) {
+        return {
+          ok: true as const,
+          jobNumber: job.jobNumber,
+          before,
+          after: before,
+          repeated: true,
+        };
+      }
+    }
+
     if (cents > toCentavos(before.balance)) return { ok: false as const, reason: 'tooMuch' as const };
 
     const after = computeJobTotals({
@@ -152,6 +187,7 @@ export async function receivePayment(
         kind: 'COLLECTED',
         receivedOn: ymdToDate(input.today ?? shopToday()),
         receivedById: input.userId,
+        requestId: input.requestId ?? null,
       },
     });
     await tx.job.update({
@@ -164,7 +200,7 @@ export async function receivePayment(
       },
     });
 
-    return { ok: true as const, jobNumber: job.jobNumber, before, after };
+    return { ok: true as const, jobNumber: job.jobNumber, before, after, repeated: false };
   });
 }
 
@@ -335,7 +371,8 @@ export interface DayClosing {
  * recorded for that day.
  */
 export async function dayClosing(db: PrismaClient, day: string): Promise<DayClosing> {
-  const [rows, jobs] = await Promise.all([
+  const dayJobs = { deletedAt: null, date: { gte: ymdToDate(day), lt: dayAfter(day) } };
+  const [rows, jobs, owed] = await Promise.all([
     db.payment.findMany({
       where: { ...livePayments, receivedOn: ymdToDate(day) },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
@@ -357,11 +394,10 @@ export async function dayClosing(db: PrismaClient, day: string): Promise<DayClos
         },
       },
     }),
-    db.job.aggregate({
-      _count: { _all: true },
-      _sum: { total: true, balance: true },
-      where: { deletedAt: null, date: { gte: ymdToDate(day), lt: dayAfter(day) } },
-    }),
+    db.job.aggregate({ _count: { _all: true }, _sum: { total: true }, where: dayJobs }),
+    // Apart, so that a job once paid for too much is not taken off what the
+    // others owe (see sumOwed in lib/calc.ts).
+    db.job.aggregate({ _sum: { balance: true }, where: { ...dayJobs, balance: { gt: 0 } } }),
   ]);
 
   const payments: ClosingPayment[] = rows.map((r) => ({
@@ -386,7 +422,7 @@ export async function dayClosing(db: PrismaClient, day: string): Promise<DayClos
     jobs: {
       count: jobs._count._all,
       billed: toPesos(toCentavos(jobs._sum.total ?? 0)),
-      unpaid: toPesos(toCentavos(jobs._sum.balance ?? 0)),
+      unpaid: toPesos(toCentavos(owed._sum.balance ?? 0)),
     },
   };
 }

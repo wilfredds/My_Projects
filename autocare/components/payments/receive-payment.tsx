@@ -8,7 +8,6 @@ import { Banknote, Check, MoreHorizontal, Save, Smartphone, Wallet } from 'lucid
 import { Button } from '@/components/ui/button';
 import { MoneyInput } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
-import { Separator } from '@/components/ui/misc';
 import {
   Dialog,
   DialogContent,
@@ -18,8 +17,11 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
-import { formatPeso, toCentavos } from '@/lib/calc';
+import { formatPeso, parseAmount, toCentavos } from '@/lib/calc';
 import { intlTagFor } from '@/i18n/locales';
+import { callAction } from '@/lib/call-action';
+import { newRequestId } from '@/lib/request-id';
+import { useFailure } from '@/lib/use-failure';
 import { receivePaymentAction } from '@/app/(app)/jobs/actions';
 
 type Method = 'CASH' | 'GCASH' | 'OTHER';
@@ -30,6 +32,9 @@ type Method = 'CASH' | 'GCASH' | 'OTHER';
  * One amount and one method, with the full balance one tap away. It never
  * accepts more than is still owed; the server checks that again and records
  * the money on today's date, so it counts in today's income.
+ *
+ * Each time the window is opened is one payment, with its own id: pressing Save
+ * twice because the signal dropped cannot take the money twice.
  */
 export function ReceivePaymentButton({
   jobId,
@@ -57,8 +62,10 @@ export function ReceivePaymentButton({
   const terr = useTranslations('errors');
   const tag = intlTagFor(useLocale());
   const router = useRouter();
+  const failure = useFailure();
   const peso = (v: number) => formatPeso(v, tag);
 
+  const [requestId, setRequestId] = React.useState('');
   const [open, setOpen] = React.useState(false);
   const [amount, setAmount] = React.useState('');
   const [method, setMethod] = React.useState<Method>('CASH');
@@ -73,28 +80,28 @@ export function ReceivePaymentButton({
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
-    const cents = toCentavos(amount.replace(/[₱,\s]/g, ''));
-    if (cents <= 0) {
+    const value = parseAmount(amount);
+    if (!(value > 0)) {
       setError(terr('invalidNumber'));
       return;
     }
-    if (cents > toCentavos(balance)) {
-      setError(terr('amountPaidTooHigh'));
+    if (toCentavos(value) > toCentavos(balance)) {
+      setError(terr('balanceTooHigh', { balance: peso(balance) }));
       return;
     }
     start(async () => {
-      const result = await receivePaymentAction({ jobId, amount, method });
-      if (!result.ok || !result.data) {
-        const key = result.messageKey?.startsWith('errors.') ? result.messageKey.slice(7) : null;
-        setError(key ? terr(key as never) : tcom('unknownError'));
+      const result = await callAction(() =>
+        receivePaymentAction({ jobId, amount, method, requestId }),
+      );
+      if (!result.ok) {
+        // Said next to the amount, unless it needs a button (log in again).
+        if (failure.hasWayOut(result)) failure.show(result);
+        else setError(failure.text(result));
         return;
       }
+      const left = result.data!.balance;
       setOpen(false);
-      toast.success(
-        result.data.balance > 0
-          ? t('receivedPartial', { balance: peso(result.data.balance) })
-          : t('receivedFull'),
-      );
+      toast.success(left > 0 ? t('receivedPartial', { balance: peso(left) }) : t('receivedFull'));
       router.refresh();
     });
   }
@@ -106,6 +113,7 @@ export function ReceivePaymentButton({
         size={primary ? 'lg' : 'default'}
         className={className}
         onClick={() => {
+          setRequestId(newRequestId());
           setAmount('');
           setMethod('CASH');
           setError(null);
@@ -136,8 +144,7 @@ export function ReceivePaymentButton({
                 <dt className="text-muted-foreground">{tj('amountPaid')}</dt>
                 <dd className="num font-semibold">{peso(amountPaid)}</dd>
               </div>
-              <Separator />
-              <div className="flex items-baseline justify-between gap-4">
+              <div className="flex items-baseline justify-between gap-4 border-t border-border pt-2">
                 <dt className="font-semibold">{tj('balance')}</dt>
                 <dd className="money font-bold text-destructive">{peso(balance)}</dd>
               </div>

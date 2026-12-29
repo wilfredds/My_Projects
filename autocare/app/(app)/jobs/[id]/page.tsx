@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations, getLocale } from 'next-intl/server';
-import { Pencil, Printer, Download, Copy, ArrowLeft } from 'lucide-react';
+import { ArrowLeft, CircleAlert, Copy, Download, Pencil, Printer } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
 import { requirePageUser } from '@/lib/session';
 import { can } from '@/lib/rbac';
@@ -82,6 +82,21 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
           </div>
           <p className="text-lg text-muted-foreground">{formatDate(job.date, tag)}</p>
         </div>
+
+        {/* Recorded before overpaying was refused: more money than the job cost
+            is in the day's income, and only someone who was there can say
+            whether it was change or a typing slip. */}
+        {serialized.balance < 0 ? (
+          <div
+            role="status"
+            className="flex items-start gap-3 rounded-2xl border-2 border-warning/40 bg-warning-tint p-5"
+          >
+            <CircleAlert aria-hidden className="mt-0.5 size-6 shrink-0 text-warning" />
+            <p className="text-lg">
+              {tj('overpaid', { amount: formatPeso(-serialized.balance, tag) })}
+            </p>
+          </div>
+        ) : null}
 
         <Meter
           label={tw('grandTotal')}

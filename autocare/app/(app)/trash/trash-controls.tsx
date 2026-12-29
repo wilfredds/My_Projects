@@ -7,6 +7,8 @@ import { toast } from 'sonner';
 import { Undo2, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { callAction } from '@/lib/call-action';
+import { useFailure } from '@/lib/use-failure';
 import { restoreJobAction, purgeJobAction } from '../jobs/actions';
 
 /** Restore (safe, one tap) or purge (irreversible, confirmed). */
@@ -23,15 +25,16 @@ export function TrashRowActions({
   const tj = useTranslations('jobs');
   const tcom = useTranslations('common');
   const router = useRouter();
+  const failure = useFailure();
 
   const [confirmOpen, setConfirmOpen] = React.useState(false);
   const [pending, startTransition] = React.useTransition();
 
   function restore() {
     startTransition(async () => {
-      const result = await restoreJobAction(jobId);
+      const result = await callAction(() => restoreJobAction(jobId));
       if (!result.ok) {
-        toast.error(tcom('unknownError'));
+        failure.show(result);
         return;
       }
       toast.success(t('restored'));
@@ -41,9 +44,9 @@ export function TrashRowActions({
 
   function purge() {
     startTransition(async () => {
-      const result = await purgeJobAction(jobId);
+      const result = await callAction(() => purgeJobAction(jobId));
       if (!result.ok) {
-        toast.error(tcom('unknownError'));
+        failure.show(result);
         setConfirmOpen(false);
         return;
       }

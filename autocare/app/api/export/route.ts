@@ -3,8 +3,10 @@ import { prisma } from '@/lib/prisma';
 import { getSessionUser } from '@/lib/session';
 import { can } from '@/lib/rbac';
 import { audit } from '@/lib/audit';
-import { decimalToNumber, toCsv, startOfDay, endOfDay } from '@/lib/utils';
-import { describeVehicle, notDeleted } from '@/lib/jobs';
+import { decimalToNumber, toCsv } from '@/lib/utils';
+import { datedWithin, describeVehicle, notDeleted } from '@/lib/jobs';
+import { readRange, shopToday } from '@/lib/reminders';
+import { phoneForSheet } from '@/lib/search';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -27,26 +29,13 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const format = url.searchParams.get('format') === 'json' ? 'json' : 'csv';
 
-  const fromParam = url.searchParams.get('from');
-  const toParam = url.searchParams.get('to');
-  const from = fromParam ? new Date(fromParam) : null;
-  const to = toParam ? new Date(toParam) : null;
-
-  const where =
-    (from && !Number.isNaN(from.getTime())) || (to && !Number.isNaN(to.getTime()))
-      ? {
-          date: {
-            ...(from && !Number.isNaN(from.getTime()) ? { gte: startOfDay(from) } : {}),
-            ...(to && !Number.isNaN(to.getTime()) ? { lte: endOfDay(to) } : {}),
-          },
-        }
-      : {};
+  const range = readRange(url.searchParams.get('from'), url.searchParams.get('to'));
 
   // Deleted jobs are excluded from the backup: it mirrors what the shop
   // actually has on the books.
   const jobs = await prisma.job.findMany({
-    where: { ...where, ...notDeleted },
-    orderBy: { date: 'asc' },
+    where: { ...datedWithin(range), ...notDeleted },
+    orderBy: [{ date: 'asc' }, { createdAt: 'asc' }],
     include: {
       customer: true,
       vehicle: true,
@@ -59,7 +48,9 @@ export async function GET(request: Request) {
     },
   });
 
-  const stamp = new Date().toISOString().slice(0, 10);
+  // Named for the shop's day: in UTC, a backup made before 8 in the morning
+  // carried yesterday's date.
+  const stamp = shopToday();
 
   await audit({
     userId: user.id,
@@ -140,7 +131,7 @@ export async function GET(request: Request) {
       job.jobNumber,
       job.date.toISOString().slice(0, 10),
       job.customer.fullName,
-      job.customer.phone ?? '',
+      phoneForSheet(job.customer.phone),
       describeVehicle(job.vehicle),
       job.services.map((s) => `${s.serviceName} (${decimalToNumber(s.price).toFixed(2)})`).join('; '),
       job.parts

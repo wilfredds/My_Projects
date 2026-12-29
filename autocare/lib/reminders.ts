@@ -21,6 +21,9 @@ export type ReminderChoice = (typeof REMINDER_CHOICES)[number] | 'keep';
 /** The quick picks offered as buttons, in months. */
 export const REMINDER_MONTHS = [1, 3, 6, 12] as const;
 
+/** Odometer readings above this are typos, not cars. */
+export const MAX_ODOMETER_KM = 2_000_000;
+
 /** How far ahead the Babalikan list looks. */
 export const REMINDER_WINDOW_DAYS = 14;
 
@@ -74,6 +77,20 @@ export function addMonths(ymd: string, months: number): string {
 /** A calendar date some whole days later (or earlier, if negative). */
 export function addDays(ymd: string, days: number): string {
   return dateToYmd(new Date(ymdToDate(ymd).getTime() + days * 86_400_000));
+}
+
+/**
+ * A range of days as somebody typed it, or as an address carries it. Anything
+ * that is not a date counts as left blank, and dates the wrong way round are
+ * put in order — they used to give an empty report, with nothing to say why.
+ */
+export function readRange(
+  from: string | null | undefined,
+  to: string | null | undefined,
+): { from: string | null; to: string | null } {
+  const start = from && isYmd(from) ? from : null;
+  const end = to && isYmd(to) ? to : null;
+  return start && end && start > end ? { from: end, to: start } : { from: start, to: end };
 }
 
 /** Whole days from `from` to `to` (negative if `to` is earlier). */

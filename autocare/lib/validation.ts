@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { PASSWORD_RULES } from './password';
 import { localeCodes } from '@/i18n/locales';
-import { addMonths, dateToYmd, isYmd } from './reminders';
+import { MAX_AMOUNT, computeJobTotals, parseAmount } from './calc';
+import { MAX_ODOMETER_KM, addMonths, dateToYmd, isYmd, shopToday, ymdToDate } from './reminders';
 
 /**
  * Every mutation in AutoCare validates its input with one of these schemas —
@@ -10,30 +11,34 @@ import { addMonths, dateToYmd, isYmd } from './reminders';
  * can show them in the user's own language.
  */
 
-/** A money field arriving from a form: "", "0", "1,250.50", 1250.5 — all fine. */
+/**
+ * A money field arriving from a form: "", "0", "1,250.50", 1250.5 — all fine.
+ * Read by `parseAmount`, the same function that adds up the total on screen.
+ */
 export const money = z
   .union([z.string(), z.number()])
-  .transform((v) => {
-    if (typeof v === 'number') return v;
-    const cleaned = v.replace(/[₱,\s]/g, '').trim();
-    if (cleaned === '') return 0;
-    return Number(cleaned);
-  })
+  .transform((v) => (typeof v === 'number' ? v : parseAmount(v)))
   .pipe(
     z
       .number({ invalid_type_error: 'errors.invalidNumber' })
       .finite('errors.invalidNumber')
       .min(0, 'errors.negativeNumber')
-      .max(99_999_999, 'errors.invalidNumber'),
+      .max(MAX_AMOUNT, 'errors.invalidNumber'),
   );
 
+/**
+ * A text field that may be left blank. Blank is null — "there is none" — and
+ * only a field that was not sent at all is undefined, "leave it as it is".
+ * They used to be the same, so clearing a wrong phone number and saving said
+ * "Na-save na" and kept the number.
+ */
 const optionalText = (max = 500) =>
   z
     .string()
     .trim()
-    .max(max)
+    .max(max, 'errors.tooLong')
     .optional()
-    .transform((v) => (v === '' ? undefined : v));
+    .transform((v) => (v === '' ? null : v));
 
 /**
  * An optional whole number from a form — an odometer reading, a number of
@@ -58,6 +63,35 @@ const optionalWhole = (min: number, max: number) =>
         .nullable(),
     );
 
+/**
+ * A list of at most `max` rows, where a longer one is refused before any of its
+ * rows is looked at.
+ *
+ * Zod 3's own `.max()` does not do that: it notes that the list is too long,
+ * then checks every row anyway and keeps a note of everything wrong with each
+ * (GHSA-mrhx-c7xc-m3w5). One request of 1 MB, the most Next.js lets through,
+ * holds 350,000 empty rows; checking them took 5 seconds and 1.5 GB. `fatal`
+ * stops there, so the totals further down never read unchecked rows either.
+ *
+ * Zod 4.6.6 stops by itself: once on it, `z.array(row).max(max)` is enough.
+ */
+const listUpTo = <T extends z.ZodTypeAny>(max: number, row: T) =>
+  z
+    .unknown()
+    .superRefine((value, ctx) => {
+      if (Array.isArray(value) && value.length > max) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.too_big,
+          type: 'array',
+          maximum: max,
+          inclusive: true,
+          message: 'errors.tooLong',
+          fatal: true,
+        });
+      }
+    })
+    .pipe(z.array(row));
+
 /** An optional calendar date, "YYYY-MM-DD". Blank means none (null). */
 const optionalYmd = z
   .union([z.string(), z.null()])
@@ -65,8 +99,7 @@ const optionalYmd = z
   .transform((v) => (v ? v.trim() : null) || null)
   .refine((v) => v === null || isYmd(v), 'errors.invalidDate');
 
-/** Odometer readings above this are typos, not cars. */
-export const MAX_ODOMETER_KM = 2_000_000;
+export { MAX_ODOMETER_KM };
 
 // ---------------------------------------------------------------- auth
 
@@ -88,7 +121,7 @@ export const passwordSchema = z
 // ---------------------------------------------------------------- customer
 
 export const customerSchema = z.object({
-  fullName: z.string().trim().min(1, 'errors.nameRequired').max(120),
+  fullName: z.string().trim().min(1, 'errors.nameRequired').max(120, 'errors.tooLong'),
   phone: optionalText(40),
   address: optionalText(300),
   notes: optionalText(1000),
@@ -103,7 +136,7 @@ export const vehicleSchema = z.object({
     .string()
     .trim()
     .min(1, 'errors.plateRequired')
-    .max(24)
+    .max(24, 'errors.tooLong')
     .transform((v) => v.toUpperCase()),
   make: optionalText(60),
   model: optionalText(60),
@@ -111,11 +144,12 @@ export const vehicleSchema = z.object({
     .union([z.string(), z.number()])
     .optional()
     .transform((v) => {
-      if (v === undefined || v === '') return undefined;
+      if (v === undefined) return undefined;
+      if (v === '') return null;
       const n = Number(v);
-      return Number.isFinite(n) ? Math.floor(n) : undefined;
+      return Number.isFinite(n) ? Math.floor(n) : Number.NaN;
     })
-    .refine((v) => v === undefined || (v >= 1900 && v <= 2100), 'errors.invalidNumber'),
+    .refine((v) => v == null || (v >= 1900 && v <= 2100), 'errors.invalidYear'),
   color: optionalText(40),
 });
 export type VehicleInput = z.infer<typeof vehicleSchema>;
@@ -123,7 +157,7 @@ export type VehicleInput = z.infer<typeof vehicleSchema>;
 // ---------------------------------------------------------------- service catalog
 
 export const serviceSchema = z.object({
-  name: z.string().trim().min(1, 'errors.serviceNameRequired').max(80),
+  name: z.string().trim().min(1, 'errors.serviceNameRequired').max(80, 'errors.tooLong'),
   defaultPrice: money,
   isActive: z.coerce.boolean().default(true),
   /** How often this service should be repeated, for the Babalikan reminders. */
@@ -135,18 +169,18 @@ export type ServiceInput = z.infer<typeof serviceSchema>;
 // ---------------------------------------------------------------- job
 
 export const jobPartSchema = z.object({
-  partName: z.string().trim().min(1, 'errors.partNameRequired').max(120),
+  partName: z.string().trim().min(1, 'errors.partNameRequired').max(120, 'errors.tooLong'),
   quantity: z.coerce
-    .number({ invalid_type_error: 'errors.invalidNumber' })
-    .int('errors.invalidNumber')
+    .number({ invalid_type_error: 'errors.wholeNumber' })
+    .int('errors.wholeNumber')
     .min(1, 'errors.quantityMin')
-    .max(10_000),
+    .max(10_000, 'errors.invalidNumber'),
   unitPrice: money,
 });
 
 export const jobServiceSchema = z.object({
   serviceId: z.string().trim().optional().nullable(),
-  serviceName: z.string().trim().min(1, 'errors.serviceNameRequired').max(120),
+  serviceName: z.string().trim().min(1, 'errors.serviceNameRequired').max(120, 'errors.tooLong'),
   price: money,
 });
 
@@ -160,13 +194,22 @@ export const jobSchema = z
       .optional()
       .nullable()
       .transform((v) => (v === '' || v === 'none' ? null : (v ?? null))),
+    /**
+     * The day the work was done, a shop calendar day stored at midnight UTC.
+     * Left out, it is today. A blank or impossible date is refused: it used to
+     * become "now" without a word, so clearing the date while editing an old
+     * job moved it — and the money paid with it — to today.
+     */
     date: z
       .union([z.string(), z.date()])
       .optional()
-      .transform((v) => {
-        if (!v) return new Date();
-        const d = v instanceof Date ? v : new Date(v);
-        return Number.isNaN(d.getTime()) ? new Date() : d;
+      .transform((v, ctx) => {
+        if (v === undefined) return ymdToDate(shopToday());
+        if (v instanceof Date && !Number.isNaN(v.getTime())) return v;
+        const day = typeof v === 'string' ? v.trim().slice(0, 10) : '';
+        if (isYmd(day)) return ymdToDate(day);
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'errors.invalidDate' });
+        return z.NEVER;
       }),
     laborCharge: money.default(0),
     expenses: money.default(0),
@@ -178,8 +221,8 @@ export const jobSchema = z
       .nullable()
       .or(z.literal('').transform(() => null)),
     notes: optionalText(2000),
-    parts: z.array(jobPartSchema).max(100).default([]),
-    services: z.array(jobServiceSchema).max(100).default([]),
+    parts: listUpTo(100, jobPartSchema).default([]),
+    services: listUpTo(100, jobServiceSchema).default([]),
     odometerKm: optionalWhole(0, MAX_ODOMETER_KM),
     nextVisitOn: optionalYmd,
     nextVisitKm: optionalWhole(1, MAX_ODOMETER_KM),
@@ -212,17 +255,35 @@ export const jobSchema = z
       });
     }
 
-    const gross =
-      data.laborCharge +
-      data.expenses +
-      data.parts.reduce((s, p) => s + p.quantity * p.unitPrice, 0) +
-      data.services.reduce((s, v) => s + v.price, 0);
-
-    if (data.discount > gross + 0.001) {
+    const totals = computeJobTotals(data);
+    if (totals.discount > totals.subtotal) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['discount'],
         message: 'errors.discountTooHigh',
+      });
+    } else if (totals.amountPaid > totals.total) {
+      // ₱1,000 handed over for a ₱850 job is ₱850 of income and ₱150 of
+      // change. Recording the ₱1,000 overstated the day's income and what the
+      // drawer should hold.
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['amountPaid'],
+        message: 'errors.amountPaidTooHigh',
+      });
+    }
+
+    // Nothing done, nothing sold, nothing charged: a slip, not a job.
+    if (
+      data.services.length === 0 &&
+      data.parts.length === 0 &&
+      data.laborCharge === 0 &&
+      data.expenses === 0
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['services'],
+        message: 'errors.jobEmpty',
       });
     }
   });
@@ -231,13 +292,13 @@ export type JobInput = z.infer<typeof jobSchema>;
 // ---------------------------------------------------------------- users
 
 export const createUserSchema = z.object({
-  name: z.string().trim().min(1, 'errors.requiredField').max(120),
+  name: z.string().trim().min(1, 'errors.requiredField').max(120, 'errors.tooLong'),
   username: z
     .string()
     .trim()
-    .min(3, 'errors.requiredField')
-    .max(40)
-    .regex(/^[a-zA-Z0-9._-]+$/, 'errors.requiredField')
+    .min(3, 'users.usernameRule')
+    .max(40, 'users.usernameRule')
+    .regex(/^[a-zA-Z0-9._-]+$/, 'users.usernameRule')
     .transform((v) => v.toLowerCase()),
   password: passwordSchema,
   // v1 only ever creates STAFF from the UI, but ADMIN is accepted so the owner
@@ -265,25 +326,25 @@ export const changeOwnPasswordSchema = z.object({
 // ---------------------------------------------------------------- settings
 
 export const shopSettingsSchema = z.object({
-  name: z.string().trim().min(1, 'errors.requiredField').max(120),
-  address: z.string().trim().min(1, 'errors.requiredField').max(300),
-  phone: z.string().trim().min(1, 'errors.requiredField').max(60),
+  name: z.string().trim().min(1, 'errors.requiredField').max(120, 'errors.tooLong'),
+  address: z.string().trim().min(1, 'errors.requiredField').max(300, 'errors.tooLong'),
+  phone: z.string().trim().min(1, 'errors.requiredField').max(60, 'errors.tooLong'),
   email: z
     .string()
     .trim()
-    .max(120)
+    .max(120, 'errors.tooLong')
     .optional()
-    .transform((v) => (v === '' ? undefined : v))
-    .refine((v) => v === undefined || z.string().email().safeParse(v).success, 'errors.requiredField'),
+    .transform((v) => (v === '' ? null : v))
+    .refine((v) => v == null || z.string().email().safeParse(v).success, 'errors.invalidEmail'),
   footer: optionalText(300),
   /** Philippine TIN, e.g. 123-456-789-000. Optional; digits, dashes and spaces. */
   tin: z
     .string()
     .trim()
-    .max(30)
+    .max(30, 'errors.tooLong')
     .optional()
-    .transform((v) => (v === '' ? undefined : v))
-    .refine((v) => v === undefined || /^[0-9][0-9 -]*$/.test(v), 'errors.invalidNumber'),
+    .transform((v) => (v === '' ? null : v))
+    .refine((v) => v == null || /^[0-9][0-9 -]*$/.test(v), 'errors.invalidNumber'),
   // The accent colour and logo are saved by their own actions, so saving the
   // details here never resets them.
 });
@@ -297,10 +358,10 @@ export type ShopSettingsInput = z.infer<typeof shopSettingsSchema>;
  */
 export const setupSchema = z.object({
   code: z.string().min(1, 'errors.requiredField').max(200),
-  shopName: z.string().trim().min(1, 'errors.requiredField').max(120),
-  address: z.string().trim().min(1, 'errors.requiredField').max(300),
-  phone: z.string().trim().min(1, 'errors.requiredField').max(60),
-  ownerName: z.string().trim().min(1, 'errors.requiredField').max(120),
+  shopName: z.string().trim().min(1, 'errors.requiredField').max(120, 'errors.tooLong'),
+  address: z.string().trim().min(1, 'errors.requiredField').max(300, 'errors.tooLong'),
+  phone: z.string().trim().min(1, 'errors.requiredField').max(60, 'errors.tooLong'),
+  ownerName: z.string().trim().min(1, 'errors.requiredField').max(120, 'errors.tooLong'),
   username: createUserSchema.shape.username,
   password: passwordSchema,
   starterServices: z.boolean().default(true),
@@ -324,11 +385,6 @@ export const jobFilterSchema = z.object({
   from: z.string().trim().optional(),
   to: z.string().trim().optional(),
   page: z.coerce.number().int().min(1).default(1).catch(1),
-});
-
-export const dateRangeSchema = z.object({
-  from: z.string().trim().optional(),
-  to: z.string().trim().optional(),
 });
 
 /**

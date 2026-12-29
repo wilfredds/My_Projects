@@ -4,6 +4,7 @@ import { Rocket, MapPin, Phone } from 'lucide-react';
 import { getShopInfo } from '@/lib/settings';
 import { prisma } from '@/lib/prisma';
 import { setupState } from '@/lib/setup';
+import { safeNextPath } from '@/lib/safe-path';
 import { Button } from '@/components/ui/button';
 import { LanguageSwitcher } from '@/components/app-shell/language-switcher';
 import { ShopMark } from '@/components/app-shell/shop-mark';
@@ -31,11 +32,8 @@ export default async function LoginPage({
     setupState(prisma),
   ]);
 
-  // Only allow same-origin relative paths as a post-login destination.
-  const nextPath =
-    params.next && params.next.startsWith('/') && !params.next.startsWith('//')
-      ? params.next
-      : '/dashboard';
+  // Only a page of this app is accepted as the place to go after logging in.
+  const nextPath = safeNextPath(params.next);
 
   return (
     <div className="grid min-h-screen bg-background lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">

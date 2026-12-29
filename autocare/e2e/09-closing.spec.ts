@@ -79,6 +79,7 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
+  await db.shopExpense.deleteMany({ where: { note: `Gastos ${RUN}` } });
   await db.job.deleteMany({ where: { customerId } });
   await db.customer.deleteMany({ where: { id: customerId } });
   await db.user.deleteMany({ where: { id: staffId } });
@@ -190,6 +191,58 @@ test('on paper: the shop’s name, the figures, a line to sign — and no button
   const pdf = await page.pdf({ format: 'A4', preferCSSPageSize: true });
   const pages = pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? [];
   expect(pages.length).toBe(1);
+});
+
+test('an ordinary day, ten payments and three expenses, is one sheet of A4 or short bond', async ({ page }) => {
+  // A day of its own, long ago, so that nothing else is on it.
+  const day = ymdToDate('2018-03-04');
+  const owner = await db.user.findFirstOrThrow({ where: { role: 'ADMIN', isActive: true } });
+  const vehicle = await db.vehicle.findFirstOrThrow({ where: { customerId } });
+  for (let i = 0; i < 10; i += 1) {
+    const amount = (350 + i * 125).toFixed(2);
+    await db.job.create({
+      data: {
+        jobNumber: `${jobNumber}-${i}`,
+        customerId,
+        vehicleId: vehicle.id,
+        date: day,
+        subtotal: amount,
+        total: amount,
+        amountPaid: amount,
+        balance: '0.00',
+        status: 'PAID',
+        createdById: owner.id,
+        payments: {
+          create: {
+            amount,
+            method: i % 3 ? 'CASH' : 'GCASH',
+            kind: i % 4 ? 'WITH_JOB' : 'COLLECTED',
+            receivedOn: day,
+            receivedById: i % 2 ? owner.id : staffId,
+          },
+        },
+      },
+    });
+  }
+  await db.shopExpense.createMany({
+    data: (['PARTS', 'SALARY', 'UTILITIES'] as const).map((category, i) => ({
+      category,
+      amount: (600 + i * 50).toFixed(2),
+      method: 'CASH' as const,
+      spentOn: day,
+      note: `Gastos ${RUN}`,
+      recordedById: owner.id,
+    })),
+  });
+
+  await loginAsOwner(page);
+  await page.goto('/reports/day?date=2018-03-04');
+  await expect(page.locator('.closing-payments li')).toHaveCount(10);
+  for (const format of ['A4', 'Letter']) {
+    const pdf = await page.pdf({ format, preferCSSPageSize: true });
+    const pages = pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? [];
+    expect(pages.length, format).toBe(1);
+  }
 });
 
 test('the closing is the owner’s: staff are turned away and see no link', async ({ page }) => {

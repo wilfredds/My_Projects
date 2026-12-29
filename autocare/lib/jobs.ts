@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
 import { decimalToNumber } from './utils';
+import { addDays, ymdToDate } from './reminders';
 
 type TxClient = Prisma.TransactionClient | PrismaClient;
 
@@ -11,7 +12,9 @@ type TxClient = Prisma.TransactionClient | PrismaClient;
  * upserted-and-incremented atomically by Postgres; no raw SQL is involved.
  */
 export async function nextJobNumber(tx: TxClient, when: Date = new Date()): Promise<string> {
-  const year = when.getFullYear();
+  // Job dates are calendar days at midnight UTC, so the year is read in UTC:
+  // a server west of Greenwich would number a 1 January job as last year's.
+  const year = when.getUTCFullYear();
   const counter = await tx.jobCounter.upsert({
     where: { year },
     create: { year, lastNumber: 1 },
@@ -33,6 +36,17 @@ export const notDeleted = { deletedAt: null } as const;
 
 /** The mirror of the above, for the Trash page. */
 export const onlyDeleted = { deletedAt: { not: null } } as const;
+
+/** Jobs dated within these days, both included. Either end may be left open. */
+export function datedWithin(range: { from: string | null; to: string | null }): Prisma.JobWhereInput {
+  if (!range.from && !range.to) return {};
+  return {
+    date: {
+      ...(range.from ? { gte: ymdToDate(range.from) } : {}),
+      ...(range.to ? { lt: ymdToDate(addDays(range.to, 1)) } : {}),
+    },
+  };
+}
 
 /** A job with everything a receipt or a detail page needs. */
 export const jobInclude = {

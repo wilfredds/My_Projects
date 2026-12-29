@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { Search, ChevronRight } from 'lucide-react';
 import type { Prisma } from '@prisma/client';
+import { findByText } from '@/lib/search-queries';
 import { prisma } from '@/lib/prisma';
 import { requirePageUser } from '@/lib/session';
 import { Input } from '@/components/ui/input';
@@ -16,37 +17,45 @@ import { PageHeader } from '@/components/ui/page-header';
 export const metadata = { title: 'Customers — AutoCare' };
 export const dynamic = 'force-dynamic';
 
+/** Rows shown at once. More than this is said below the list, never hidden. */
+const LISTED = 200;
+
 export default async function CustomersPage({
   searchParams,
 }: {
   searchParams: Promise<{ q?: string }>;
 }) {
   await requirePageUser();
-  const { q } = await searchParams;
+  const q = (await searchParams).q?.trim();
   const [t, tcom, td] = await Promise.all([
     getTranslations('customers'),
     getTranslations('common'),
     getTranslations('dashboard'),
   ]);
 
-  const where: Prisma.CustomerWhereInput = q
+  // By name, phone, or the plate of one of their cars.
+  const found = q ? await findByText(prisma, q) : null;
+  const where: Prisma.CustomerWhereInput = found
     ? {
         OR: [
-          { fullName: { contains: q, mode: 'insensitive' } },
-          { phone: { contains: q, mode: 'insensitive' } },
+          { id: { in: found.customerIds } },
+          { vehicles: { some: { id: { in: found.vehicleIds } } } },
         ],
       }
     : {};
 
-  const customers = await prisma.customer.findMany({
-    where,
-    orderBy: { fullName: 'asc' },
-    take: 200,
-    include: {
-      _count: { select: { vehicles: true, jobs: true } },
-      vehicles: { select: { plateNumber: true }, take: 3 },
-    },
-  });
+  const [total, customers] = await Promise.all([
+    prisma.customer.count({ where }),
+    prisma.customer.findMany({
+      where,
+      orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
+      take: LISTED,
+      include: {
+        _count: { select: { vehicles: true, jobs: true } },
+        vehicles: { select: { id: true, plateNumber: true }, take: 3 },
+      },
+    }),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -107,7 +116,7 @@ export default async function CustomersPage({
                     {customer.vehicles.length > 0 ? (
                       <span className="mt-2 flex flex-wrap items-center gap-2">
                         {customer.vehicles.map((v) => (
-                          <Plate key={v.plateNumber} className="text-base">
+                          <Plate key={v.id} className="text-base">
                             {v.plateNumber}
                           </Plate>
                         ))}
@@ -124,6 +133,11 @@ export default async function CustomersPage({
           })}
         </RowList>
       )}
+      {total > customers.length ? (
+        <p className="text-lg text-muted-foreground" role="status">
+          {tcom('listCut', { shown: customers.length, total })}
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -7,6 +7,8 @@ import { toast } from 'sonner';
 import { Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { callAction } from '@/lib/call-action';
+import { useFailure } from '@/lib/use-failure';
 import { deleteJobAction } from '../actions';
 
 /** Delete, behind a large Yes/No confirmation. */
@@ -22,14 +24,15 @@ export function DeleteJobButton({
   const t = useTranslations('jobs');
   const tcom = useTranslations('common');
   const router = useRouter();
+  const failure = useFailure();
   const [open, setOpen] = React.useState(false);
   const [pending, startTransition] = React.useTransition();
 
   function confirm() {
     startTransition(async () => {
-      const result = await deleteJobAction(jobId);
+      const result = await callAction(() => deleteJobAction(jobId));
       if (!result.ok) {
-        toast.error(tcom('unknownError'));
+        failure.show(result);
         setOpen(false);
         return;
       }

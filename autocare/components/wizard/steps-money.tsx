@@ -2,15 +2,27 @@
 
 import * as React from 'react';
 import { useTranslations, useLocale } from 'next-intl';
-import { Banknote, Smartphone, MoreHorizontal, Check, Wallet, XCircle } from 'lucide-react';
+import {
+  Banknote,
+  CalendarDays,
+  Check,
+  CircleAlert,
+  MoreHorizontal,
+  Smartphone,
+  Wallet,
+  XCircle,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { MoneyInput, Textarea } from '@/components/ui/input';
+import { Input, MoneyInput, Textarea } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { Badge, statusVariant } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/misc';
 import { cn, formatDate } from '@/lib/utils';
-import { formatPeso, computeLineTotal, type JobTotals } from '@/lib/calc';
+import { formatPeso, computeLineTotal, parseAmount, type JobTotals } from '@/lib/calc';
 import { intlTagFor } from '@/i18n/locales';
+import { isYmd } from '@/lib/reminders';
+import { amountPaidText, filledLines } from './draft';
+import type { ErrorFor } from './steps-what';
 import {
   parseKm,
   type DraftPart,
@@ -21,15 +33,19 @@ import {
 
 /* ------------------------------------------------------------------ step 5 */
 
+const noErrors: ErrorFor = () => undefined;
+
 /** Labour, other expenses and discount. One field per row, all optional. */
 export function ChargesStep({
   draft,
   onChange,
   mechanics,
+  errorFor = noErrors,
 }: {
   draft: JobDraft;
   onChange: (patch: Partial<JobDraft>) => void;
   mechanics: MechanicOption[];
+  errorFor?: ErrorFor;
 }) {
   const t = useTranslations('wizard');
   const tj = useTranslations('job');
@@ -42,30 +58,33 @@ export function ChargesStep({
         <p className="text-lg text-muted-foreground">{t('chargesHint')}</p>
       </div>
 
-      <Field label={tj('labor')} htmlFor="labor">
+      <Field label={tj('labor')} htmlFor="labor" error={errorFor('labor')}>
         <MoneyInput
           id="labor"
           value={draft.laborCharge}
           onChange={(e) => onChange({ laborCharge: e.target.value })}
           placeholder="0.00"
+          aria-invalid={errorFor('labor') ? true : undefined}
         />
       </Field>
 
-      <Field label={tj('expenses')} htmlFor="expenses">
+      <Field label={tj('expenses')} htmlFor="expenses" error={errorFor('expenses')}>
         <MoneyInput
           id="expenses"
           value={draft.expenses}
           onChange={(e) => onChange({ expenses: e.target.value })}
           placeholder="0.00"
+          aria-invalid={errorFor('expenses') ? true : undefined}
         />
       </Field>
 
-      <Field label={tj('discount')} htmlFor="discount">
+      <Field label={tj('discount')} htmlFor="discount" error={errorFor('discount')}>
         <MoneyInput
           id="discount"
           value={draft.discount}
           onChange={(e) => onChange({ discount: e.target.value })}
           placeholder="0.00"
+          aria-invalid={errorFor('discount') ? true : undefined}
         />
       </Field>
 
@@ -97,20 +116,42 @@ export function ChargesStep({
  * Payment. The two shortcuts cover the overwhelming majority of real jobs —
  * paid in full, or nothing yet — so the amount usually needs no typing at all.
  * Balance and status are derived, never entered.
+ *
+ * "Paid in full" is remembered as that, not as the figure it was at the time,
+ * so going back to correct a price does not leave a few pesos owing. An amount
+ * above the total is what the customer handed over: the change is worked out
+ * here, and only what the job costs can be recorded.
  */
 export function PaymentStep({
   draft,
   totals,
   onChange,
+  errorFor = noErrors,
 }: {
   draft: JobDraft;
   totals: JobTotals;
   onChange: (patch: Partial<JobDraft>) => void;
+  errorFor?: ErrorFor;
 }) {
   const t = useTranslations('wizard');
   const tj = useTranslations('job');
   const tcom = useTranslations('common');
   const tag = intlTagFor(useLocale());
+  const overpaid = totals.total >= 0 && totals.amountPaid > totals.total;
+
+  /**
+   * Money typed in with no method chosen is cash until told otherwise, as with
+   * the shortcut. Left blank, it was in the day's income but not in what the
+   * drawer should hold, and the closing never matched.
+   */
+  function typeAmount(text: string) {
+    const amount = parseAmount(text);
+    onChange({
+      amountPaid: text,
+      paidInFull: false,
+      paymentMethod: draft.paymentMethod || (amount > 0 ? 'CASH' : ''),
+    });
+  }
 
   const methods = [
     { value: 'CASH' as const, icon: Banknote },
@@ -129,34 +170,56 @@ export function PaymentStep({
         <Button
           variant="secondary"
           size="lg"
+          aria-pressed={draft.paidInFull}
+          className={cn(draft.paidInFull && 'border-2 border-primary')}
           onClick={() =>
-            onChange({
-              amountPaid: totals.total.toFixed(2),
-              paymentMethod: draft.paymentMethod || 'CASH',
-            })
+            onChange({ paidInFull: true, paymentMethod: draft.paymentMethod || 'CASH' })
           }
         >
           <Wallet aria-hidden />
           <span>{t('paymentFull')}</span>
+          {draft.paidInFull ? (
+            <Check aria-hidden strokeWidth={3} className="text-primary-strong" />
+          ) : null}
         </Button>
         <Button
           variant="outline"
           size="lg"
-          onClick={() => onChange({ amountPaid: '0', paymentMethod: '' })}
+          onClick={() => onChange({ amountPaid: '0', paidInFull: false, paymentMethod: '' })}
         >
           <XCircle aria-hidden />
           <span>{t('paymentNothing')}</span>
         </Button>
       </div>
 
-      <Field label={tj('amountPaid')} htmlFor="amount-paid">
+      <Field label={tj('amountPaid')} htmlFor="amount-paid" error={errorFor('amount-paid')}>
         <MoneyInput
           id="amount-paid"
-          value={draft.amountPaid}
-          onChange={(e) => onChange({ amountPaid: e.target.value })}
+          value={amountPaidText(draft)}
+          onChange={(e) => typeAmount(e.target.value)}
           placeholder="0.00"
+          aria-invalid={overpaid || errorFor('amount-paid') ? true : undefined}
+          aria-describedby={overpaid ? 'overpaid' : undefined}
         />
       </Field>
+
+      {overpaid ? (
+        <div
+          id="overpaid"
+          role="status"
+          className="flex items-start gap-3 rounded-2xl border-2 border-warning/40 bg-warning-tint p-5"
+        >
+          <CircleAlert aria-hidden className="mt-0.5 size-6 shrink-0 text-warning" />
+          <div className="space-y-1 text-lg">
+            <p className="font-bold text-warning">
+              {t('change', {
+                amount: formatPeso(totals.amountPaid - totals.total, tag),
+              })}
+            </p>
+            <p>{t('changeHint', { total: formatPeso(totals.total, tag) })}</p>
+          </div>
+        </div>
+      ) : null}
 
       <Field label={tj('paymentMethod')} hint={tcom('optional')}>
         <div className="grid gap-3 sm:grid-cols-3">
@@ -165,9 +228,9 @@ export function PaymentStep({
               key={value}
               size="lg"
               active={draft.paymentMethod === value}
-              onClick={() =>
-                onChange({ paymentMethod: draft.paymentMethod === value ? '' : value })
-              }
+              // Only ever chooses. Cash is already marked once an amount is
+              // typed, and tapping it to be sure must not take it away.
+              onClick={() => onChange({ paymentMethod: value })}
             >
               <Icon aria-hidden />
               <span>{tj(`method_${value}` as never)}</span>
@@ -181,7 +244,7 @@ export function PaymentStep({
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           <span className="text-lg font-semibold text-muted-foreground">{tj('balance')}</span>
           <span className={cn('money ml-auto font-bold', totals.balance > 0 && 'text-destructive')}>
-            {formatPeso(totals.balance, tag)}
+            {formatPeso(Math.max(0, totals.balance), tag)}
           </span>
         </div>
         <Separator />
@@ -198,6 +261,7 @@ export function PaymentStep({
           id="job-notes"
           value={draft.notes}
           onChange={(e) => onChange({ notes: e.target.value })}
+          maxLength={2000}
         />
       </Field>
     </div>
@@ -206,24 +270,36 @@ export function PaymentStep({
 
 /* ------------------------------------------------------------------ step 7 */
 
-/** Everything on one screen for a final look before saving. */
+/**
+ * Everything on one screen for a final look before saving. The date can be
+ * moved back here, for yesterday's work written up this morning.
+ */
 export function ReviewStep({
   draft,
   totals,
   customerName,
   vehicleLabel,
   mechanicName,
+  today,
+  onDate,
+  errorFor = noErrors,
 }: {
   draft: JobDraft;
   totals: JobTotals;
   customerName: string;
   vehicleLabel: string;
   mechanicName: string | null;
+  today: string;
+  onDate: (date: string) => void;
+  errorFor?: ErrorFor;
 }) {
   const t = useTranslations('wizard');
   const tj = useTranslations('job');
   const tag = intlTagFor(useLocale());
   const odometerKm = parseKm(draft.odometer);
+  const lines = filledLines(draft);
+  const dateError = errorFor('job-date');
+  const [dateOpen, setDateOpen] = React.useState(draft.date !== today);
 
   const rows: { label: string; value: string; tone?: 'muted' | 'negative' }[] = [
     { label: tj('servicesTotal'), value: formatPeso(totals.servicesTotal, tag) },
@@ -247,8 +323,37 @@ export function ReviewStep({
         </div>
         <div>
           <dt className="text-base font-semibold text-muted-foreground">{tj('date')}</dt>
-          {/* The draft holds "2026-11-09"; read it as a local date, not UTC. */}
-          <dd className="text-lg">{draft.date ? formatDate(`${draft.date}T00:00:00`, tag) : ''}</dd>
+          <dd className="space-y-3 text-lg">
+            {/* The draft holds "2026-11-09"; read it as a local date, not UTC. */}
+            <span className="block">
+              {isYmd(draft.date) ? formatDate(`${draft.date}T00:00:00`, tag) : '—'}
+            </span>
+            {dateOpen || dateError ? (
+              <span className="block max-w-xs space-y-2">
+                <Input
+                  id="job-date"
+                  type="date"
+                  aria-label={t('dateChange')}
+                  value={draft.date}
+                  max={today}
+                  onChange={(e) => onDate(e.target.value)}
+                  aria-invalid={dateError ? true : undefined}
+                />
+                {dateError ? (
+                  <span role="alert" className="block text-base font-medium text-destructive">
+                    {dateError}
+                  </span>
+                ) : (
+                  <span className="block text-base text-muted-foreground">{t('dateHint')}</span>
+                )}
+              </span>
+            ) : (
+              <Button variant="outline" size="compact" onClick={() => setDateOpen(true)}>
+                <CalendarDays aria-hidden />
+                <span>{t('dateChange')}</span>
+              </Button>
+            )}
+          </dd>
         </div>
         {odometerKm !== null ? (
           <div>
@@ -267,7 +372,7 @@ export function ReviewStep({
       <ReviewLines
         title={tj('servicesDone')}
         empty={tj('noServices')}
-        lines={draft.services.map((s: DraftService) => ({
+        lines={lines.services.map((s: DraftService) => ({
           key: s.key,
           label: s.serviceName,
           amount: formatPeso(s.price, tag),
@@ -277,7 +382,7 @@ export function ReviewStep({
       <ReviewLines
         title={tj('spareParts')}
         empty={tj('noParts')}
-        lines={draft.parts.map((p: DraftPart) => ({
+        lines={lines.parts.map((p: DraftPart) => ({
           key: p.key,
           label: `${p.partName} × ${p.quantity}`,
           amount: formatPeso(computeLineTotal(p.quantity, p.unitPrice), tag),
@@ -401,4 +506,3 @@ function Choice({
   );
 }
 
-export { Check };

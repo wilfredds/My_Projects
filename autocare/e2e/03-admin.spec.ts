@@ -5,7 +5,9 @@
  */
 import { readFileSync } from 'node:fs';
 import { test, expect } from './fixtures';
-import { t, db, RUN, login, loginAsOwner, toast, formAlert } from './helpers';
+import { t, db, RUN, login, loginAsOwner, toast, formAlert, peso } from './helpers';
+import { OWNER } from './env';
+import { shopToday, ymdToDate } from '../lib/reminders';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -78,7 +80,13 @@ test("a new staff account, and that person's first day", async ({ page, browser 
   await phone.locator('#own-password').fill(staff.own);
   await phone.locator('#own-confirm').fill(staff.own);
   await phone.getByRole('button', { name: t.account.changePassword }).click();
-  await toast(phone, t.account.passwordChanged);
+  // And then to work: Home, told that it worked. They used to be left on the
+  // password page, and every link brought them back to it.
+  await expect(phone).toHaveURL(/\/dashboard/);
+  await expect(phone.getByRole('status').filter({ hasText: t.account.passwordChanged })).toBeVisible();
+  await phone.getByRole('button', { name: t.nav.menu }).click();
+  await phone.locator('#mobile-nav').getByRole('link', { name: t.nav.jobs }).click();
+  await expect(phone).toHaveURL(/\/jobs/);
 
   // Staff can do the day's work but not the owner's pages.
   await phone.goto('/dashboard');
@@ -207,4 +215,57 @@ test('the activity log records what happened, and filters', async ({ page }) => 
   await page.getByRole('link', { name: t.audit.action_LOGIN, exact: true }).click();
   await expect(page).toHaveURL(/\/audit\?action=LOGIN$/);
   await expect(page.locator('li').filter({ hasText: t.audit.action_CREATE_USER })).toHaveCount(0);
+});
+
+test('the log says which job, how much and who, and opens the job', async ({ page }) => {
+  const owner = await db.user.findUniqueOrThrow({ where: { username: OWNER.username } });
+  const customer = await db.customer.create({
+    data: {
+      fullName: `Lando Talaan ${RUN}`,
+      createdById: owner.id,
+      vehicles: { create: { plateNumber: `LOG ${RUN.slice(-4)}` } },
+    },
+    include: { vehicles: true },
+  });
+  const job = await db.job.create({
+    data: {
+      jobNumber: `E2E-LOG-${RUN}`,
+      customerId: customer.id,
+      vehicleId: customer.vehicles[0]!.id,
+      date: ymdToDate(shopToday()),
+      subtotal: '1000.00',
+      total: '1000.00',
+      amountPaid: '0.00',
+      balance: '1000.00',
+      status: 'UNPAID',
+      createdById: owner.id,
+      services: { create: { serviceName: 'Tune-up', price: '1000.00' } },
+    },
+  });
+  try {
+    await loginAsOwner(page);
+    await page.goto(`/jobs/${job.id}`);
+    await page.getByRole('button', { name: /^Tumanggap ng bayad/ }).first().click();
+    const dialog = page.getByRole('dialog');
+    await dialog.locator('#rp-amount').fill('600');
+    await dialog.getByRole('button', { name: /^Cash/ }).click();
+    await dialog.getByRole('button', { name: t.payments.save }).click();
+    await toast(page, `Natanggap na ang bayad. Kulang pa: ${peso(400)}`);
+
+    await page.goto('/audit');
+    const row = page.getByRole('listitem').filter({ hasText: job.jobNumber });
+    await expect(row).toHaveCount(1);
+    await expect(row).toContainText(t.audit.action_RECEIVE_PAYMENT);
+    await expect(row).toContainText(customer.fullName);
+    await expect(row).toContainText(`${peso(600)} · Cash · Kulang pa: ${peso(400)}`);
+    await expect(row).toContainText(`${owner.name} (@${owner.username})`);
+    // Words only: none of the database's own ids anywhere on the page.
+    expect(await page.locator('main').innerText()).not.toMatch(/\bc[a-z0-9]{24}\b/);
+
+    await row.getByRole('link', { name: job.jobNumber }).click();
+    await expect(page).toHaveURL(new RegExp(`/jobs/${job.id}$`));
+  } finally {
+    await db.job.delete({ where: { id: job.id } });
+    await db.customer.delete({ where: { id: customer.id } });
+  }
 });

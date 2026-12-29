@@ -74,7 +74,7 @@ function input(overrides: Partial<Record<string, unknown>> = {}) {
 
 async function main() {
   console.log(`setup: creating throwaway database ${dbName}`);
-  await admin.$executeRawUnsafe(`DROP DATABASE IF EXISTS "${dbName}"`);
+  await admin.$executeRawUnsafe(`DROP DATABASE IF EXISTS "${dbName}" WITH (FORCE)`);
   await admin.$executeRawUnsafe(`CREATE DATABASE "${dbName}"`);
 
   const db = new PrismaClient({ datasources: { db: { url: testUrl } } });
@@ -167,7 +167,7 @@ async function main() {
     });
   } finally {
     await db.$disconnect();
-    await admin.$executeRawUnsafe(`DROP DATABASE IF EXISTS "${dbName}"`);
+    await admin.$executeRawUnsafe(`DROP DATABASE IF EXISTS "${dbName}" WITH (FORCE)`);
     await admin.$disconnect();
   }
 
@@ -177,6 +177,6 @@ async function main() {
 
 main().catch(async (error) => {
   console.error(error);
-  await admin.$executeRawUnsafe(`DROP DATABASE IF EXISTS "${dbName}"`).catch(() => {});
+  await admin.$executeRawUnsafe(`DROP DATABASE IF EXISTS "${dbName}" WITH (FORCE)`).catch(() => {});
   process.exit(1);
 });

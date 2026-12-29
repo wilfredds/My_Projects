@@ -21,7 +21,7 @@ export default async function NewJobPage({
 }: {
   searchParams: Promise<{ from?: string; customer?: string }>;
 }) {
-  await requirePageUser();
+  const user = await requirePageUser();
   const params = await searchParams;
   const t = await getTranslations('wizard');
 
@@ -60,6 +60,8 @@ export default async function NewJobPage({
   }));
 
   let initialDraft: Partial<JobDraft> | undefined;
+  // Which way in this is, so that an unfinished job is found again the same way.
+  let slot = 'new';
 
   if (params.from) {
     const source = await prisma.job.findFirst({
@@ -67,6 +69,7 @@ export default async function NewJobPage({
       include: { parts: true, services: true },
     });
     if (source) {
+      slot = `from=${source.id}`;
       initialDraft = {
         customerId: source.customerId,
         vehicleId: source.vehicleId,
@@ -92,7 +95,8 @@ export default async function NewJobPage({
         })),
       };
     }
-  } else if (params.customer) {
+  } else if (customers.some((c) => c.id === params.customer)) {
+    slot = `customer=${params.customer}`;
     initialDraft = { customerId: params.customer };
   }
 
@@ -111,6 +115,8 @@ export default async function NewJobPage({
         mechanics={mechanics}
         initialDraft={initialDraft}
         today={shopToday()}
+        userId={user.id}
+        slot={slot}
       />
     </div>
   );

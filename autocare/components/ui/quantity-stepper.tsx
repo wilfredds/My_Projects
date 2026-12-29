@@ -16,6 +16,7 @@ export function QuantityStepper({
   max = 999,
   label,
   id,
+  invalid = false,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -23,8 +24,10 @@ export function QuantityStepper({
   max?: number;
   label: string;
   id?: string;
+  invalid?: boolean;
 }) {
-  const numeric = Number(value) || min;
+  const whole = /^\d+$/.test(value);
+  const numeric = Math.floor(Number(value.replace(',', '.'))) || min;
 
   const step = (delta: number) => {
     const next = Math.min(max, Math.max(min, numeric + delta));
@@ -52,8 +55,13 @@ export function QuantityStepper({
         aria-label={label}
         inputMode="numeric"
         value={value}
-        onChange={(e) => onChange(e.target.value.replace(/[^0-9]/g, ''))}
-        onBlur={() => onChange(String(Math.min(max, Math.max(min, Number(value) || min))))}
+        // A point is kept, to be refused in words. Dropping it turned "2.5"
+        // litres into 25 of them.
+        onChange={(e) => onChange(e.target.value.replace(/[^0-9.,]/g, ''))}
+        onBlur={() => {
+          if (whole || !value) onChange(String(Math.min(max, Math.max(min, numeric))));
+        }}
+        aria-invalid={invalid || undefined}
         className={cn(
           'min-h-tap w-24 rounded-lg border-[1.5px] border-input bg-card shadow-control text-center text-money',
           'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring focus-visible:border-primary',

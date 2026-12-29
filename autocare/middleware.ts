@@ -56,6 +56,13 @@ export default auth((req) => {
   if (isPublicPath(pathname)) return send(proceed());
 
   if (!session) {
+    // A save pressed after the login expired. Redirecting it gave the page an
+    // answer it could not read, and it was replaced by the error screen with
+    // everything typed in it. Every action checks the session itself
+    // (tests/actions-guarded.test.ts holds them to it) and replies "log in
+    // again", which the page can show while keeping what was typed.
+    if (req.method === 'POST' && req.headers.has('next-action')) return send(proceed());
+
     const loginUrl = new URL('/login', req.nextUrl);
     // Remember where they were headed so we can send them back after login.
     if (pathname !== '/') loginUrl.searchParams.set('next', `${pathname}${search}`);

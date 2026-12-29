@@ -5,7 +5,7 @@ import { ArrowLeft, PlusCircle, Phone, MapPin } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
 import { requirePageUser } from '@/lib/session';
 import { can } from '@/lib/rbac';
-import { formatPeso } from '@/lib/calc';
+import { formatPeso, sumOwed } from '@/lib/calc';
 import { intlTagFor } from '@/i18n/locales';
 import { decimalToNumber, formatDate } from '@/lib/utils';
 import { describeVehicle, notDeleted } from '@/lib/jobs';
@@ -58,7 +58,7 @@ export default async function CustomerDetailPage({
   if (!customer) notFound();
 
   const totalSpent = customer.jobs.reduce((sum, job) => sum + decimalToNumber(job.amountPaid), 0);
-  const outstanding = customer.jobs.reduce((sum, job) => sum + decimalToNumber(job.balance), 0);
+  const outstanding = sumOwed(customer.jobs.map((job) => job.balance));
 
   return (
     <div className="space-y-8">

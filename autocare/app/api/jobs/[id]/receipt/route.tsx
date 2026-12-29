@@ -70,6 +70,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     total: tr('total'),
     amountPaid: tr('amountPaid'),
     balance: tr('balance'),
+    overpaid: tr('overpaid'),
     paymentMethod: tr('paymentMethod'),
     paymentMethodValue: serialized.paymentMethod
       ? tj(`method_${serialized.paymentMethod}` as never)

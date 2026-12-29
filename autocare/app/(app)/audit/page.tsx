@@ -5,9 +5,12 @@ import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { requirePageAdmin } from '@/lib/session';
 import { intlTagFor } from '@/i18n/locales';
-import { formatDateTime } from '@/lib/utils';
+import { formatPeso } from '@/lib/calc';
+import { cn, formatDate, formatTime } from '@/lib/utils';
+import { shopToday } from '@/lib/reminders';
+import { shopDayOf } from '@/lib/payments';
 import { AUDIT_ACTIONS } from '@/lib/audit';
-import { Badge } from '@/components/ui/badge';
+import { auditDetails } from '@/lib/audit-details';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/misc';
 import { RowList } from '@/components/ui/card';
@@ -18,7 +21,16 @@ export const dynamic = 'force-dynamic';
 
 const PAGE_SIZE = 50;
 
-/** The audit trail. ADMIN only — the owner can see everything that happened. */
+/** A failed login names the account that was tried, not who tried it. */
+const aboutAccount = (action: string) => action === 'LOGIN_FAILED' || action === 'ACCOUNT_LOCKED';
+
+/**
+ * Talaan ng Ginawa — who did what, and when, newest first. Owner only.
+ *
+ * Read like a logbook: a heading for each day, then what was done, to which job
+ * or account, for how much, and by whom (lib/audit-details.ts puts the stored
+ * codes in words).
+ */
 export default async function AuditPage({
   searchParams,
 }: {
@@ -26,12 +38,15 @@ export default async function AuditPage({
 }) {
   await requirePageAdmin();
   const params = await searchParams;
-  const [t, tcom, locale] = await Promise.all([
+  const [t, tcom, tclosing, say, locale] = await Promise.all([
     getTranslations('audit'),
     getTranslations('common'),
+    getTranslations('closing'),
+    getTranslations(),
     getLocale(),
   ]);
   const tag = intlTagFor(locale);
+  const dayLabel = (ymd: string) => formatDate(`${ymd}T00:00:00`, tag);
 
   const action =
     params.action && (AUDIT_ACTIONS as readonly string[]).includes(params.action)
@@ -54,6 +69,53 @@ export default async function AuditPage({
 
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
+  // The jobs and customers that can still be opened: a job number alone says
+  // little, so whose job it was is shown beside it.
+  const idsOf = (entity: string) =>
+    entries.flatMap((e) => (e.entity === entity && e.entityId ? [e.entityId] : []));
+  const [jobs, customers] = await Promise.all([
+    prisma.job.findMany({
+      where: { id: { in: idsOf('Job') } },
+      select: {
+        id: true,
+        deletedAt: true,
+        customer: { select: { fullName: true } },
+        vehicle: { select: { plateNumber: true } },
+      },
+    }),
+    prisma.customer.findMany({ where: { id: { in: idsOf('Customer') } }, select: { id: true } }),
+  ]);
+  const jobById = new Map(jobs.map((job) => [job.id, job]));
+  const customerIds = new Set(customers.map((customer) => customer.id));
+
+  const today = shopToday();
+  const rows = entries.map((entry) => {
+    const day = shopDayOf(entry.createdAt);
+    const { subject, customer, facts } = auditDetails(
+      { action: entry.action, metadata: entry.metadata, day },
+      say,
+      { money: (amount) => formatPeso(amount, tag), date: dayLabel },
+    );
+    const job = entry.entity === 'Job' && entry.entityId ? jobById.get(entry.entityId) : undefined;
+    const href =
+      job && !job.deletedAt
+        ? `/jobs/${job.id}`
+        : entry.entity === 'Customer' && entry.entityId && customerIds.has(entry.entityId)
+          ? `/customers/${entry.entityId}`
+          : null;
+    const own = entry.user ? `@${entry.user.username}` : null;
+    return {
+      ...entry,
+      day,
+      href,
+      // "Pinalitan ang sariling password" by @jun is about @jun already.
+      subject: subject === own ? null : subject,
+      whose: job ? [job.customer.fullName, job.vehicle?.plateNumber].filter(Boolean).join(' · ') : customer,
+      facts,
+    };
+  });
+  const days = [...new Set(rows.map((row) => row.day))];
+
   /** Known actions get a translated label; anything else falls back to its code. */
   const describe = (value: string) => {
     const key = `action_${value}`;
@@ -68,7 +130,7 @@ export default async function AuditPage({
       {/* The list of action types is long, so it folds away; it opens by
           itself when a filter is in use so the current choice stays visible. */}
       <details className="group rounded-2xl border border-border bg-card shadow-surface" open={action ? true : undefined}>
-        <summary className="flex min-h-tap cursor-pointer list-none flex-wrap items-center justify-between gap-3 rounded-2xl px-5 py-3 text-lg font-semibold hover:bg-accent focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-tap cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-5 py-3 text-lg font-semibold hover:bg-accent focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
           <span>
             {t('filterAction')}:{' '}
             <span className="font-normal text-muted-foreground">
@@ -95,41 +157,63 @@ export default async function AuditPage({
       {entries.length === 0 ? (
         <EmptyState title={t('empty')} />
       ) : (
-        <RowList>
-          {entries.map((entry) => (
-            <li
-              key={entry.id}
-              className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-5 py-4 sm:px-6"
-            >
-              <div className="min-w-0 flex-1 basis-64">
-                <p className="text-lg font-semibold">{describe(entry.action)}</p>
-                <p className="text-base text-muted-foreground [overflow-wrap:anywhere]">
-                  {t('who')}: {entry.user ? `${entry.user.name} (@${entry.user.username})` : '—'}
-                </p>
-                <p className="text-base text-muted-foreground [overflow-wrap:anywhere]">
-                  {t('record')}: {entry.entity}
-                  {entry.entityId ? ` · ${entry.entityId}` : ''}
-                </p>
-                {entry.metadata && typeof entry.metadata === 'object' ? (
-                  <p className="mt-1 text-base text-muted-foreground [overflow-wrap:anywhere]">
-                    {Object.entries(entry.metadata as Record<string, unknown>)
-                      .map(([key, value]) => `${key}: ${typeof value === 'object' ? JSON.stringify(value) : String(value)}`)
-                      .join(' · ')}
-                  </p>
-                ) : null}
-              </div>
-
-              <div className="shrink-0 sm:text-right">
-                <p className="text-base font-semibold">{formatDateTime(entry.createdAt, tag)}</p>
-                {entry.ipAddress ? (
-                  <Badge variant="muted" className="mt-1">
-                    {entry.ipAddress}
-                  </Badge>
-                ) : null}
-              </div>
-            </li>
-          ))}
-        </RowList>
+        days.map((day) => (
+          <section key={day} className="space-y-3" aria-labelledby={`day-${day}`}>
+            <h2 id={`day-${day}`} className="flex flex-wrap items-baseline gap-x-3">
+              {day === today ? (
+                <>
+                  <span>{tclosing('today')}</span>{' '}
+                  <span className="text-lg font-normal text-muted-foreground">{dayLabel(day)}</span>
+                </>
+              ) : (
+                dayLabel(day)
+              )}
+            </h2>
+            <RowList>
+              {rows
+                .filter((row) => row.day === day)
+                .map((row) => (
+                  <li
+                    key={row.id}
+                    className={cn('relative px-5 py-4 sm:px-6', row.href && 'hover:bg-accent')}
+                  >
+                    <div className="flex items-baseline justify-between gap-x-4">
+                      <p className="min-w-0 text-lg font-semibold">{describe(row.action)}</p>
+                      <p className="num shrink-0 text-lg">{formatTime(row.createdAt, tag)}</p>
+                    </div>
+                    {row.subject || row.whose ? (
+                      <p className="text-lg [overflow-wrap:anywhere]">
+                        {row.href ? (
+                          <Link
+                            href={row.href}
+                            className="font-semibold underline underline-offset-4 after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:ring-4 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+                          >
+                            {row.subject ?? row.whose}
+                          </Link>
+                        ) : (
+                          <span className="font-semibold">{row.subject ?? row.whose}</span>
+                        )}
+                        {row.subject && row.whose ? ` · ${row.whose}` : null}
+                      </p>
+                    ) : null}
+                    {row.facts.length > 0 ? (
+                      <p className="text-lg [overflow-wrap:anywhere]">{row.facts.join(' · ')}</p>
+                    ) : null}
+                    <p className="text-base text-muted-foreground [overflow-wrap:anywhere]">
+                      {[
+                        row.user
+                          ? `${aboutAccount(row.action) ? t('account') : t('who')}: ${row.user.name} (@${row.user.username})`
+                          : null,
+                        row.ipAddress ? `${t('ipAddress')}: ${row.ipAddress}` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
+                  </li>
+                ))}
+            </RowList>
+          </section>
+        ))
       )}
 
       {pageCount > 1 ? (

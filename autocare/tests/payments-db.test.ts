@@ -20,6 +20,7 @@ import {
   syncPaymentsAfterEdit,
 } from '../lib/payments.ts';
 import { dateToYmd, ymdToDate } from '../lib/reminders.ts';
+import { newRequestId } from '../lib/request-id.ts';
 import { decimalToNumber } from '../lib/utils.ts';
 
 const prisma = new PrismaClient();
@@ -224,6 +225,59 @@ async function main() {
     await addsUp(job.id);
   });
 
+  await check('the same payment sent again, or five times at once, is taken once', async () => {
+    const job = await owedJob();
+    const send = { jobId: job.id, amount: 300, method: 'CASH' as const, userId, requestId: newRequestId(), today: LATER };
+    const first = await receivePayment(prisma, send);
+    const again = await receivePayment(prisma, send);
+    assert.ok(first.ok && again.ok);
+    assert.deepEqual([first.repeated, again.repeated], [false, true]);
+    // The phone is told how the job stands, not that something went wrong.
+    assert.equal(again.after.balance, 700);
+
+    const atOnce = { ...send, amount: 100, requestId: newRequestId() };
+    const results = await Promise.all(Array.from({ length: 5 }, () => receivePayment(prisma, atOnce)));
+    assert.ok(results.every((r) => r.ok));
+    assert.equal(results.filter((r) => r.ok && !r.repeated).length, 1);
+
+    // The same amount again, as a new payment, is a new payment.
+    assert.ok((await receivePayment(prisma, { ...send, requestId: newRequestId() })).ok);
+    assert.deepEqual((await ledger(job.id)).map((p) => p.amount), [300, 100, 300]);
+    await addsUp(job.id);
+  });
+
+  await check('the last payment sent twice still says "paid", not "that is too much"', async () => {
+    const job = await owedJob();
+    const send = { jobId: job.id, amount: 1000, method: 'CASH' as const, userId, requestId: newRequestId(), today: LATER };
+    assert.ok((await receivePayment(prisma, send)).ok);
+    const again = await receivePayment(prisma, send);
+    assert.ok(again.ok && again.repeated && again.after.status === 'PAID');
+    await addsUp(job.id);
+  });
+
+  await check('taking a payment back keeps the way it came in, so that day still adds up', async () => {
+    const job = await owedJob();
+    await prisma.$transaction(async (tx) => {
+      await tx.job.update({ where: { id: job.id }, data: { amountPaid: '1000.00', paymentMethod: 'GCASH' } });
+      await recordPaymentForNewJob(tx, { jobId: job.id, amountPaid: 1000, method: 'GCASH', jobDate: job.date, userId });
+    });
+    // "Hindi pa pala bayad": nothing paid, so no method either.
+    await prisma.$transaction(async (tx) => {
+      await tx.job.update({ where: { id: job.id }, data: { amountPaid: '0.00', paymentMethod: null } });
+      await syncPaymentsAfterEdit(tx, {
+        jobId: job.id,
+        before: { amountPaid: 1000, date: job.date, method: 'GCASH' },
+        after: { amountPaid: 0, date: job.date, method: null },
+        userId,
+        today: LATER,
+      });
+    });
+    assert.deepEqual(await ledger(job.id), [
+      { amount: 1000, kind: 'WITH_JOB', on: JOB_DAY, method: 'GCASH' },
+      { amount: -1000, kind: 'ADJUSTMENT', on: LATER, method: 'GCASH' },
+    ]);
+  });
+
   await check('a job in the Trash cannot be paid', async () => {
     const job = await owedJob();
     await prisma.job.update({ where: { id: job.id }, data: { deletedAt: new Date() } });
@@ -269,6 +323,13 @@ async function main() {
     await receivePayment(prisma, { jobId: trashed.id, amount: 700, method: 'CASH', userId, today: DAY });
     await prisma.job.update({ where: { id: trashed.id }, data: { deletedAt: new Date() } });
 
+    // From before overpaying was refused: ₱1,500 recorded on a ₱1,000 job.
+    const overpaid = await owedJob(DAY);
+    await prisma.job.update({
+      where: { id: overpaid.id },
+      data: { amountPaid: '1500.00', balance: '-500.00', status: 'PAID' },
+    });
+
     const closing = await dayClosing(prisma, DAY);
     assert.deepEqual(
       closing.payments.map((p) => [p.jobNumber, p.amount, p.method, p.jobDay]),
@@ -294,10 +355,13 @@ async function main() {
     );
     // The closing agrees with the income figure the dashboard shows.
     assert.equal(await incomeBetween(prisma, DAY, DAY), closing.summary.total);
-    // The work of the day: two live jobs dated today (the trashed one left out).
-    assert.deepEqual(closing.jobs, { count: 2, billed: 2000, unpaid: 500 });
+    // The work of the day: three live jobs dated today (the trashed one left
+    // out). The ₱500 paid too much on one is not taken off what another owes.
+    assert.deepEqual(closing.jobs, { count: 3, billed: 3000, unpaid: 500 });
 
-    await prisma.job.deleteMany({ where: { id: { in: [withJob.id, old.id, tomorrow.id, trashed.id] } } });
+    await prisma.job.deleteMany({
+      where: { id: { in: [withJob.id, old.id, tomorrow.id, trashed.id, overpaid.id] } },
+    });
     await prisma.user.delete({ where: { id: other.id } });
   });
 

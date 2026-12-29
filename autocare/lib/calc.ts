@@ -53,10 +53,49 @@ export interface JobTotals {
   status: JobStatusValue;
 }
 
+/** The largest single amount the app accepts. Anything above it is a typo. */
+export const MAX_AMOUNT = 99_999_999;
+
+/**
+ * Read an amount the way a person types it.
+ *
+ *   "1,450.50"  -> 1450.5   thousands commas, as on every price list
+ *   "₱ 1 450"   -> 1450     a peso sign, spaces
+ *   "1450,50"   -> 1450.5   a comma for the decimals (Spanish keyboards)
+ *   ""          -> 0        blank means nothing
+ *   "abc"       -> NaN      not a number; the caller decides what to say
+ *
+ * This is the ONLY reader of typed money. The live total on the screen
+ * (`toCentavos`) and the server's validation (`money` in lib/validation.ts)
+ * both go through it. They used to have one each, and disagreed about commas:
+ * "1,450.50" was ₱0.00 in the total the owner read out to the customer, and
+ * ₱1,450.50 in the record that was saved.
+ */
+export function parseAmount(text: string): number {
+  // NFKC turns full-width digits (typed on Japanese and Chinese keyboards)
+  // into plain ones.
+  let cleaned = text.normalize('NFKC').replace(/[₱\s]/g, '');
+  if (cleaned === '') return 0;
+
+  // A comma is a decimal point only when it comes last and is followed by one
+  // or two digits: thousands are always followed by three.
+  const comma = cleaned.lastIndexOf(',');
+  if (comma > cleaned.lastIndexOf('.') && /^\d{1,2}$/.test(cleaned.slice(comma + 1))) {
+    cleaned = `${cleaned.slice(0, comma).replace(/[.,]/g, '')}.${cleaned.slice(comma + 1)}`;
+  } else {
+    cleaned = cleaned.replace(/,/g, '');
+  }
+
+  // Digits, then perhaps a point and more digits. Written `\d+\.?\d*`, the two
+  // runs of digits could share out one long number in every possible way, and a
+  // single request holding a million of them kept the server busy for minutes.
+  return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(cleaned) ? Number(cleaned) : Number.NaN;
+}
+
 /** Convert any money-ish value to whole centavos. Invalid input becomes 0. */
 export function toCentavos(value: MoneyLike): number {
   if (value === null || value === undefined || value === '') return 0;
-  const n = typeof value === 'number' ? value : Number(value.toString());
+  const n = typeof value === 'number' ? value : parseAmount(value.toString());
   if (!Number.isFinite(n)) return 0;
   // Nudge away from binary-float boundaries (e.g. 1.005 * 100 === 100.49999…).
   return Math.round((n + Number.EPSILON * Math.sign(n || 1)) * 100);
@@ -126,6 +165,17 @@ export function deriveStatus(balanceCentavos: number, amountPaidCentavos: number
   if (balanceCentavos <= 0) return 'PAID';
   if (amountPaidCentavos === 0) return 'UNPAID';
   return 'PARTIAL';
+}
+
+/**
+ * What is still owed on these jobs, together.
+ *
+ * A job paid for more than it cost owes nothing, and its extra must not be
+ * taken off what somebody else owes. The app refuses to record one now, but
+ * shops have them from before it did.
+ */
+export function sumOwed(balances: MoneyLike[]): number {
+  return toPesos(balances.reduce<number>((sum, b) => sum + Math.max(0, toCentavos(b)), 0));
 }
 
 /**

@@ -4,14 +4,8 @@ import { prisma } from '@/lib/prisma';
 import { getClientIp } from '@/lib/audit';
 import { hit } from '@/lib/rate-limit';
 import { performSetup } from '@/lib/setup';
+import type { ActionResult } from '@/lib/session';
 import { setupSchema, fieldErrors } from '@/lib/validation';
-
-export interface SetupActionResult {
-  ok: boolean;
-  /** Message catalog key for the banner at the top of the form. */
-  messageKey?: string;
-  fieldErrors?: Record<string, string>;
-}
 
 /**
  * First-run setup. Everything that matters is enforced in lib/setup.ts —
@@ -28,7 +22,7 @@ export async function completeSetupAction(input: {
   username: string;
   password: string;
   starterServices: boolean;
-}): Promise<SetupActionResult> {
+}): Promise<ActionResult> {
   const ip = await getClientIp();
   if (!hit(`setup:${ip ?? 'unknown'}`).allowed) {
     return { ok: false, messageKey: 'setup.errorTooMany' };

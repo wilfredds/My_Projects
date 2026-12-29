@@ -38,7 +38,7 @@ export default async function PrintReceiptPage({ params }: { params: Promise<{ i
         fileName={`${job.jobNumber}.pdf`}
       />
       <div className="px-4">
-        <ReceiptView job={serializeJob(job)} shop={shop} />
+        <ReceiptView job={serializeJob(job)} shop={shop} alone />
       </div>
     </div>
   );

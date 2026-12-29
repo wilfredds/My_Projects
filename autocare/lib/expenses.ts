@@ -2,6 +2,7 @@ import type { ExpenseCategory, PaymentMethod, PrismaClient, Role } from '@prisma
 import { toCentavos, toDecimalString, toPesos, type MoneyLike } from './calc';
 import { dateToYmd, ymdToDate } from './reminders';
 import { dayAfter } from './payments';
+import { isDuplicateRequest } from './request-id';
 
 /**
  * Gastos — money that left the shop.
@@ -215,21 +216,38 @@ export interface NewExpense {
   method: PaymentMethod;
   note: string | null;
   userId: string;
+  /** The phone's id for this save; the same one twice is one expense. */
+  requestId?: string | null;
 }
 
-export async function addExpense(db: Db, input: NewExpense): Promise<ExpenseRow> {
-  const row = await db.shopExpense.create({
-    data: {
-      spentOn: ymdToDate(input.spentOn),
-      amount: toDecimalString(input.amount),
-      category: input.category,
-      method: input.method,
-      note: input.note,
-      recordedById: input.userId,
-    },
-    select: rowSelect,
-  });
-  return toRow(row);
+export async function addExpense(
+  db: Db,
+  input: NewExpense,
+): Promise<ExpenseRow & { repeated: boolean }> {
+  try {
+    const row = await db.shopExpense.create({
+      data: {
+        spentOn: ymdToDate(input.spentOn),
+        amount: toDecimalString(input.amount),
+        category: input.category,
+        method: input.method,
+        note: input.note,
+        recordedById: input.userId,
+        requestId: input.requestId ?? null,
+      },
+      select: rowSelect,
+    });
+    return { ...toRow(row), repeated: false };
+  } catch (error) {
+    if (input.requestId && isDuplicateRequest(error)) {
+      const already = await db.shopExpense.findUnique({
+        where: { requestId: input.requestId },
+        select: rowSelect,
+      });
+      if (already?.recordedBy?.id === input.userId) return { ...toRow(already), repeated: true };
+    }
+    throw error;
+  }
 }
 
 export type RemoveExpenseResult =

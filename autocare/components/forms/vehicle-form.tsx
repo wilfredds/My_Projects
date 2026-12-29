@@ -23,6 +23,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { callAction } from '@/lib/call-action';
+import { useFailure } from '@/lib/use-failure';
 import { saveVehicleAction, deleteVehicleAction } from '@/app/(app)/vehicles/actions';
 
 export interface VehicleFormValues {
@@ -54,7 +56,9 @@ export function VehicleFormDialog({
   const t = useTranslations('vehicles');
   const tj = useTranslations('jobs');
   const tcom = useTranslations('common');
+  const terr = useTranslations('errors');
   const router = useRouter();
+  const failure = useFailure();
 
   const empty: VehicleFormValues = React.useMemo(
     () => ({
@@ -71,6 +75,9 @@ export function VehicleFormDialog({
   const [open, setOpen] = React.useState(false);
   const [values, setValues] = React.useState<VehicleFormValues>(initial ?? empty);
   const [error, setError] = React.useState<string | null>(null);
+  const [ownerError, setOwnerError] = React.useState<string | null>(null);
+  /** The question to ask when the plate is already another customer's. */
+  const [samePlate, setSamePlate] = React.useState<string | null>(null);
   const [pending, startTransition] = React.useTransition();
 
   const isEdit = Boolean(initial?.id);
@@ -81,12 +88,10 @@ export function VehicleFormDialog({
     if (!initial?.id) return;
     const id = initial.id;
     startTransition(async () => {
-      const result = await deleteVehicleAction(id);
+      const result = await callAction(() => deleteVehicleAction(id));
       setConfirmOpen(false);
       if (!result.ok) {
-        toast.error(
-          result.messageKey === 'vehicles.deleteBlocked' ? t('deleteBlockedShort') : tcom('unknownError'),
-        );
+        failure.show(result);
         return;
       }
       toast.success(t('deleted'));
@@ -97,20 +102,26 @@ export function VehicleFormDialog({
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (!values.plateNumber.trim()) {
-      setError(t('plateNumber'));
-      return;
-    }
-    if (!values.customerId) {
-      setError(t('owner'));
-      return;
-    }
+    const noOwner = !values.customerId;
+    const noPlate = !values.plateNumber.trim();
+    setOwnerError(noOwner ? terr('requiredField') : null);
+    setError(noPlate ? terr('plateRequired') : null);
+    if (!noOwner && !noPlate) save(false);
+  }
+
+  function save(samePlateIsFine: boolean) {
     startTransition(async () => {
-      const result = await saveVehicleAction({ ...values, id: initial?.id });
+      const result = await callAction(() =>
+        saveVehicleAction({ ...values, id: initial?.id, samePlateIsFine }),
+      );
+      setSamePlate(null);
       if (!result.ok) {
-        toast.error(tcom('unknownError'));
+        if (result.messageKey === 'vehicles.plateExists') setSamePlate(failure.text(result));
+        else if (result.messageKey === 'vehicles.plateExistsSame') setError(failure.text(result));
+        else failure.show(result);
         return;
       }
+      toast.dismiss('failure');
       toast.success(isEdit ? t('updated') : t('created'));
       setOpen(false);
       if (!isEdit) setValues(empty);
@@ -128,6 +139,7 @@ export function VehicleFormDialog({
         onClick={() => {
           setValues(initial ?? empty);
           setError(null);
+          setOwnerError(null);
           setOpen(true);
         }}
       >
@@ -143,10 +155,13 @@ export function VehicleFormDialog({
 
           <form onSubmit={submit} className="space-y-5">
             {customers && !lockedCustomerId ? (
-              <Field label={t('owner')} htmlFor="vf-owner">
+              <Field label={t('owner')} htmlFor="vf-owner" error={ownerError}>
                 <Select
                   value={values.customerId}
-                  onValueChange={(customerId) => setValues((v) => ({ ...v, customerId }))}
+                  onValueChange={(customerId) => {
+                    setValues((v) => ({ ...v, customerId }));
+                    setOwnerError(null);
+                  }}
                 >
                   <SelectTrigger id="vf-owner">
                     <SelectValue placeholder={tcom('search')} />
@@ -165,6 +180,8 @@ export function VehicleFormDialog({
             <Field label={t('plateNumber')} htmlFor="vf-plate" error={error}>
               <Input
                 id="vf-plate"
+                maxLength={24}
+                autoComplete="off"
                 value={values.plateNumber}
                 onChange={(e) => {
                   setValues((v) => ({ ...v, plateNumber: e.target.value.toUpperCase() }));
@@ -179,6 +196,7 @@ export function VehicleFormDialog({
               <Field label={t('make')} hint={tcom('optional')} htmlFor="vf-make">
                 <Input
                   id="vf-make"
+                  maxLength={60}
                   value={values.make}
                   onChange={(e) => setValues((v) => ({ ...v, make: e.target.value }))}
                 />
@@ -186,6 +204,7 @@ export function VehicleFormDialog({
               <Field label={t('model')} hint={tcom('optional')} htmlFor="vf-model">
                 <Input
                   id="vf-model"
+                  maxLength={60}
                   value={values.model}
                   onChange={(e) => setValues((v) => ({ ...v, model: e.target.value }))}
                 />
@@ -193,6 +212,7 @@ export function VehicleFormDialog({
               <Field label={t('year')} hint={tcom('optional')} htmlFor="vf-year">
                 <Input
                   id="vf-year"
+                  maxLength={4}
                   inputMode="numeric"
                   value={values.year}
                   onChange={(e) =>
@@ -203,6 +223,7 @@ export function VehicleFormDialog({
               <Field label={t('color')} hint={tcom('optional')} htmlFor="vf-color">
                 <Input
                   id="vf-color"
+                  maxLength={40}
                   value={values.color}
                   onChange={(e) => setValues((v) => ({ ...v, color: e.target.value }))}
                 />
@@ -244,6 +265,18 @@ export function VehicleFormDialog({
           </form>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={samePlate !== null}
+        onOpenChange={(next) => !next && setSamePlate(null)}
+        title={t('plateExistsTitle')}
+        description={samePlate ?? ''}
+        confirmLabel={t('plateExistsConfirm')}
+        cancelLabel={t('plateExistsCancel')}
+        onConfirm={() => save(true)}
+        pending={pending}
+        tone="default"
+      />
 
       {isEdit && canDelete ? (
         <ConfirmDialog

@@ -412,6 +412,82 @@ SELECT 'bf_' || j."id",
 FROM "Job" j
 WHERE j."amountPaid" <> 0;
 
+-- ============================================================
+-- schema from prisma/migrations/20261201090000_shop_expenses/migration.sql
+-- ============================================================
+
+-- Gastos: money that left the shop — parts bought, supplies, wages, bills.
+--
+-- One new table and one new enum. Nothing existing is changed or removed, and
+-- there is nothing to backfill: a shop starts recording expenses from the day
+-- it gets this. The daily closing takes cash expenses off the drawer, and the
+-- reports take all of them off income to show what was left.
+
+-- CreateEnum
+CREATE TYPE "ExpenseCategory" AS ENUM ('PARTS', 'SUPPLIES', 'SALARY', 'UTILITIES', 'RENT', 'OTHER');
+
+-- CreateTable
+CREATE TABLE "ShopExpense" (
+    "id" TEXT NOT NULL,
+    "spentOn" DATE NOT NULL,
+    "amount" DECIMAL(12,2) NOT NULL,
+    "category" "ExpenseCategory" NOT NULL,
+    "method" "PaymentMethod" NOT NULL DEFAULT 'CASH',
+    "note" TEXT,
+    "recordedById" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "deletedAt" TIMESTAMP(3),
+    "deletedById" TEXT,
+
+    CONSTRAINT "ShopExpense_pkey" PRIMARY KEY ("id"),
+    -- An expense is always money out; a correction is a removal, not a
+    -- negative row.
+    CONSTRAINT "ShopExpense_amount_positive" CHECK ("amount" > 0)
+);
+
+-- CreateIndex
+CREATE INDEX "ShopExpense_spentOn_idx" ON "ShopExpense"("spentOn");
+
+-- CreateIndex
+CREATE INDEX "ShopExpense_deletedAt_spentOn_idx" ON "ShopExpense"("deletedAt", "spentOn");
+
+-- CreateIndex
+CREATE INDEX "ShopExpense_recordedById_idx" ON "ShopExpense"("recordedById");
+
+-- AddForeignKey
+ALTER TABLE "ShopExpense" ADD CONSTRAINT "ShopExpense_recordedById_fkey" FOREIGN KEY ("recordedById") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "ShopExpense" ADD CONSTRAINT "ShopExpense_deletedById_fkey" FOREIGN KEY ("deletedById") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- ============================================================
+-- schema from prisma/migrations/20261225090000_request_ids/migration.sql
+-- ============================================================
+
+-- A phone's own id for each save, so that pressing Save again after the signal
+-- dropped finds what was already saved instead of making a second one.
+--
+-- Three new columns, all optional. Rows that exist stay as they are (NULL), and
+-- a unique index allows any number of NULLs. Nothing is changed or removed.
+
+-- AlterTable
+ALTER TABLE "Job" ADD COLUMN "requestId" TEXT;
+
+-- AlterTable
+ALTER TABLE "Payment" ADD COLUMN "requestId" TEXT;
+
+-- AlterTable
+ALTER TABLE "ShopExpense" ADD COLUMN "requestId" TEXT;
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Job_requestId_key" ON "Job"("requestId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Payment_requestId_key" ON "Payment"("requestId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "ShopExpense_requestId_key" ON "ShopExpense"("requestId");
+
 
 -- ============================================================
 -- Prisma migration bookkeeping
@@ -437,6 +513,8 @@ INSERT INTO "_prisma_migrations" ("id","checksum","finished_at","migration_name"
 INSERT INTO "_prisma_migrations" ("id","checksum","finished_at","migration_name","started_at","applied_steps_count") VALUES (gen_random_uuid()::text, 'c7b800db0826db0c778ddaf3c6832c937b3a557d44505f6c7e36a659ce3c4ad5', now(), '20261123120000_revoked_sessions', now(), 1);
 INSERT INTO "_prisma_migrations" ("id","checksum","finished_at","migration_name","started_at","applied_steps_count") VALUES (gen_random_uuid()::text, 'fb236cc4d4c73a855bd48158f5c62b71c79090c8b9a1e2dd10c8b0bb6b621ad3', now(), '20261124090000_service_reminders', now(), 1);
 INSERT INTO "_prisma_migrations" ("id","checksum","finished_at","migration_name","started_at","applied_steps_count") VALUES (gen_random_uuid()::text, '11aaf19fd67a19f4f06dddf243aa17186da32d74f04784f797b1867faee0db3d', now(), '20261128090000_payment_ledger', now(), 1);
+INSERT INTO "_prisma_migrations" ("id","checksum","finished_at","migration_name","started_at","applied_steps_count") VALUES (gen_random_uuid()::text, 'bb0a5cdd6842a6df03193413cc583ae79385f4595f53bab97527790271646bf3', now(), '20261201090000_shop_expenses', now(), 1);
+INSERT INTO "_prisma_migrations" ("id","checksum","finished_at","migration_name","started_at","applied_steps_count") VALUES (gen_random_uuid()::text, '329ca6453b2682b6778c82486b00d383f35850ba1390af53ef64fa9d77f02304', now(), '20261225090000_request_ids', now(), 1);
 
 
 -- ============================================================
@@ -459,8 +537,8 @@ INSERT INTO "ShopSetting" ("id","name","address","phone","updatedAt") VALUES
 -- ============================================================
 
 INSERT INTO "User" ("id","name","username","passwordHash","role","locale","isActive","failedLoginAttempts","tokenVersion","mustChangePassword","createdAt","updatedAt") VALUES
-  ('seed-user-raul',   'RAUL V. SANTOS',            'raul',   '$2a$12$apAdwSYxZdBkdZwwJs7vIOyTn.6p8pzoYqOJ9YyBRRFCUTW7pnrxi',   'ADMIN', 'fil', true, 0, 0, true, now(), now()),
-  ('seed-user-france', 'Francis Wilfred Antiporda', 'france', '$2a$12$5T.N0j9tkb0mYcIXye9DzeZoZBlpWMOs8HZRW1LUg62ErdTynQO/a', 'ADMIN', 'fil', true, 0, 0, true, now(), now());
+  ('seed-user-raul',   'RAUL V. SANTOS',            'raul',   '$2a$12$l6/jvQWRW3taQS7mzK3kg.WS96sCntAL6fU5Es8nYCMl7PfnGcYwK',   'ADMIN', 'fil', true, 0, 0, true, now(), now()),
+  ('seed-user-france', 'Francis Wilfred Antiporda', 'france', '$2a$12$IG39jLtNWGHktaxCoVY4tuXTMylp3XvlL/vrXu32Y.4h3mTCJNHxu', 'ADMIN', 'fil', true, 0, 0, true, now(), now());
 
 
 -- ============================================================

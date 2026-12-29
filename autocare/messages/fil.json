@@ -37,7 +37,9 @@
     "unknownError": "May mali. Pakisubukan ulit.",
     "previous": "Nakaraan",
     "pageOf": "Pahina {current} sa {total}",
-    "pages": "Mga pahina"
+    "pages": "Mga pahina",
+    "refresh": "I-refresh",
+    "listCut": "Ipinapakita ang unang {shown} sa {total}. Maghanap po para makita ang iba."
   },
   "nav": {
     "dashboard": "Home",
@@ -128,7 +130,8 @@
     "method_OTHER": "Iba pa",
     "duplicate": "Kopyahin sa bagong trabaho",
     "duplicateHint": "Magsimula ng bagong trabaho gamit ang parehong customer, sasakyan at serbisyo.",
-    "odometer": "Odometer"
+    "odometer": "Odometer",
+    "overpaid": "Mas malaki nang {amount} ang naitalang bayad kaysa sa kabuuan. Kung sukli ito, pindutin ang Baguhin at itama ang binayad."
   },
   "jobs": {
     "title": "Mga Trabaho",
@@ -149,7 +152,10 @@
     "deleted": "Nabura na ang trabaho.",
     "saved": "Na-save na ang trabaho.",
     "updated": "Nabago na ang trabaho.",
-    "editTitle": "Baguhin ang trabaho {number}"
+    "editTitle": "Baguhin ang trabaho {number}",
+    "emptyYet": "Wala pa pong naitalang trabaho. Pindutin ang button sa itaas para itala ang una.",
+    "editsResumed": "Nandito pa po ang mga binago ninyo na hindi pa na-save.",
+    "editsDiscard": "Itapon ang mga binago"
   },
   "wizard": {
     "title": "Magtala ng Bagong Trabaho",
@@ -162,7 +168,7 @@
     "stepPayment": "Bayad",
     "stepReview": "Tingnan at I-save",
     "customerQuestion": "Sino po ang customer?",
-    "customerSearch": "I-type ang pangalan o numero",
+    "customerSearch": "I-type ang pangalan, plaka o numero",
     "customerNew": "Bagong Customer",
     "customerSelected": "Napiling customer",
     "customerChange": "Palitan ang customer",
@@ -203,7 +209,6 @@
     "grandTotal": "KABUUAN",
     "missingCustomer": "Pumili po muna ng customer.",
     "missingVehicle": "Pumili po muna ng sasakyan.",
-    "leaveWarning": "Hindi pa po naka-save ang trabahong ito. Aalis pa rin kayo?",
     "odometerLabel": "Ilang km na ang takbo ng sasakyan?",
     "odometerHint": "Nasa odometer sa likod ng manibela. Puwedeng iwanang blangko.",
     "odometerLast": "Huling naitala: {km} km",
@@ -218,13 +223,31 @@
     "reminderMonths": "{count, plural, other {# buwan}}",
     "reminderYear": "1 taon",
     "reminderNone": "Walang paalala",
-    "reminderKeep": "Huwag baguhin"
+    "reminderKeep": "Huwag baguhin",
+    "customerKnown": "Nakatala na po ang pangalang ito. Siya po ba ito?",
+    "customerUseKnown": "Oo, siya ito",
+    "customerMore": "Ipinapakita ang unang {shown} sa {total}. I-type ang pangalan o plaka para makita ang iba.",
+    "plateKnown": "Nakatala na po ang plakang ito",
+    "plateUseKnown": "Ito ang gamitin",
+    "plateUseOwner": "Si {owner} ang customer",
+    "changeLabel": "Sukli",
+    "change": "Sukli: {amount}",
+    "changeHint": "Ang itatala lang ay ang {total} na para sa trabaho. Pindutin po ang “Bayad na lahat” sa itaas.",
+    "dateChange": "Baguhin ang petsa",
+    "dateHint": "Kung kahapon o noong nakaraang araw pa ito ginawa.",
+    "resumedTitle": "Itinuloy po namin ang hindi natapos na trabaho",
+    "resumedBody": "Nandito pa ang lahat ng inilagay ninyo.",
+    "startOver": "Magsimula ulit",
+    "startOverTitle": "Burahin ang hindi natapos na trabaho?",
+    "startOverBody": "Mawawala ang lahat ng inilagay ninyo rito. Hindi pa po ito naka-save.",
+    "startOverConfirm": "Oo, magsimula ulit",
+    "startOverCancel": "Huwag, ituloy ito"
   },
   "customers": {
     "title": "Mga Customer",
     "subtitle": "Ang mga taong nagdadala ng sasakyan dito.",
     "add": "Bagong Customer",
-    "searchPlaceholder": "Hanapin sa pangalan o numero",
+    "searchPlaceholder": "Hanapin sa pangalan, plaka o numero",
     "fullName": "Buong pangalan",
     "phone": "Numero ng telepono",
     "address": "Tirahan",
@@ -243,7 +266,11 @@
     "editTitle": "Baguhin ang customer",
     "addTitle": "Bagong customer",
     "totalSpent": "Kabuuang nagastos",
-    "jobCount": "Bilang ng trabaho"
+    "jobCount": "Bilang ng trabaho",
+    "nameExistsTitle": "May ganito na pong pangalan",
+    "nameExists": "Nakatala na po si {name}. Ibang tao po ba ito?",
+    "nameExistsConfirm": "Oo, ibang tao ito",
+    "nameExistsCancel": "Hindi, siya rin iyon"
   },
   "vehicles": {
     "title": "Mga Sasakyan",
@@ -262,11 +289,15 @@
     "deleted": "Nabura na ang sasakyan.",
     "deleteTitle": "Burahin ang sasakyang ito?",
     "deleteBody": "Ang plakang {plate} ay tuluyang mawawala. Hindi na po ito maibabalik.",
-    "deleteBlocked": "May {count} na trabaho ang sasakyang ito kaya hindi po ito puwedeng burahin.",
     "editTitle": "Baguhin ang sasakyan",
     "addTitle": "Bagong sasakyan",
     "deleteButton": "Burahin ang sasakyang ito",
-    "deleteBlockedShort": "May trabaho na po ang sasakyang ito kaya hindi ito puwedeng burahin."
+    "deleteBlockedShort": "May trabaho na po ang sasakyang ito kaya hindi ito puwedeng burahin.",
+    "plateExistsTitle": "Nakatala na po ang plakang ito",
+    "plateExists": "Ang {plate} ay nakatala na kay {owner}. I-save pa rin po ba?",
+    "plateExistsConfirm": "Oo, i-save pa rin",
+    "plateExistsCancel": "Huwag na",
+    "plateExistsSame": "May ganitong plaka na po ang customer na ito."
   },
   "services": {
     "title": "Mga Serbisyo",
@@ -365,7 +396,8 @@
     "ruleLower": "May isang maliit na letra (a-z)",
     "ruleNumber": "May isang numero (0-9)",
     "ruleSymbol": "May isang simbolo (! ? @ # …)",
-    "passwordMismatch": "Hindi magkapareho ang dalawang password."
+    "passwordMismatch": "Hindi magkapareho ang dalawang password.",
+    "usernameRule": "Hindi bababa sa 3 letra o numero. Puwede ang tuldok (.), gitling (-) at underscore (_), pero hindi ang ñ at ibang simbolo."
   },
   "settings": {
     "title": "Mga Setting",
@@ -403,13 +435,17 @@
   "audit": {
     "title": "Talaan ng Ginawa",
     "subtitle": "Lahat ng nangyari sa sistema.",
-    "when": "Kailan",
     "who": "Sino",
-    "what": "Ano ang nangyari",
-    "record": "Tungkol sa",
     "ipAddress": "Address ng device",
     "empty": "Wala pang naitala.",
     "filterAction": "Uri ng ginawa",
+    "account": "Account",
+    "wrongInARow": "Sunod-sunod na mali: {attempts}",
+    "reason_unknown_username": "Walang account na ganito ang username",
+    "reason_locked": "Naka-lock na ang account noon",
+    "reason_inactive": "Naka-off ang account",
+    "lockedFor": "Sarado nang {minutes} minuto",
+    "jobCount": "{count} trabaho",
     "action_LOGIN": "Nag-log in",
     "action_LOGIN_FAILED": "Maling password",
     "action_LOGOUT": "Nag-log out",
@@ -464,6 +500,7 @@
     "total": "KABUUAN",
     "amountPaid": "Bayad na",
     "balance": "Kulang pa",
+    "overpaid": "Sobrang bayad",
     "paymentMethod": "Bayad sa",
     "notes": "Paalala",
     "thankYou": "Maraming salamat po sa inyong tiwala. Balik po kayo!",
@@ -516,7 +553,18 @@
     "amountPaidTooHigh": "Mas malaki po ang bayad kaysa sa kabuuan. Pakitingnan ulit.",
     "discountTooHigh": "Mas malaki po ang bawas kaysa sa dapat bayaran.",
     "invalidDate": "Hindi po tama ang petsang ito.",
-    "nextVisitKmTooLow": "Dapat po mas mataas ang km ng susunod na balik kaysa sa odometer ngayon."
+    "nextVisitKmTooLow": "Dapat po mas mataas ang km ng susunod na balik kaysa sa odometer ngayon.",
+    "noSignal": "Walang signal o internet. Nandito pa po ang itinype ninyo — pindutin ulit kapag may signal na.",
+    "newVersion": "May bagong bersyon ang AutoCare. I-refresh po muna ang pahina, tapos subukan ulit.",
+    "sessionExpired": "Na-log out na po kayo dahil matagal na walang ginawa. Mag-log in ulit para makapagpatuloy.",
+    "tooLong": "Masyado pong mahaba. Pakiiklian nang kaunti.",
+    "jobEmpty": "Wala pa pong laman ang trabahong ito. Maglagay muna ng serbisyo, piyesa o bayarin.",
+    "jobChanged": "May nagbago sa trabahong ito habang binabago ninyo — baka may tumanggap ng bayad. Hindi po na-save. I-refresh para makita ang bago, tapos ulitin ang pagbabago.",
+    "futureDate": "Hindi pa po dumarating ang petsang iyan.",
+    "invalidEmail": "Hindi po tama ang email na ito.",
+    "invalidYear": "Hindi po tama ang taon. Halimbawa: 2018.",
+    "balanceTooHigh": "Mas malaki po ito sa utang na {balance}. Kung may sukli, {balance} lang ang itala.",
+    "wholeNumber": "Buong bilang po ang dami: 1, 2, 3. Kung 2.5 litro, isulat iyon sa pangalan at gawing 1 ang dami."
   },
   "footer": {
     "rules": "Patakaran sa Paggamit",

@@ -97,7 +97,9 @@ test('a part payment, never more than is owed, then the rest', async ({ page }) 
   await receive.click();
   await dialog.locator('#rp-amount').fill(String(total));
   await dialog.getByRole('button', { name: t.payments.save }).click();
-  await expect(dialog).toContainText(t.errors.amountPaidTooHigh);
+  await expect(dialog).toContainText(
+    t.errors.balanceTooHigh.replaceAll('{balance}', peso(total - 100)),
+  );
   await dialog.getByRole('button', { name: t.common.cancel }).click();
   expect(await db.payment.count({ where: { jobId } })).toBe(1);
 

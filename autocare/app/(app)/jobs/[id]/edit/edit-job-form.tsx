@@ -5,22 +5,24 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Save, ArrowLeft } from 'lucide-react';
+import { Save, ArrowLeft, History, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
-import { computeJobTotals } from '@/lib/calc';
+import { callAction } from '@/lib/call-action';
 import { describeVehicle } from '@/lib/jobs';
+import { useFailure } from '@/lib/use-failure';
 import { TotalBar } from '@/components/wizard/total-bar';
 import { ServicesStep, PartsStep } from '@/components/wizard/steps-what';
 import { ChargesStep, PaymentStep } from '@/components/wizard/steps-money';
 import { OdometerField } from '@/components/wizard/steps-who';
 import { NextVisitCard } from '@/components/wizard/next-visit';
+import { draftTotals, findProblems, toSaveInput } from '@/components/wizard/draft';
+import { clearDraft, draftKey, readDraft, writeDraft } from '@/components/wizard/saved-draft';
 import { planNextVisit, type NextVisit, type ReminderChoice } from '@/lib/reminders';
 import { intlTagFor } from '@/i18n/locales';
 import {
   parseKm,
-  reminderErrorKey,
   withIntervals,
   type DraftPart,
   type DraftService,
@@ -35,24 +37,36 @@ import { saveJobAction } from '../../actions';
  * Editing an existing job.
  *
  * Not a wizard — the owner already knows what they are changing, so everything
- * is on one scrolling page. It reuses the wizard's step components, and the
- * same live total bar, so the arithmetic behaves identically to recording.
+ * is on one scrolling page. It reuses the wizard's step components, its checks
+ * and the same live total bar, so the arithmetic behaves identically to
+ * recording. Unsaved changes are kept on the phone the same way too.
+ *
+ * `version` is the job's `updatedAt` as this page was drawn. It goes back with
+ * the changes, and the server refuses them if the job has moved on since: an
+ * old screen used to put the old amount paid back over a payment just taken on
+ * another phone.
  */
 export function EditJobForm({
   jobId,
+  version,
   customerId,
   customerName,
   vehicles,
   catalog,
   mechanics,
   initial,
+  today,
+  userId,
 }: {
   jobId: string;
+  version: string;
   customerId: string;
   customerName: string;
   vehicles: VehicleOption[];
   catalog: ServiceOption[];
   mechanics: MechanicOption[];
+  today: string;
+  userId: string;
   initial: {
     vehicleId: string;
     mechanicId: string | null;
@@ -73,25 +87,60 @@ export function EditJobForm({
   const t = useTranslations('jobs');
   const tj = useTranslations('job');
   const tcom = useTranslations('common');
-  const terr = useTranslations('errors');
+  const troot = useTranslations();
+  const failure = useFailure();
   const tag = intlTagFor(useLocale());
   const router = useRouter();
 
-  const [draft, setDraft] = React.useState<JobDraft>({ customerId, ...initial });
+  const [start] = React.useState<JobDraft>(() => ({ customerId, paidInFull: false, ...initial }));
+  const [draft, setDraft] = React.useState<JobDraft>(start);
   const [saving, startSaving] = React.useTransition();
 
-  const totals = React.useMemo(
-    () =>
-      computeJobTotals({
-        laborCharge: draft.laborCharge,
-        expenses: draft.expenses,
-        discount: draft.discount,
-        amountPaid: draft.amountPaid,
-        parts: draft.parts.map((p) => ({ quantity: p.quantity, unitPrice: p.unitPrice })),
-        services: draft.services.map((s) => ({ price: s.price })),
-      }),
-    [draft],
-  );
+  /* ------------------------------------------------- unsaved changes, kept */
+
+  const key = draftKey(userId, `edit=${jobId}`);
+  const [ready, setReady] = React.useState(false);
+  const [resumed, setResumed] = React.useState(false);
+
+  React.useEffect(() => {
+    const kept = readDraft(key);
+    // Changes made to an older version of the job no longer fit it.
+    if (kept && kept.basedOn === version && kept.draft.customerId === customerId) {
+      setDraft(kept.draft);
+      setResumed(true);
+    } else if (kept) {
+      clearDraft(key);
+    }
+    setReady(true);
+    // Once, when the page opens: from then on this page holds the changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  React.useEffect(() => {
+    if (!ready) return;
+    if (JSON.stringify(draft) === JSON.stringify(start)) clearDraft(key);
+    else {
+      writeDraft(key, { startedOn: today, requestId: '', step: 'review', draft, basedOn: version });
+    }
+  }, [ready, draft, start, key, today, version]);
+
+  function discard() {
+    clearDraft(key);
+    setDraft(start);
+    setChecked(false);
+    setResumed(false);
+  }
+
+  /* ------------------------------------------------------ totals and checks */
+
+  const totals = React.useMemo(() => draftTotals(draft), [draft]);
+  const problems = React.useMemo(() => findProblems(draft, today), [draft, today]);
+  const [checked, setChecked] = React.useState(false);
+
+  const errorFor = (field: string): string | undefined => {
+    const problem = checked ? problems.find((p) => p.field === field) : undefined;
+    return problem && troot(problem.messageKey as never);
+  };
 
   const intervalServices = React.useMemo(
     () => withIntervals(draft.services, catalog),
@@ -115,47 +164,48 @@ export function EditJobForm({
   }
 
   function save() {
+    const problem = problems[0];
+    if (problem) {
+      setChecked(true);
+      failure.show({ messageKey: problem.messageKey });
+      document.getElementById(problem.field)?.focus();
+      return;
+    }
     startSaving(async () => {
-      const result = await saveJobAction({
-        id: jobId,
-        customerId,
-        vehicleId: draft.vehicleId ?? '',
-        mechanicId: draft.mechanicId,
-        date: draft.date,
-        laborCharge: draft.laborCharge || '0',
-        expenses: draft.expenses || '0',
-        discount: draft.discount || '0',
-        amountPaid: draft.amountPaid || '0',
-        paymentMethod: draft.paymentMethod || null,
-        notes: draft.notes,
-        parts: draft.parts.map((p) => ({
-          partName: p.partName,
-          quantity: p.quantity || '1',
-          unitPrice: p.unitPrice || '0',
-        })),
-        services: draft.services.map((s) => ({
-          serviceId: s.serviceId,
-          serviceName: s.serviceName,
-          price: s.price || '0',
-        })),
-        odometerKm: draft.odometer,
-        nextVisitOn: nextVisit.on,
-        nextVisitKm: nextVisit.km,
-      });
-
+      const result = await callAction(() =>
+        saveJobAction({ ...toSaveInput(draft, nextVisit), id: jobId, expectedUpdatedAt: version }),
+      );
       if (!result.ok) {
-        const key = reminderErrorKey(result.fieldErrors);
-        toast.error(key ? terr(key) : tcom('unknownError'));
+        failure.show(result);
         return;
       }
+      toast.dismiss('failure');
+      clearDraft(key);
       toast.success(t('updated'));
-      router.push(`/jobs/${jobId}`);
+      // In place of this screen, so that Back does not reopen the old values.
+      router.replace(`/jobs/${jobId}`);
       router.refresh();
     });
   }
 
   return (
     <div className="space-y-10">
+      {resumed ? (
+        <div
+          role="status"
+          className="flex flex-col gap-4 rounded-2xl border-2 border-primary bg-primary-tint p-5 sm:flex-row sm:items-center"
+        >
+          <div className="flex min-w-0 flex-1 items-start gap-4">
+            <History aria-hidden className="mt-0.5 size-7 shrink-0 text-primary-strong" />
+            <p className="text-lg font-bold">{t('editsResumed')}</p>
+          </div>
+          <Button variant="outline" onClick={discard}>
+            <RotateCcw aria-hidden />
+            <span>{t('editsDiscard')}</span>
+          </Button>
+        </div>
+      ) : null}
+
       <section className="space-y-5 rounded-2xl border border-border bg-card shadow-surface p-5">
         <div>
           <p className="text-base font-semibold text-muted-foreground">{tj('customer')}</p>
@@ -178,12 +228,14 @@ export function EditJobForm({
           </div>
         </Field>
 
-        <Field label={tj('date')} htmlFor="edit-date">
+        <Field label={tj('date')} htmlFor="job-date" error={errorFor('job-date')}>
           <Input
-            id="edit-date"
+            id="job-date"
             type="date"
             value={draft.date}
+            max={today}
             onChange={(e) => patch({ date: e.target.value })}
+            aria-invalid={errorFor('job-date') ? true : undefined}
           />
         </Field>
 
@@ -192,6 +244,7 @@ export function EditJobForm({
           onChange={(odometer) => patch({ odometer })}
           lastKm={vehicle?.lastOdometerKm ?? null}
           tag={tag}
+          error={errorFor('odometer')}
         />
       </section>
 
@@ -199,13 +252,18 @@ export function EditJobForm({
         catalog={catalog}
         services={draft.services}
         onChange={(services) => patch({ services })}
+        errorFor={errorFor}
       />
 
-      <PartsStep parts={draft.parts} onChange={(parts) => patch({ parts })} />
+      <PartsStep
+        parts={draft.parts}
+        onChange={(parts) => patch({ parts })}
+        errorFor={errorFor}
+      />
 
-      <ChargesStep draft={draft} onChange={patch} mechanics={mechanics} />
+      <ChargesStep draft={draft} onChange={patch} mechanics={mechanics} errorFor={errorFor} />
 
-      <PaymentStep draft={draft} totals={totals} onChange={patch} />
+      <PaymentStep draft={draft} totals={totals} onChange={patch} errorFor={errorFor} />
 
       <NextVisitCard
         plan={nextVisit}
@@ -219,7 +277,7 @@ export function EditJobForm({
 
       <div className="flex flex-col gap-3 sm:flex-row">
         <Button asChild variant="outline" size="lg" className="sm:flex-1">
-          <Link href={`/jobs/${jobId}`}>
+          <Link href={`/jobs/${jobId}`} replace onClick={() => clearDraft(key)}>
             <ArrowLeft aria-hidden />
             <span>{tcom('cancel')}</span>
           </Link>

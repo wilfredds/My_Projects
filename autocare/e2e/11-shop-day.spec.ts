@@ -8,7 +8,7 @@
  */
 import { test, expect } from './fixtures';
 import { t, db, RUN, loginAsOwner } from './helpers';
-import { dateToYmd, shopToday } from '../lib/reminders';
+import { addDays, dateToYmd, shopToday } from '../lib/reminders';
 
 /** The calendar date right now in a timezone, as YYYY-MM-DD. */
 function dateIn(timeZone: string): string {
@@ -76,4 +76,23 @@ test('a job recorded on a device in another timezone is dated the shop’s day',
   await expect(page.locator('li').filter({ hasText: name }).first()).toContainText(
     t.collect.sinceToday,
   );
+});
+
+test('the report shortcuts mean the shop’s today, and dates typed backwards still work', async ({ page }) => {
+  await loginAsOwner(page);
+  await page.goto('/reports');
+  await page.getByRole('button', { name: t.reports.presetToday }).click();
+  await expect(page).toHaveURL(new RegExp(`from=${today}&to=${today}$`));
+  await expect(page.locator('#report-from')).toHaveValue(today);
+
+  await page.getByRole('button', { name: t.reports.presetWeek }).click();
+  await expect(page).toHaveURL(new RegExp(`from=${addDays(today, -6)}&to=${today}$`));
+
+  // From later, to earlier: the same days, not an empty report.
+  await page.locator('#report-from').fill(today);
+  await page.locator('#report-to').fill(addDays(today, -3));
+  await page.getByRole('button', { name: t.common.apply }).click();
+  await expect(page).toHaveURL(new RegExp(`from=${addDays(today, -3)}&to=${today}$`));
+  await expect(page.locator('#report-from')).toHaveValue(addDays(today, -3));
+  await expect(page.locator('#report-to')).toHaveValue(today);
 });

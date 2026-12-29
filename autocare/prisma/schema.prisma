@@ -148,6 +148,10 @@ model Service {
 
 model Job {
   id         String    @id @default(cuid())
+  /// The phone's own id for this save (see lib/request-id.ts). When the signal
+  /// drops after the job was saved but before the phone heard so, pressing Save
+  /// again sends the same id, and the job is found instead of made twice.
+  requestId  String?   @unique
   jobNumber  String    @unique
   customerId String
   customer   Customer  @relation(fields: [customerId], references: [id])
@@ -315,6 +319,8 @@ model Payment {
   receivedById String?
   receivedBy   User?          @relation("PaymentReceivedBy", fields: [receivedById], references: [id], onDelete: SetNull)
   createdAt    DateTime       @default(now())
+  /// See Job.requestId: a payment sent twice is one payment.
+  requestId    String?        @unique
 
   @@index([jobId])
   @@index([receivedOn])
@@ -356,6 +362,9 @@ model ShopExpense {
   recordedById String?
   recordedBy   User?           @relation("ExpenseRecordedBy", fields: [recordedById], references: [id], onDelete: SetNull)
   createdAt    DateTime        @default(now())
+
+  /// See Job.requestId: an expense sent twice is one expense.
+  requestId String? @unique
 
   /// Soft delete, like jobs: a removed expense is hidden and left out of
   /// every total, but the row stays so the removal can be undone and audited.

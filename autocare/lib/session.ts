@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { auth } from '@/auth';
 import { prisma } from './prisma';
 import type { AppRole } from './rbac';
+import { resolveSessionUser, type SessionUser } from './session-user';
 
 /**
  * Server-side session guards.
@@ -23,69 +24,7 @@ import type { AppRole } from './rbac';
  * database — which is exactly why it is a convenience layer and this is not.
  */
 
-export interface SessionUser {
-  id: string;
-  name: string;
-  username: string;
-  role: AppRole;
-  locale: string;
-  policyAccepted: boolean;
-  mustChangePassword: boolean;
-}
-
-/**
- * Decide whether a set of token claims still corresponds to a usable account.
- *
- * Split out from `getSessionUser` so the revocation rules can be exercised
- * directly against a database in tests/access-control.test.ts, with no
- * Next.js request context in play. This is the part that matters, so it is the
- * part that is tested.
- */
-export async function resolveSessionUser(
-  id: string | undefined,
-  tokenVersion: number | undefined,
-  sid?: string,
-): Promise<SessionUser | null> {
-  if (!id) return null;
-
-  // This sign-in was logged out. Checked alongside the account itself.
-  const [revoked, user] = await Promise.all([
-    sid ? prisma.revokedSession.findUnique({ where: { sid }, select: { sid: true } }) : null,
-    prisma.user.findUnique({
-      where: { id },
-      select: {
-        id: true,
-        name: true,
-        username: true,
-        role: true,
-        locale: true,
-        isActive: true,
-        tokenVersion: true,
-        policyAcceptedAt: true,
-        mustChangePassword: true,
-        lockedUntil: true,
-      },
-    }),
-  ]);
-  if (revoked) return null;
-
-  // Deleted, disabled, or locked out since the token was minted.
-  if (!user || !user.isActive) return null;
-  if (user.lockedUntil && user.lockedUntil > new Date()) return null;
-
-  // Password reset or forced sign-out since the token was minted.
-  if ((tokenVersion ?? 0) !== user.tokenVersion) return null;
-
-  return {
-    id: user.id,
-    name: user.name,
-    username: user.username,
-    role: user.role,
-    locale: user.locale,
-    policyAccepted: Boolean(user.policyAcceptedAt),
-    mustChangePassword: user.mustChangePassword,
-  };
-}
+export { resolveSessionUser, type SessionUser };
 
 /**
  * The signed-in user, or null. Never throws.
@@ -186,7 +125,13 @@ export async function requireCapability(
 /** The shape every server action returns, so forms can handle results uniformly. */
 export type ActionResult<T = undefined> =
   | { ok: true; data?: T; messageKey?: string }
-  | { ok: false; messageKey: string; fieldErrors?: Record<string, string> };
+  | {
+      ok: false;
+      messageKey: string;
+      fieldErrors?: Record<string, string>;
+      /** Filled into the message, e.g. whose plate it already is. */
+      values?: Record<string, string>;
+    };
 
 /**
  * Wrap a server action body so an authorization failure or an unexpected crash
@@ -197,7 +142,12 @@ export async function guarded<T>(fn: () => Promise<ActionResult<T>>): Promise<Ac
     return await fn();
   } catch (error) {
     if (error instanceof AuthorizationError) {
-      return { ok: false, messageKey: 'errors.forbidden' };
+      // "Log in again" and "you may not do this" need different things from
+      // the person, so they are told apart.
+      return {
+        ok: false,
+        messageKey: error.kind === 'unauthenticated' ? 'errors.sessionExpired' : 'errors.forbidden',
+      };
     }
     // Next.js signals redirect/notFound by throwing — let those through.
     if (

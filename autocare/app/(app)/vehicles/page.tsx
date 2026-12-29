@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { Search, Car } from 'lucide-react';
 import type { Prisma } from '@prisma/client';
+import { findByText } from '@/lib/search-queries';
 import { prisma } from '@/lib/prisma';
 import { requirePageUser } from '@/lib/session';
 import { can } from '@/lib/rbac';
@@ -18,33 +19,34 @@ import { PageHeader } from '@/components/ui/page-header';
 export const metadata = { title: 'Vehicles — AutoCare' };
 export const dynamic = 'force-dynamic';
 
+/** Rows shown at once. More than this is said below the list, never hidden. */
+const LISTED = 200;
+
 export default async function VehiclesPage({
   searchParams,
 }: {
   searchParams: Promise<{ q?: string }>;
 }) {
   const user = await requirePageUser();
-  const { q } = await searchParams;
+  const q = (await searchParams).q?.trim();
   const [t, tcom, td] = await Promise.all([
     getTranslations('vehicles'),
     getTranslations('common'),
     getTranslations('dashboard'),
   ]);
 
-  const where: Prisma.VehicleWhereInput = q
-    ? {
-        OR: [
-          { plateNumber: { contains: q, mode: 'insensitive' } },
-          { customer: { fullName: { contains: q, mode: 'insensitive' } } },
-        ],
-      }
+  // By plate, however it is spaced, or by the owner's name or phone.
+  const found = q ? await findByText(prisma, q) : null;
+  const where: Prisma.VehicleWhereInput = found
+    ? { OR: [{ id: { in: found.vehicleIds } }, { customerId: { in: found.customerIds } }] }
     : {};
 
-  const [vehicles, customers] = await Promise.all([
+  const [total, vehicles, customers] = await Promise.all([
+    prisma.vehicle.count({ where }),
     prisma.vehicle.findMany({
       where,
-      orderBy: { plateNumber: 'asc' },
-      take: 200,
+      orderBy: [{ plateNumber: 'asc' }, { id: 'asc' }],
+      take: LISTED,
       include: {
         customer: { select: { id: true, fullName: true } },
         _count: { select: { jobs: true } },
@@ -96,20 +98,23 @@ export default async function VehiclesPage({
             const hasDetails = details && details !== vehicle.plateNumber;
             return (
               <li key={vehicle.id} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 px-5 py-4 sm:px-6">
-                <div className="min-w-0 flex-1 basis-56">
+                {/* The whole of this side opens the owner's page. */}
+                <Link
+                  href={`/customers/${vehicle.customer.id}`}
+                  className="group min-w-0 flex-1 basis-56 rounded-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring"
+                >
                   <Plate>{vehicle.plateNumber}</Plate>
-                  <p className="mt-2 text-lg">{hasDetails ? details : tcom('notSet')}</p>
-                  <p className="mt-0.5 text-base text-muted-foreground">
-                    <Link
-                      href={`/customers/${vehicle.customer.id}`}
-                      className="font-semibold text-primary-strong underline underline-offset-4 hover:no-underline focus-visible:rounded focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring"
-                    >
+                  <span className="mt-2 block text-lg">
+                    {hasDetails ? details : tcom('notSet')}
+                  </span>
+                  <span className="mt-0.5 block text-base text-muted-foreground">
+                    <span className="font-semibold text-primary-strong underline underline-offset-4 group-hover:no-underline">
                       {vehicle.customer.fullName}
-                    </Link>
+                    </span>
                     {' · '}
                     {td('jobsCount', { count: vehicle._count.jobs })}
-                  </p>
-                </div>
+                  </span>
+                </Link>
                 <VehicleFormDialog
                   customers={customers}
                   canDelete={can.deleteCustomers(user.role) && vehicle._count.jobs === 0}
@@ -128,6 +133,11 @@ export default async function VehiclesPage({
           })}
         </RowList>
       )}
+      {total > vehicles.length ? (
+        <p className="text-lg text-muted-foreground" role="status">
+          {tcom('listCut', { shown: vehicles.length, total })}
+        </p>
+      ) : null}
     </div>
   );
 }

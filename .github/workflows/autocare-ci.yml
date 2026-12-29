@@ -94,8 +94,12 @@ jobs:
       - name: Test job integrity and the security policy
         run: npm run test:db
 
+      # The command Vercel runs for a shop's live site: it checks the settings
+      # and applies migrations (none are left by now) before it builds.
       - name: Build
-        run: npm run build
+        run: npm run build:vercel
+        env:
+          VERCEL_ENV: production
 
       # A real browser using every function of the built app: customers,
       # vehicles, the job wizard (totals checked against the database), edit,

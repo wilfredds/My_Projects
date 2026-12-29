@@ -44,7 +44,12 @@ export function TotalBar({ totals, className }: { totals: JobTotals; className?:
   }
   if (totals.amountPaid > 0) {
     details.push({ label: tj('amountPaid'), value: formatPeso(totals.amountPaid, tag) });
-    details.push({ label: tj('balance'), value: formatPeso(totals.balance, tag) });
+    // More than the total is change to hand back, not a debt of minus something.
+    details.push(
+      totals.balance < 0
+        ? { label: t('changeLabel'), value: formatPeso(-totals.balance, tag) }
+        : { label: tj('balance'), value: formatPeso(totals.balance, tag) },
+    );
   }
 
   return (

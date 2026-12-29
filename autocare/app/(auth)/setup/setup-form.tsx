@@ -9,6 +9,7 @@ import { Input, Textarea } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { BigCheckbox } from '@/components/ui/misc';
 import { PasswordFields, passwordReady } from '@/components/forms/password-fields';
+import { callAction } from '@/lib/call-action';
 import { completeSetupAction } from './actions';
 
 /**
@@ -42,16 +43,18 @@ export function SetupForm() {
     event.preventDefault();
     setBanner(null);
     startTransition(async () => {
-      const result = await completeSetupAction({
-        code,
-        shopName,
-        address,
-        phone,
-        ownerName,
-        username,
-        password,
-        starterServices,
-      });
+      const result = await callAction(() =>
+        completeSetupAction({
+          code,
+          shopName,
+          address,
+          phone,
+          ownerName,
+          username,
+          password,
+          starterServices,
+        }),
+      );
       if (result.ok) {
         setDone(true);
         return;

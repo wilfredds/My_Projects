@@ -1,21 +1,21 @@
 'use client';
 
 import * as React from 'react';
-import { useRouter } from 'next/navigation';
-import { useSession } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { BigCheckbox } from '@/components/ui/misc';
+import { callAction } from '@/lib/call-action';
+import { leaveFor } from '@/lib/leave-page';
+import { useFailure } from '@/lib/use-failure';
 import { acceptPolicyAction } from './actions';
 
 /** The first-login gate: tick the box, then continue. */
 export function PolicyAcknowledgement({ alreadyAccepted }: { alreadyAccepted: boolean }) {
   const t = useTranslations('policy');
   const tc = useTranslations('common');
-  const router = useRouter();
-  const { update } = useSession();
+  const failure = useFailure();
 
   const [checked, setChecked] = React.useState(alreadyAccepted);
   const [pending, startTransition] = React.useTransition();
@@ -26,16 +26,12 @@ export function PolicyAcknowledgement({ alreadyAccepted }: { alreadyAccepted: bo
       return;
     }
     startTransition(async () => {
-      const result = await acceptPolicyAction();
+      const result = await callAction(acceptPolicyAction);
       if (!result.ok) {
-        toast.error(tc('unknownError'));
+        failure.show(result);
         return;
       }
-      // Refresh the JWT so middleware stops redirecting back here.
-      await update({ policyAccepted: true });
-      toast.success(t('acknowledged'));
-      router.replace('/dashboard');
-      router.refresh();
+      await leaveFor('/dashboard?notice=welcome');
     });
   }
 

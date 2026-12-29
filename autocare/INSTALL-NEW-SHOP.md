@@ -19,28 +19,40 @@ a [Neon](https://neon.tech) account and a [Vercel](https://vercel.com) account.
 ## 1. A database for the shop (Neon)
 
 1. In Neon, **New Project**. Name it after the shop (`talyer-ni-mang-ben`).
-   Region: **Singapore** (closest to the Philippines).
-2. Copy the **direct** connection string — the host must **not** contain
-   `-pooler`. Migrations need a direct connection; the main README explains why.
+   Region: **Singapore** (closest to the Philippines, and where the app runs).
+2. Copy the **connection string** it shows you: all of it, starting with
+   `postgresql://`, without `psql` or quotes around it. Neon has two for every
+   database, one with `-pooler` in it. Either will do.
+
+You can also skip this step and let Vercel make the database, so that no
+password is ever copied: see the end of step 2.
 
 ## 2. The app (Vercel)
 
 1. **Add New → Project**, and pick this repository.
-2. **Root Directory:** `autocare`. Framework: Next.js. Leave the build command
-   alone — `vercel.json` already sets it to `npm run build:vercel`, which
-   creates and updates the tables on every production deploy.
+2. **Root Directory:** `autocare`. Framework: Next.js. Leave everything else
+   alone — `vercel.json` already sets the build command, and has the app run in
+   Singapore, next to the database.
 3. **Environment Variables:**
 
    | Name | Value |
    | --- | --- |
-   | `DATABASE_URL` | the direct connection string from step 1 |
-   | `AUTH_SECRET` | the output of `openssl rand -base64 32` — a new one for every shop |
+   | `DATABASE_URL` | the connection string from step 1 |
+   | `AUTH_SECRET` | at least 32 random letters and numbers, new for every shop. `openssl rand -base64 32` makes one; so does typing at random. Nobody has to remember it |
    | `SETUP_CODE` | a one-time code you make up, at least 8 characters, e.g. `mangben-2026-setup` |
 
 4. **Deploy.**
 
 The first deploy creates the database tables itself; there is nothing to run
-by hand.
+by hand. If a setting is missing or was pasted wrong, the build stops, and the
+end of its log says which one and what to do about it.
+
+**If Vercel makes the database instead.** Leave `DATABASE_URL` out. The first
+deploy then stops and says there is no database yet, which is expected. Open
+the project's **Storage** tab, create a **Neon** database (region: Singapore)
+and connect it to the project; Vercel fills in `DATABASE_URL` itself. Then go to
+**Deployments**, open the menu (**⋯**) of the latest one and choose
+**Redeploy**.
 
 Do **not** run `npm run seed` or paste `prisma/bootstrap.sql` for another shop.
 Both are HI-OCTEN's: they create HI-OCTEN's owner accounts, with passwords that
@@ -83,7 +95,30 @@ In **Mga Setting → Itsura ng inyong shop**, the owner (or you) can:
 Staff accounts are added in **Mga User**. Each staff member chooses their own
 password on their first login.
 
-## 5. Stop every push from building every shop
+## 5. Try it before handing it over
+
+Ten minutes on a phone, as the shop would use it. Each line is something that
+goes wrong on a real day, and what should happen.
+
+| Do this | This should happen |
+| --- | --- |
+| **Magtala ng Bagong Trabaho**: a new customer and plate, two services, a part at `1,450.50`, ₱500 paid | The total at the bottom is right on every step, and the same on the saved job and its receipt |
+| Halfway through a job, press the phone's Back, refresh, or close the browser. Then start a new job again | *Itinuloy po namin ang hindi natapos na trabaho*: everything typed is still there (for 24 hours, on that phone) |
+| Type more money than the total | It shows the *Sukli*, and will not record more than the job costs |
+| **Singilin** → **Tumanggap ng bayad**: take what is left | The customer leaves the list, and the money is in today's total on Home |
+| **Baguhin** the job and add a service | The total goes up, and what was already paid stays |
+| **I-print**, then **I-download ang PDF** | One sheet each, in the shop's name |
+| Search for the plate without its space, or the name without its ñ | Both find the customer |
+| **Gastos**: ₱100, *Cash sa kaha*. Then Home → **Saan galing ang pera ngayong araw?** | The cash that should be in the drawer is ₱100 less |
+| **Mga User** → **Bagong Staff Account**, then log in with it on another phone | They read the rules once, must then choose their own password, and their menu has no *Mga Ulat*, *Mga User* or *Mga Setting* |
+| **Burahin** the job, then **Basurahan** → **Ibalik** | It comes back as it was |
+
+To leave the shop empty again: delete the test jobs, erase them for good in
+**Basurahan** (*Tuluyang alisin*), then delete the test customers from their
+own pages. A customer cannot be deleted while a job of theirs still exists. A
+staff account can be turned off, but not deleted.
+
+## 6. Stop every push from building every shop
 
 Each Vercel project builds on every push to the repository, whatever changed.
 With several shops — and the other projects in this repository — that soon
@@ -100,7 +135,7 @@ Do this last: if you ever change an environment variable and the redeploy is
 skipped, set Ignored Build Step back to **Automatic**, redeploy, then switch
 it back.
 
-## 6. Optional: the shop's own web address
+## 7. Optional: the shop's own web address
 
 Vercel → the shop's project → **Settings → Domains**.
 

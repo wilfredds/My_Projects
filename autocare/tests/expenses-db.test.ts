@@ -24,6 +24,7 @@ import {
 } from '../lib/expenses.ts';
 import { dayClosing, receivePayment } from '../lib/payments.ts';
 import { ymdToDate } from '../lib/reminders.ts';
+import { newRequestId } from '../lib/request-id.ts';
 
 const prisma = new PrismaClient();
 const P = 'test-exp';
@@ -210,6 +211,26 @@ async function main() {
     ]);
     assert.equal(results.filter((r) => r.ok).length, 1);
     assert.equal(await spentBetween(prisma, '2032-06-20', '2032-06-20'), 0);
+  });
+
+  await check('the same expense sent again, or five times at once, is one expense', async () => {
+    const day = '2032-06-21';
+    const send = {
+      spentOn: day, amount: 75, category: 'PARTS' as const, method: 'CASH' as const, note: null, userId: staff.id, requestId: newRequestId(),
+    };
+    const first = await addExpense(prisma, send);
+    const again = await addExpense(prisma, send);
+    assert.equal(again.id, first.id);
+    assert.deepEqual([first.repeated, again.repeated], [false, true]);
+
+    const atOnce = { ...send, requestId: newRequestId() };
+    const results = await Promise.all(Array.from({ length: 5 }, () => addExpense(prisma, atOnce)));
+    assert.equal(new Set(results.map((r) => r.id)).size, 1);
+    assert.equal(await spentBetween(prisma, day, day), 150);
+
+    // Somebody else's id gives nothing of theirs away.
+    await assert.rejects(addExpense(prisma, { ...send, userId: other.id }));
+    await prisma.shopExpense.deleteMany({ where: { spentOn: ymdToDate(day) } });
   });
 
   await check('the day’s closing: cash received less cash paid out is what the drawer holds', async () => {

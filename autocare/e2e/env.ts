@@ -7,8 +7,10 @@ import { loadEnvConfig } from '@next/env';
 // Read .env the same way `next start` does, so DATABASE_URL is the same one.
 loadEnvConfig(process.cwd());
 
-export const PORT = 3200;
-export const FRESH_PORT = 3201;
+// E2E_PORT lets two halves of the suite run side by side, each with its own
+// DATABASE_URL. CI runs it whole, on 3200.
+export const PORT = Number(process.env.E2E_PORT ?? 3200);
+export const FRESH_PORT = PORT + 1;
 export const SETUP_CODE = 'e2e-setup-code-2026';
 
 /** Accounts the suite signs in with. Created (or reset) by e2e/prepare.ts. */
