@@ -94,6 +94,11 @@ installing. The hook copies `.env.example` if it is missing.
   field is `null` ("there is none"), one that was not sent is `undefined`
   ("leave it"). Treating them alike made clearing a phone number say "Na-save
   na" and keep the number.
+- **A list from the browser is `listUpTo(max, row)`, never `z.array().max()`**
+  (`lib/validation.ts`). Zod 3 checks every row of a list it has already
+  refused, so one request could take 1.5 GB. `tests/hostile-input.test.ts` gives
+  every field of every form a very long value and allows 0.3 s; a slow pattern
+  fails there too.
 - **Search has one set of rules, written twice**: `lib/search.ts` for lists in
   the browser, `lib/search-queries.ts` as SQL. `tests/search-db.test.ts` compares
   them. Never go back to `contains` on a raw name or plate.

@@ -63,6 +63,35 @@ const optionalWhole = (min: number, max: number) =>
         .nullable(),
     );
 
+/**
+ * A list of at most `max` rows, where a longer one is refused before any of its
+ * rows is looked at.
+ *
+ * Zod 3's own `.max()` does not do that: it notes that the list is too long,
+ * then checks every row anyway and keeps a note of everything wrong with each
+ * (GHSA-mrhx-c7xc-m3w5). One request of 1 MB, the most Next.js lets through,
+ * holds 350,000 empty rows; checking them took 5 seconds and 1.5 GB. `fatal`
+ * stops there, so the totals further down never read unchecked rows either.
+ *
+ * Zod 4.6.6 stops by itself: once on it, `z.array(row).max(max)` is enough.
+ */
+const listUpTo = <T extends z.ZodTypeAny>(max: number, row: T) =>
+  z
+    .unknown()
+    .superRefine((value, ctx) => {
+      if (Array.isArray(value) && value.length > max) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.too_big,
+          type: 'array',
+          maximum: max,
+          inclusive: true,
+          message: 'errors.tooLong',
+          fatal: true,
+        });
+      }
+    })
+    .pipe(z.array(row));
+
 /** An optional calendar date, "YYYY-MM-DD". Blank means none (null). */
 const optionalYmd = z
   .union([z.string(), z.null()])
@@ -192,8 +221,8 @@ export const jobSchema = z
       .nullable()
       .or(z.literal('').transform(() => null)),
     notes: optionalText(2000),
-    parts: z.array(jobPartSchema).max(100).default([]),
-    services: z.array(jobServiceSchema).max(100).default([]),
+    parts: listUpTo(100, jobPartSchema).default([]),
+    services: listUpTo(100, jobServiceSchema).default([]),
     odometerKm: optionalWhole(0, MAX_ODOMETER_KM),
     nextVisitOn: optionalYmd,
     nextVisitKm: optionalWhole(1, MAX_ODOMETER_KM),

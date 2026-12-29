@@ -86,7 +86,10 @@ export function parseAmount(text: string): number {
     cleaned = cleaned.replace(/,/g, '');
   }
 
-  return /^[+-]?(\d+\.?\d*|\.\d+)$/.test(cleaned) ? Number(cleaned) : Number.NaN;
+  // Digits, then perhaps a point and more digits. Written `\d+\.?\d*`, the two
+  // runs of digits could share out one long number in every possible way, and a
+  // single request holding a million of them kept the server busy for minutes.
+  return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(cleaned) ? Number(cleaned) : Number.NaN;
 }
 
 /** Convert any money-ish value to whole centavos. Invalid input becomes 0. */

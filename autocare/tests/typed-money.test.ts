@@ -50,6 +50,17 @@ test('parseAmount reads amounts the way people write them', () => {
   assert.equal(parseAmount('-5'), -5);
 });
 
+test('a very long amount is refused at once', () => {
+  // Reading it used to take four times as long for every doubling: 100,000
+  // digits took seconds, and the 1 MB that one request may carry, minutes.
+  for (const text of ['1'.repeat(100_000) + 'x', '1,'.repeat(50_000) + 'x', '1 '.repeat(50_000) + 'x']) {
+    const start = performance.now();
+    assert.ok(Number.isNaN(parseAmount(text)));
+    const ms = performance.now() - start;
+    assert.ok(ms < 500, `took ${ms.toFixed(0)} ms`);
+  }
+});
+
 test('the screen and the server read every amount the same', () => {
   for (const [text] of TYPED) {
     const saved = money.parse(text);

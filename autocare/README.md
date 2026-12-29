@@ -692,13 +692,13 @@ npm run typecheck
 npm run build && npm run test:e2e   # the whole app in a real browser
 ```
 
-202 checks in 24 files, all against real code:
+207 checks in 25 files, all against real code:
 
 | File | What it proves |
 | --- | --- |
 | `tests/calc.test.ts` (12) | `lib/calc.ts`: rounding, the status rule, float drift, negative input, and that a job once paid for too much is not taken off what others owe |
 | `tests/branding.test.ts` (6) | accent names, the initials shown without a logo, and the logo checks (real PNG, size, dimensions) |
-| `tests/job-integrity.test.ts` (6) | the client cannot dictate a total — the server recomputes it |
+| `tests/job-integrity.test.ts` (9) | the client cannot dictate a total — the server recomputes it; a list with too many rows is refused before any of them is read |
 | `tests/security.test.ts` (11) | the real lockout, audit and hashing code, against a live database |
 | `tests/access-control.test.ts` (20) | session revocation (including per-device logout), that a session cut off cannot refresh itself back to life, soft delete and restore, the capability map |
 | `tests/setup.test.ts` (10) | first-run setup on a throwaway empty database: the code, the one-owner rule, two at once, starter services |
@@ -710,7 +710,8 @@ npm run build && npm run test:e2e   # the whole app in a real browser
 | `tests/expenses.test.ts` (7) | Gastos: the sums (cash apart, by kind, centavos), who may remove what, which day it is recorded for, what the form may send |
 | `tests/expenses-db.test.ts` (11) | Gastos against a real database: what staff are shown, removal and undo, two removals at once, the same expense sent twice, the CHECK on the amount, the drawer after cash expenses |
 | `tests/payments-db.test.ts` (12) | the payment ledger: new job, edits, later payments, never more than owed, two at once, the same payment sent twice, taking one back, Trash, income by day, the day's closing |
-| `tests/typed-money.test.ts` (12) | what people type: amounts with commas and peso signs, dates, quantities, blank fields; formulas and phone numbers in the Excel export |
+| `tests/typed-money.test.ts` (13) | what people type: amounts with commas and peso signs, dates, quantities, blank fields; formulas and phone numbers in the Excel export |
+| `tests/hostile-input.test.ts` (1) | every field of every form answers a very long value at once, so one request cannot tie up the server |
 | `tests/wizard-draft.test.ts` (11) | 2,420 combinations of what can be typed are either stopped with a reason or saved with the total shown; the unfinished job kept on the phone |
 | `tests/save-job-db.test.ts` (13) | saving against a real database: the same save five times at once, an edit against a payment, an edit screen opened before one, refusals that leave nothing behind |
 | `tests/search.test.ts` (8), `tests/search-db.test.ts` (5) | the search rules, and that the pages (SQL) and the wizard (JavaScript) find the same people; duplicate names and plates |
@@ -807,7 +808,7 @@ version, so they are deliberately left for a planned upgrade:
 | Package | Advisory | Why it is acceptable for now |
 | --- | --- | --- |
 | `prisma` 6 (via `@prisma/config` → `effect`, `deepmerge-ts`) | ReDoS in `effect`'s schema regex; stack exhaustion in `deepmerge-ts` | Both sit in the Prisma *command-line tool's* config loader, which runs at build time on our own config. The app's runtime client does not use them, and no user input reaches them. Fixed in Prisma 7, which changes how the client is generated and configured. |
-| `zod` 3 | Memory exhaustion validating oversized constrained collections | This one is in the request path. It is bounded here: every array the server accepts has a `.max(100)`, and Next.js caps a Server Action body at 1 MB before Zod sees it — the worst that fits, half a million rows, took 0.4 s and 150 MB, and only a signed-in account can send it. Fixed in Zod 4, which changes the error-message API that every schema and form here uses. |
+| `zod` 3 | Memory exhaustion validating oversized constrained collections | This one is in the request path, and was reachable by anyone logged in: Zod 3 checks a list's `.max(100)` and then every row anyway, so one 1 MB request (the most Next.js lets through) of 350,000 empty rows took 5 s and 1.5 GB. `listUpTo` in `lib/validation.ts` refuses a list that is too long before looking at its rows: 0.02 s and nothing to speak of. Use it, not `z.array().max()`, for any list a browser sends. The advisory stays listed until the move to Zod 4, which stops by itself but changes the error-message API that every schema and form here uses. |
 
 Next.js 16 is the upgrade to do first. Version 15 still gets security releases
 (15.5.31, December 2026) but came out in October 2024 and is near the end of
